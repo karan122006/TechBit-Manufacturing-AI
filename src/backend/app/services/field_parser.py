@@ -658,6 +658,12 @@ def finalize_fields(
         ocr_score = pf.block.conf if pf.block is not None else None
         checks: list[tuple[str, bool]] = []
 
+        # On OCR images, a value with no matching spatial OCR block has no measured OCR evidence —
+        # never treat missing OCR score as 1.0 fidelity on images.
+        if doc.source_type == "image_ocr" and pf.block is None:
+            ocr_score = 0.0
+            checks.append(("spatial_block_evidence", False))
+
         if fname == "invoice_number":
             checks.append(("non_empty_alnum", len(re.sub(r"[^A-Za-z0-9]", "", str(pf.value))) >= 3))
             checks.append(("date_consistent", True))

@@ -55,7 +55,15 @@ class InvoiceExtractionResult:
         for k, pf in self.fields.items():
             if pf.validation_status != "validated" or pf.confidence < FIELD_FLOOR:
                 out.append(k)
+        for g in self.gate_failures:
+            tag = f"gate:{g[:60]}"
+            if tag not in out:
+                out.append(tag)
         return out
+
+    @property
+    def requires_review(self) -> bool:
+        return len(self.all_review_fields()) > 0
 
     @property
     def doc_confidence(self) -> Decimal:
@@ -116,14 +124,22 @@ def sup_pf_map(sup_pf):
 
 def _read_glm_texts_by_page(file_path: str, mime: str, glm_model: str) -> dict[str, str]:
     from app.services.document_blocks import render_pdf_pages_png, glm_ocr_read_text
-    import base64
+    import tempfile
 
     out: dict[str, str] = {}
     if mime.startswith("image/") or file_path.lower().endswith((".png", ".jpg", ".jpeg")):
         raw_list = [(Path(file_path).read_bytes(), 1)]
     else:
-        rendered = render_pdf_pages_png(file_path, dpi=150)
-        raw_list = [(b, i) for i, (b, _) in enumerate(rendered, start=1)]
+        # Render into a temporary dir inside workspace and clean up immediately (no leftover PNG folders)
+        backend_dir = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory(dir=str(backend_dir)) as td:
+            rendered = render_pdf_pages_png(file_path, dpi=150, out_dir=td)
+            raw_list = [(b, i) for i, (b, _) in enumerate(rendered, start=1)]
+            for raw, pg in raw_list:
+                txt = glm_ocr_read_text(raw, model=glm_model)
+                if txt.strip():
+                    out[pg] = txt
+        return out
 
     for raw, pg in raw_list:
         txt = glm_ocr_read_text(raw, model=glm_model)
@@ -317,6 +333,39 @@ def run_invoice_extraction(
         hdr_fields = llm_fill_missing_fields(doc, hdr_fields, required_for_fallback, model=llm_model)
         used_llm = len(hdr_fields) > len(before_keys)
 
+    # Stage 2 Task 3: shared deterministic extraction gate (must pass ALL checks to skip human review)
+    from app.services.extraction_gate import evaluate_extraction_gate
+
+    po_exists: Optional[bool] = None
+    po_supplier_match: Optional[bool] = None
+    if db is not None and org_id is not None:
+        from sqlalchemy import func as _func
+        from app.models.purchase_order import PurchaseOrder as _PO
+        from app.models.supplier import Supplier as _Sup
+        from app.services.supplier_identity import norm_company_name as _ncn
+
+        po_val = str(hdr_fields["po_number"].value).strip() if "po_number" in hdr_fields else None
+        po_row = None
+        if po_val:
+            po_row = db.query(_PO).filter(_PO.org_id == org_id, _PO.po_number == po_val).first()
+            if po_row is None:
+                po_row = db.query(_PO).filter(_PO.org_id == org_id, _func.upper(_PO.po_number) == po_val.upper()).first()
+        po_exists = po_row is not None
+        if po_row is not None:
+            po_sup = db.query(_Sup).filter(_Sup.id == po_row.supplier_id).first()
+            inv_sup_name = str(hdr_fields["supplier_name"].value) if "supplier_name" in hdr_fields else None
+            if po_sup and inv_sup_name:
+                po_supplier_match = _ncn(po_sup.display_name) == _ncn(inv_sup_name)
+            else:
+                po_supplier_match = False
+
+    gate_passed, gate_failures, gate_review_fields = evaluate_extraction_gate(
+        hdr_fields, line_items, doc.source_type, po_exists=po_exists, po_supplier_match=po_supplier_match,
+    )
+    for fname in gate_review_fields:
+        if fname in hdr_fields and hdr_fields[fname].source != "human":
+            hdr_fields[fname].validation_status = "pending_review"
+
     duration = time.perf_counter() - t_start
     return InvoiceExtractionResult(
         fields=hdr_fields,
@@ -327,4 +376,5 @@ def run_invoice_extraction(
         used_supplier_memory=used_memory,
         duration_seconds=duration,
         full_text=doc.full_text,
+        gate_failures=gate_failures if not gate_passed else [],
     )

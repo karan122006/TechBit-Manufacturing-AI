@@ -354,6 +354,39 @@ def create_invoice_from_document(
     blocking_supplier_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change"}
     has_blocking_supplier = any(i["type"] in blocking_supplier_types for i in identity_issues)
 
+    # Stage 2 Task 3: shared extraction gate (applied to merged field_records after human overrides)
+    from app.services.extraction_gate import evaluate_extraction_gate
+
+    real_extraction = bool(line_items) or len(full_text.strip()) >= 30
+    gate_failed = False
+    gate_failures: list[str] = []
+    if real_extraction:
+        po_exists_flag: Optional[bool] = None
+        po_sup_match_flag: Optional[bool] = None
+        if db is not None and org_id is not None:
+            po_exists_flag = po_obj is not None
+            if po_obj is not None:
+                po_sup_match_flag = (supplier_id is not None and po_obj.supplier_id == supplier_id)
+            elif "po_number" in field_records:
+                po_exists_flag = False
+        g_passed, g_failures, g_review_fields = evaluate_extraction_gate(
+            field_records, line_items, ext.source_type,
+            po_exists=po_exists_flag, po_supplier_match=po_sup_match_flag,
+        )
+        for fname in g_review_fields:
+            if fname in field_records and field_records[fname].get("source") != "human":
+                field_records[fname]["validation_status"] = "pending_review"
+        gate_failed = not g_passed
+        gate_failures = g_failures
+
+    # Recompute review_fields after gate status updates
+    review_fields = [
+        fname for fname, fdata in field_records.items()
+        if fdata["validation_status"] != "validated" or Decimal(str(fdata["confidence"])) < CONFIDENCE_FIELD_FLOOR
+    ]
+    needs_review = len(review_fields) > 0 or gate_failed
+    inv_status_init = "exception" if has_blocking_supplier else ("extraction_review" if needs_review else "received")
+
     invoice = Invoice(
         org_id=org_id,
         document_id=document_id,
@@ -370,7 +403,7 @@ def create_invoice_from_document(
         tax=tax,
         freight=Decimal("0"),
         total=total,
-        status="exception" if has_blocking_supplier else ("extraction_review" if needs_review else "received"),
+        status=inv_status_init,
         doc_confidence=doc_confidence,
         gate_passed=False,  # Never auto-approved
         duplicate_of=None,
@@ -447,6 +480,17 @@ def create_invoice_from_document(
     # Persist supplier/PO/bank control exceptions (idempotent per type)
     from app.services.exception_helpers import upsert_open_exception
     from app.services.matching import check_duplicate_invoice
+
+    if gate_failed and gate_failures:
+        upsert_open_exception(
+            db, org_id, invoice.id, "extraction_uncertainty",
+            "Extraction review required — failed check(s): " + "; ".join(gate_failures),
+            amount_at_risk=total if total is not None else Decimal("0"),
+            assigned_role="controller",
+            recommended_resolution="Review highlighted fields against source document; confirm or correct each before matching",
+        )
+        if invoice.status != "exception":
+            invoice.status = "extraction_review"
 
     for iss in identity_issues:
         upsert_open_exception(
@@ -676,22 +720,59 @@ def correct_invoice_field(
         db, invoice.org_id, invoice.supplier_id, field_name, str(new_value), evidence_text
     )
 
-    # If invoice was in extraction_review and no other pending_review fields remain, mark ready
-    if invoice.status == "extraction_review":
-        pending = (
-            db.query(InvoiceField)
-            .filter(InvoiceField.invoice_id == invoice_id, InvoiceField.validation_status == "pending_review")
-            .all()
+    # Re-evaluate extraction review status & gate after human correction
+    from app.services.extraction_gate import evaluate_extraction_gate
+    from app.services.exception_helpers import get_unresolved_exceptions, upsert_open_exception
+
+    all_fields = db.query(InvoiceField).filter(InvoiceField.invoice_id == invoice_id).all()
+    latest_fields: dict[str, InvoiceField] = {}
+    for pf in sorted(all_fields, key=lambda x: (x.field, x.version)):
+        latest_fields[pf.field] = pf
+    has_pending = any(pf.validation_status == "pending_review" for pf in latest_fields.values())
+
+    open_unc = (
+        db.query(ExceptionRecord)
+        .filter(
+            ExceptionRecord.invoice_id == invoice_id,
+            ExceptionRecord.type == "extraction_uncertainty",
+            ExceptionRecord.status.notin_(("resolved", "rejected")),
         )
-        # Latest version per field
-        latest_status: dict[str, str] = {}
-        for pf in sorted(
-            db.query(InvoiceField).filter(InvoiceField.invoice_id == invoice_id).all(),
-            key=lambda x: (x.field, x.version),
-        ):
-            latest_status[pf.field] = pf.validation_status
-        if not any(v == "pending_review" for v in latest_status.values()):
-            invoice.status = "received"
+        .all()
+    )
+
+    if invoice.status == "extraction_review" or open_unc:
+        db_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice_id).all()
+        li_list = [{"qty": l.qty, "unit_price": l.unit_price, "amount": l.amount} for l in db_lines]
+        po_obj = db.query(PurchaseOrder).filter(PurchaseOrder.id == invoice.po_id).first() if invoice.po_id else None
+        po_exists_flag = (po_obj is not None) if invoice.po_id else None
+        po_sup_flag = (po_obj.supplier_id == invoice.supplier_id) if (po_obj is not None and invoice.supplier_id is not None) else (False if po_obj is not None else None)
+        # Once human has corrected fields, evaluate pure checks (UID OCR review flag only enforced before review)
+        g_passed, g_failures, _ = evaluate_extraction_gate(
+            latest_fields, li_list, "digital_pdf", po_exists=po_exists_flag, po_supplier_match=po_sup_flag,
+        )
+        if g_passed and not has_pending:
+            now_utc = datetime.now(timezone.utc)
+            for e in open_unc:
+                e.status = "resolved"
+                e.resolved_at = now_utc
+                db.add(e)
+            remaining_open = [e for e in get_unresolved_exceptions(db, invoice.id) if e.type != "extraction_uncertainty"]
+            invoice.status = "exception" if remaining_open else "received"
+        else:
+            if not has_pending or not g_passed:
+                reason_txt = (
+                    "Extraction review required — failed check(s): " + "; ".join(g_failures)
+                    if g_failures else
+                    "Extraction review required — fields still pending_review: " +
+                    ", ".join(f for f, p in latest_fields.items() if p.validation_status == "pending_review")
+                )
+                upsert_open_exception(
+                    db, invoice.org_id, invoice.id, "extraction_uncertainty", reason_txt,
+                    amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+                    recommended_resolution="Continue reviewing highlighted fields until all checks pass",
+                )
+            if invoice.status != "exception":
+                invoice.status = "extraction_review"
 
     # Audit
     prev_hash = get_last_audit_hash(db, invoice.org_id)

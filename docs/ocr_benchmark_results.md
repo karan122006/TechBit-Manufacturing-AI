@@ -1,5 +1,12 @@
 # TechBit OCR & Invoice Extraction Benchmark — Measured Results
 
+> **Stage 2 Task 3 update (branch `stage-2-controls`) — hybrid gate before vs after (40 invoices, same code base otherwise):**
+> - **Before gate fix** (`src/data/ocr_benchmark_before_stage2.json`, `hybrid_det`): false accepts **2** (2 wrong `myinvois_uid` passed confidence gate); sent to review **0/40 (0.0%)**; mean **3.944 s**/invoice (median 5.100 s; by kind mean: digital 0.053 s, scan 5.589 s, photo 7.488 s).
+> - **After gate fix** (`src/data/ocr_benchmark_results.json`, `hybrid_det`): false accepts **0**; sent to review **19/40 (47.5%)** (digital 0/16 = 0.0%, scan 10/12 = 83.3%, photo 9/12 = 75.0%); gate-pass & fully correct **21/40**; mean **1.589 s**/invoice (median 1.333 s; by kind mean: digital 0.056 s, scan 1.496 s, photo 3.724 s). Extraction accuracy itself unchanged (core 100%, strict 95.0%, line items 100%) — only the review gate changed. Timing difference is CPU/run variance (gate itself adds only pure-Decimal arithmetic checks, <1 ms).
+> - Gate rules added: line math (`qty*price == amount`), `sum(lines) == subtotal`, `subtotal + tax == total`, valid Malaysian SST rate (`DEFAULT_TAX_RATES` 0/5/6/8/10%), PO exists & belongs to same supplier (when DB context supplied), all core field confidences >= `FIELD_FLOOR` (0.75) and validated, plus human confirmation of `myinvois_uid` on OCR images (no offline checksum; `0`/`O` glyph ambiguity) and zero fidelity credit for GLM strings with no matching spatial OCR block.
+
+*(Below is the pre-Stage-2 Stage-1 benchmark snapshot for reference.)*
+
 All numbers below come from `src/data/ocr_benchmark_results.json`, produced by running `src/backend/scripts/run_ocr_benchmark.py` against `src/data/eval_corpus/labels.json` on the same machine and code version. No unmeasured or estimated numbers are included.
 
 ## Test corpus and hardware
