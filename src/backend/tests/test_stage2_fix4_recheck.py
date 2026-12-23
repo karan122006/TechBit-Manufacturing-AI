@@ -181,3 +181,23 @@ def test_recheck_script_backs_up_before_writing(tmp_path):
 
     rep = json.loads(report_path.read_text(encoding="utf-8"))
     assert rep["failed_count"] >= 2
+
+
+def test_recheck_db_created_invoice_without_invoicefield_rows_uses_columns(tmp_path):
+    """Invoices created directly in DB (columns set, no InvoiceField extraction metadata) must not fail gate on 'missing subtotal'."""
+    db_file = tmp_path / "re2.db"
+    engine, S, ids = _build_world(db_file)
+    db = S()
+    # inv_clean had InvoiceField rows added by helper — delete them so it looks like a DB-created invoice
+    from app.models.invoice import InvoiceField
+    db.query(InvoiceField).filter(InvoiceField.invoice_id == ids["clean_id"]).delete(synchronize_session=False)
+    db.commit()
+
+    summary = run_controls_recheck(db, actor_id=None)
+
+    assert db.query(Invoice.status).filter(Invoice.id == ids["clean_id"]).scalar() == "awaiting_approval"
+    clean_detail = [d for d in summary["details"] if d["invoice_id"] == str(ids["clean_id"])][0]
+    assert clean_detail["failed"] is False, f"DB-created clean invoice falsely failed re-check: {clean_detail}"
+    assert "extraction_uncertainty" not in clean_detail["open_exceptions"]
+    db.close()
+    engine.dispose()

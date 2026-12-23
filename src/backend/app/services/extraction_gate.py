@@ -171,8 +171,8 @@ def evaluate_extraction_gate(
             mark("total", "invoice_number")
             continue
         pf = fields[fname]
-        if _fsource(pf) == "human":
-            continue  # human-verified field
+        if _fsource(pf) in ("human", "db_column"):
+            continue  # human-verified field, or stored DB column without OCR field metadata
         conf = _fconf(pf)
         if conf < FIELD_FLOOR:
             failures.append(f"Core field {fname} confidence ({conf}) below threshold ({FIELD_FLOOR})")

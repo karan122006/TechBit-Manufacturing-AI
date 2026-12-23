@@ -163,18 +163,44 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
                 "value": pf.value, "confidence": Decimal(str(pf.confidence or 0)),
                 "validation_status": pf.validation_status, "source": pf.source,
             }
-        # Use current invoice money/date column values where available
-        for col_name, col_val in (
-            ("subtotal", inv.subtotal), ("tax", inv.tax), ("total", inv.total),
-            ("invoice_number", inv.invoice_number), ("invoice_date", inv.invoice_date.isoformat() if inv.invoice_date else None),
-            ("due_date", inv.due_date.isoformat() if inv.due_date else None),
-        ):
-            if col_val is not None and col_name in gate_fields:
-                gate_fields[col_name]["value"] = col_val
+
+        # Fallback to stored invoice ORM columns for fields without an InvoiceField record
+        # (DB-created/seeded invoices) — tagged source='db_column' so OCR confidence rule is not faked.
+        linked_sup_obj = None
+        if inv.supplier_id is not None:
+            from app.models.supplier import Supplier
+            linked_sup_obj = db.query(Supplier).filter(Supplier.id == inv.supplier_id).first()
+        col_fallbacks = {
+            "subtotal": inv.subtotal, "tax": inv.tax, "total": inv.total,
+            "invoice_number": inv.invoice_number,
+            "invoice_date": inv.invoice_date.isoformat() if inv.invoice_date else None,
+            "due_date": inv.due_date.isoformat() if inv.due_date else None,
+            "po_number": po.po_number if po else (latest_fields["po_number"].value if "po_number" in latest_fields else None),
+            "supplier_name": linked_sup_obj.display_name if linked_sup_obj else None,
+        }
+        for col_name, col_val in col_fallbacks.items():
+            if col_name not in gate_fields and col_val is not None:
+                gate_fields[col_name] = {
+                    "value": str(col_val), "confidence": Decimal("1.000"),
+                    "validation_status": "validated", "source": "db_column",
+                }
+        # For money/date fields that DO have InvoiceField rows, prefer current invoice column value if set
+        for col_name in ("subtotal", "tax", "total"):
+            if col_name in gate_fields and col_fallbacks[col_name] is not None and gate_fields[col_name].get("source") != "human":
+                gate_fields[col_name]["value"] = col_fallbacks[col_name]
+
+        # PO lookup by explicit po_number when po_id not set on invoice
+        po_eff = po
+        if po_eff is None and "po_number" in gate_fields and gate_fields["po_number"].get("value"):
+            from sqlalchemy import func as _func
+            po_str = str(gate_fields["po_number"]["value"]).strip()
+            po_eff = db.query(PurchaseOrder).filter(PurchaseOrder.org_id == inv.org_id, PurchaseOrder.po_number == po_str).first()
+            if po_eff is None:
+                po_eff = db.query(PurchaseOrder).filter(PurchaseOrder.org_id == inv.org_id, _func.upper(PurchaseOrder.po_number) == po_str.upper()).first()
 
         li_list = [{"qty": l.qty, "unit_price": l.unit_price, "amount": l.amount} for l in db_lines]
-        po_exists = (po is not None) if inv.po_id is not None else (False if "po_number" in gate_fields else None)
-        po_sup_match = (po.supplier_id == inv.supplier_id) if (po is not None and inv.supplier_id is not None) else (False if po is not None else None)
+        po_exists = (po_eff is not None) if (inv.po_id is not None or "po_number" in gate_fields) else None
+        po_sup_match = (po_eff.supplier_id == inv.supplier_id) if (po_eff is not None and inv.supplier_id is not None) else (False if po_eff is not None else None)
         g_passed, g_failures, _ = evaluate_extraction_gate(
             gate_fields, li_list, "digital_pdf", po_exists=po_exists, po_supplier_match=po_sup_match,
         )
