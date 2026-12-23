@@ -335,6 +335,12 @@ def create_invoice_from_document(
         tax_rate_val = parse_tax_rate_value(extracted_data["tax_rate"])
     if tax_rate_val is None:
         tax_rate_val = extract_printed_tax_rate(full_text)
+    if sst_val is not None:
+        field_records["sst_number"] = {
+            "value": str(sst_val), "confidence": Decimal("1.000"), "source": "rule",
+            "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": f"SST No: {sst_val}"},
+            "validation_status": "validated",
+        }
     if tax_rate_val is not None:
         field_records["tax_rate"] = {
             "value": str(tax_rate_val), "confidence": Decimal("1.000"), "source": "rule",
@@ -771,6 +777,8 @@ def correct_invoice_field(
         .first()
     )
 
+    supplier_id_before = invoice.supplier_id
+
     # Grab evidence block text BEFORE overwriting
     evidence_text = None
     if existing and existing.bbox:
@@ -820,15 +828,40 @@ def correct_invoice_field(
         if field_name == "invoice_number":
             invoice.invoice_number_norm = normalize_invoice_number(str(new_value))
 
-    # If supplier_name corrected, only link on EXACT normalised match (never fuzzy)
+    # Item 2: editing supplier_name NEVER changes invoice.supplier_id on its own.
+    # Instead re-run supplier identity check and upsert open supplier exceptions (never close existing ones).
     if field_name == "supplier_name":
-        from app.services.supplier_identity import norm_company_name
-        nv_norm = norm_company_name(str(new_value))
-        suppliers = db.query(Supplier).filter(Supplier.org_id == invoice.org_id, Supplier.is_active == True).all()
-        for s in suppliers:
-            if nv_norm and norm_company_name(s.display_name) == nv_norm:
-                invoice.supplier_id = s.id
-                break
+        from app.services.supplier_identity import resolve_supplier_identity, check_po_supplier_consistency
+        from app.services.exception_helpers import upsert_open_exception
+
+        sst_f = (
+            db.query(InvoiceField)
+            .filter(InvoiceField.invoice_id == invoice_id, InvoiceField.field == "sst_number")
+            .order_by(InvoiceField.version.desc())
+            .first()
+        )
+        stored_sst = sst_f.value if sst_f else None
+        resolution = resolve_supplier_identity(
+            db, invoice.org_id, supplier_name=str(new_value), sst_value=stored_sst, full_text="",
+        )
+        edit_issues = [i for i in resolution["issues"] if i["type"] in ("unknown_supplier", "supplier_mismatch")]
+        # Keep supplier_id unchanged; verify PO supplier consistency against current supplier_id too
+        po_obj = db.query(PurchaseOrder).filter(PurchaseOrder.id == invoice.po_id).first() if invoice.po_id else None
+        if po_obj is not None and (invoice.supplier_id is not None or str(new_value).strip()):
+            po_sup = db.query(Supplier).filter(Supplier.id == po_obj.supplier_id).first()
+            po_iss = check_po_supplier_consistency(po_obj, invoice.supplier_id, str(new_value), po_sup.display_name if po_sup else None)
+            if po_iss:
+                edit_issues.append(po_iss)
+
+        seen_types: set[str] = set()
+        for iss in edit_issues:
+            if iss["type"] not in seen_types:
+                seen_types.add(iss["type"])
+                upsert_open_exception(
+                    db, invoice.org_id, invoice.id, iss["type"], iss["reason"],
+                    amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+                    recommended_resolution=iss.get("recommended_resolution"),
+                )
 
     # Learn supplier layout memory from correction
     learned = learn_from_correction(
@@ -889,7 +922,14 @@ def correct_invoice_field(
             if invoice.status != "exception":
                 invoice.status = "extraction_review"
 
-    # Audit
+    # Item 2: keep invoice in exception while any non-extraction supplier/control exception remains open
+    from app.services.exception_helpers import get_unresolved_exceptions as _get_unres
+    unresolved_now = _get_unres(db, invoice.id)
+    non_extraction_now = [e for e in unresolved_now if e.type != "extraction_uncertainty"]
+    if non_extraction_now and invoice.status not in ("paid", "rejected"):
+        invoice.status = "exception"
+
+    # Audit — always include printed value verbatim in structured after + reason
     prev_hash = get_last_audit_hash(db, invoice.org_id)
     create_audit_entry(
         db=db,
@@ -900,8 +940,14 @@ def correct_invoice_field(
         entity_type="invoice",
         entity_id=str(invoice_id),
         before=existing.value if existing else None,
-        after=str(new_value),
-        reason=f"Manual correction of field '{field_name}'" + ("; supplier memory updated" if learned else ""),
+        after={
+            "field": field_name,
+            "value": str(new_value),
+            "printed_value": str(new_value),
+            "supplier_id_before": str(supplier_id_before) if supplier_id_before else None,
+            "supplier_id_after": str(invoice.supplier_id) if invoice.supplier_id else None,
+        },
+        reason=f"Manual correction of field '{field_name}' — printed value: {str(new_value)}" + ("; supplier memory updated" if learned else ""),
         prev_hash=prev_hash,
         hash_value="",
     )

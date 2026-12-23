@@ -732,6 +732,20 @@ def update_invoice_field(
             detail="Invoice not found",
         )
 
+    # Item 2: field-edit role check — only clerk/manager/controller/admin (viewer -> 403)
+    from app.models.user import UserMembership
+    membership = (
+        db.query(UserMembership)
+        .filter(UserMembership.user_id == current_user.id, UserMembership.org_id == current_org_id)
+        .first()
+    )
+    edit_role = membership.role if membership else current_user.role
+    if edit_role not in ("clerk", "manager", "controller", "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Role '{edit_role}' is not permitted to edit invoice fields",
+        )
+
     # Convert value types appropriately
     converted_value = value
     if field_name in ("total", "tax", "subtotal"):
