@@ -9,7 +9,11 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
+import sys
 from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_DIR))
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -19,8 +23,6 @@ import app.database as dbmod
 from app.api.deps import get_db
 from app.config import settings
 from app.main import app
-
-BACKEND_DIR = Path(__file__).resolve().parents[1]
 ROOT_DIR = BACKEND_DIR.parent.parent
 WORK_DIR = ROOT_DIR / ".manual_verify"
 MT_DIR = ROOT_DIR / "src" / "data" / "manual_tests"

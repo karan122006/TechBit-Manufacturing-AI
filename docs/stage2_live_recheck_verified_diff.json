@@ -1,0 +1,457 @@
+{
+  "live_backup_created_by_script": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_recheck_20261223_091641_040471.db",
+  "pre_recheck_baseline_backup": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_recheck_20261223_091523_670454.db",
+  "invoices_count_before": 21,
+  "invoices_count_after": 21,
+  "integrity_after": "ok",
+  "script_summary_counts": {
+    "scanned_count": 15,
+    "paid_or_rejected_skipped_count": 6,
+    "failed_count": 3,
+    "passed_count": 12,
+    "new_exceptions_created_count": 4
+  },
+  "status_changes_vs_pre_recheck": [
+    {
+      "invoice_number": "BP-INV-006",
+      "from": "approved",
+      "to": "exception",
+      "open_exceptions": [
+        "contract_deviation",
+        "overdue_invoice"
+      ],
+      "total": "69500"
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "from": "awaiting_approval",
+      "to": "exception",
+      "open_exceptions": [
+        "duplicate_invoice",
+        "extraction_uncertainty",
+        "unknown_supplier"
+      ],
+      "total": "85250"
+    }
+  ],
+  "new_exceptions_count": 4,
+  "new_exceptions_by_type": {
+    "contract_deviation": 1,
+    "unknown_supplier": 1,
+    "duplicate_invoice": 1,
+    "extraction_uncertainty": 1
+  },
+  "new_exception_details": [
+    {
+      "invoice_number": "BP-INV-006",
+      "type": "contract_deviation",
+      "assigned_role": "manager",
+      "reason": "Supplier is asking for payment earlier than agreed: due date 2026-11-08 (20 days from invoice date) earlier than PO terms 'Net 30' (30 days, expected 2026-11-18)"
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "type": "unknown_supplier",
+      "assigned_role": "controller",
+      "reason": "Name resembles existing supplier Sinar Elektronik Sdn Bhd — possible impersonation"
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "type": "duplicate_invoice",
+      "assigned_role": "controller",
+      "reason": "Duplicate of invoice SCAN-202612-003 (same supplier and invoice number)"
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "type": "extraction_uncertainty",
+      "assigned_role": "controller",
+      "reason": "Extraction review required — failed check(s): PO supplier check failed: PO belongs to a different supplier than the invoice"
+    }
+  ],
+  "po_quantity_changes_count": 20,
+  "po_quantity_changes": [
+    {
+      "po_number": "PO-202612-0001",
+      "line_no": 1,
+      "description": "Brake Pad Set Front",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202612-0001",
+      "line_no": 2,
+      "description": "Aluminium Extrusion 6061",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "line_no": 1,
+      "description": "Ball Bearing 6204-2RS",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "500",
+        "500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "500",
+        "500",
+        "500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "line_no": 2,
+      "description": "Silicone Sealant Grey",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "500",
+        "500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "500",
+        "500",
+        "500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "line_no": 3,
+      "description": "Brake Pad Set Front",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0013",
+      "line_no": 1,
+      "description": "Polypropylene Resin PP512",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0013",
+      "line_no": 2,
+      "description": "Gearbox Shaft 45mm",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202612-0014",
+      "line_no": 1,
+      "description": "Silicone Sealant Grey",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202612-0014",
+      "line_no": 2,
+      "description": "Brake Pad Set Front",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "line_no": 1,
+      "description": "Gearbox Shaft 45mm",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "line_no": 2,
+      "description": "Ball Bearing 6204-2RS",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "line_no": 3,
+      "description": "Silicone Sealant Grey",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0017",
+      "line_no": 1,
+      "description": "Brake Pad Set Front",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0017",
+      "line_no": 2,
+      "description": "Aluminium Extrusion 6061",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 1,
+      "description": "M6 Hex Socket Bolts",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "100",
+        "100",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "100",
+        "100",
+        "100",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 2,
+      "description": "Polypropylene Resin PP512",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 3,
+      "description": "Gearbox Shaft 45mm",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "200",
+        "200",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "200",
+        "200",
+        "200",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202612-0019",
+      "line_no": 1,
+      "description": "Ball Bearing 6204-2RS",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202609-0023",
+      "line_no": 1,
+      "description": "Hydraulic Hose 3/4 inch",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202609-0023",
+      "line_no": 2,
+      "description": "M6 Hex Socket Bolts",
+      "before_inv_recv_acc_rej": [
+        "0",
+        "500",
+        "500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "500",
+        "500",
+        "500",
+        "0"
+      ]
+    }
+  ],
+  "paid_or_rejected_check": [
+    {
+      "invoice_number": "BP-INV-001",
+      "status_before": "paid",
+      "status_after": "paid",
+      "exc_count_before": 0,
+      "exc_count_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-002",
+      "status_before": "paid",
+      "status_after": "paid",
+      "exc_count_before": 0,
+      "exc_count_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-003",
+      "status_before": "paid",
+      "status_after": "paid",
+      "exc_count_before": 0,
+      "exc_count_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-004",
+      "status_before": "paid",
+      "status_after": "paid",
+      "exc_count_before": 0,
+      "exc_count_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-005",
+      "status_before": "paid",
+      "status_after": "paid",
+      "exc_count_before": 0,
+      "exc_count_after": 0
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "status_before": "rejected",
+      "status_after": "rejected",
+      "exc_count_before": 1,
+      "exc_count_after": 1
+    }
+  ]
+}

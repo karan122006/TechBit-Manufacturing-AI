@@ -1325,13 +1325,13 @@
         100.0
       ]
     },
-    "mean_seconds_per_invoice": 3.37,
-    "median_seconds_per_invoice": 4.329,
-    "steady_mean_seconds": 3.532,
+    "mean_seconds_per_invoice": 1.899,
+    "median_seconds_per_invoice": 1.575,
+    "steady_mean_seconds": 1.985,
     "mean_seconds_by_kind": {
-      "digital_pdf": 0.052,
-      "scanned_pdf": 4.487,
-      "phone_photo": 6.676
+      "digital_pdf": 0.048,
+      "scanned_pdf": 1.665,
+      "phone_photo": 4.6
     },
     "llm_used_invoices": 0,
     "gate_passed_and_correct_count": 21,
@@ -1340,7 +1340,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.573,
+        "seconds": 0.526,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1353,7 +1353,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.019,
+        "seconds": 0.017,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1366,7 +1366,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.017,
+        "seconds": 0.016,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1379,7 +1379,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.015,
+        "seconds": 0.013,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1392,7 +1392,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.016,
+        "seconds": 0.015,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1418,7 +1418,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.018,
+        "seconds": 0.016,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1431,7 +1431,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.014,
+        "seconds": 0.012,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1457,7 +1457,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.033,
+        "seconds": 0.036,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1483,7 +1483,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.013,
+        "seconds": 0.014,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1496,7 +1496,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.016,
+        "seconds": 0.015,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1535,7 +1535,7 @@
       {
         "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
         "kind": "digital_pdf",
-        "seconds": 0.014,
+        "seconds": 0.013,
         "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
         "used_llm": false,
         "needs_review": false,
@@ -1548,7 +1548,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 3.857,
+        "seconds": 2.917,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1561,7 +1561,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 3.604,
+        "seconds": 1.091,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1574,7 +1574,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 4.526,
+        "seconds": 1.617,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1587,7 +1587,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 4.805,
+        "seconds": 1.574,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": false,
@@ -1600,7 +1600,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 5.524,
+        "seconds": 2.024,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1613,7 +1613,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 3.531,
+        "seconds": 1.023,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1626,7 +1626,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 4.72,
+        "seconds": 1.576,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1641,7 +1641,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 4.85,
+        "seconds": 1.589,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1654,7 +1654,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 5.282,
+        "seconds": 1.991,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": false,
@@ -1667,7 +1667,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 4.49,
+        "seconds": 1.656,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1680,7 +1680,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 4.243,
+        "seconds": 1.34,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1693,7 +1693,7 @@
       {
         "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
         "kind": "scanned_pdf",
-        "seconds": 4.416,
+        "seconds": 1.579,
         "ocr_engine": "hybrid_rapidocr",
         "used_llm": false,
         "needs_review": true,
@@ -1706,7 +1706,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 7.789,
+        "seconds": 7.732,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1719,7 +1719,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 5.976,
+        "seconds": 3.533,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": false,
@@ -1732,7 +1732,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 7.491,
+        "seconds": 4.691,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1745,7 +1745,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 6.075,
+        "seconds": 3.719,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1758,7 +1758,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 7.62,
+        "seconds": 4.773,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1771,7 +1771,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 6.102,
+        "seconds": 6.095,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1784,7 +1784,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 5.902,
+        "seconds": 5.615,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": false,
@@ -1797,7 +1797,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 5.51,
+        "seconds": 3.196,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1810,7 +1810,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 8.179,
+        "seconds": 4.942,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1823,7 +1823,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 7.777,
+        "seconds": 4.54,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1836,7 +1836,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 6.377,
+        "seconds": 3.578,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": true,
@@ -1851,7 +1851,7 @@
       {
         "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
         "kind": "phone_photo",
-        "seconds": 5.32,
+        "seconds": 2.789,
         "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
         "used_llm": false,
         "needs_review": false,
