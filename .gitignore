@@ -1,0 +1,21 @@
+# Python
+src/backend/.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+src/frontend/dist/
+
+# Playwright
+.playwright-browsers/
+
+# Data - never commit
+src/backend/techbit.db
+src/backend/backups/
+src/backend/uploads/
+*.db
+.env
+
+# Cloned third-party repos
+references/

@@ -1,0 +1,293 @@
+"""Exception management and approval workflow service (Phase 4).
+
+Deterministic approval logic with role limits and segregation of duties.
+AI never approves payments or releases holds.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from typing import Any, Optional
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.models.exceptions import Approval, ExceptionAction, ExceptionRecord
+from app.models.invoice import Invoice
+from app.services.audit import create_audit_entry, get_last_audit_hash
+
+# Approval limits by role (in MYR)
+APPROVAL_LIMITS = {
+    "viewer": Decimal("0"),
+    "clerk": Decimal("0"),  # Clerk cannot approve financial exceptions
+    "manager": Decimal("5000.00"),  # Manager can approve up to RM5,000
+    "controller": Decimal("999999999.00"),  # Controller unlimited
+    "admin": Decimal("999999999.00"),  # Admin unlimited
+}
+
+# Exception actions
+ACTION_APPROVE = "approve"
+ACTION_REJECT = "reject"
+ACTION_REQUEST_CLARIFICATION = "request_clarification"
+ACTION_HOLD_PAYMENT = "hold_payment"
+ACTION_ACCEPT_PARTIAL = "accept_partial"
+ACTION_ESCALATE = "escalate"
+ACTION_REASSIGN = "reassign"
+
+# Invoice statuses
+INV_RECEIVED = "received"
+INV_PROCESSING = "processing"
+INV_EXTRACTION_REVIEW = "extraction_review"
+INV_MATCHING = "matching"
+INV_EXCEPTION = "exception"
+INV_AWAITING_APPROVAL = "awaiting_approval"
+INV_APPROVED = "approved"
+INV_SCHEDULED_FOR_PAYMENT = "scheduled_for_payment"
+INV_PARTIALLY_PAID = "partially_paid"
+INV_PAID = "paid"
+INV_REJECTED = "rejected"
+INV_OVERDUE = "overdue"
+
+
+def check_approval_permission(
+    db: Session,
+    exception: ExceptionRecord,
+    actor_id: UUID,
+    actor_role: str,
+    action: str,
+    amount: Optional[Decimal] = None,
+) -> tuple[bool, str]:
+    """Check if user has permission to perform an action on an exception."""
+    # Viewers cannot perform actions
+    if actor_role == "viewer":
+        return False, "Viewers cannot perform exception actions"
+
+    # Segregation of duties: user cannot approve an exception they created/assigned
+    if action in (ACTION_APPROVE, ACTION_ACCEPT_PARTIAL):
+        if exception.assigned_to == actor_id and actor_role not in ("controller", "admin"):
+            return False, "Segregation of duties: cannot approve an exception assigned to yourself"
+
+        limit = APPROVAL_LIMITS.get(actor_role, Decimal("0"))
+        if amount is not None and amount > limit:
+            return False, f"Amount {amount} exceeds {actor_role} approval limit {limit}"
+
+        # Check invoice amount
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv and inv.total is not None:
+            inv_total = Decimal(str(inv.total))
+            if inv_total > limit and actor_role == "manager":
+                # Manager can approve only if amount is within limit
+                if amount is None or amount > limit:
+                    return False, f"Invoice total {inv_total} exceeds manager limit {limit}"
+
+    # Controller/admin can do anything
+    if actor_role in ("controller", "admin"):
+        return True, "Authorized"
+
+    # Clerk can only request clarification or escalate, not approve/reject
+    if actor_role == "clerk":
+        if action in (ACTION_APPROVE, ACTION_REJECT, ACTION_ACCEPT_PARTIAL):
+            return False, "Clerk role cannot approve or reject financial exceptions"
+        return True, "Authorized"
+
+    # Manager
+    if actor_role == "manager":
+        return True, "Authorized"
+
+    return False, "Unknown role"
+
+
+def perform_exception_action(
+    db: Session,
+    exception: ExceptionRecord,
+    actor_id: UUID,
+    actor_role: str,
+    action: str,
+    comment: Optional[str] = None,
+    pay_amount: Optional[Decimal] = None,
+    hold_amount: Optional[Decimal] = None,
+) -> ExceptionAction:
+    """Perform one-click action on an exception with permission checks."""
+    # Validate action
+    valid_actions = [
+        ACTION_APPROVE, ACTION_REJECT, ACTION_REQUEST_CLARIFICATION,
+        ACTION_HOLD_PAYMENT, ACTION_ACCEPT_PARTIAL, ACTION_ESCALATE, ACTION_REASSIGN,
+    ]
+    if action not in valid_actions:
+        raise ValueError(f"Invalid action: {action}. Valid: {valid_actions}")
+
+    # Check if exception already resolved
+    if exception.status in ("resolved", "rejected") and action not in (ACTION_REQUEST_CLARIFICATION,):
+        raise ValueError(f"Exception is already {exception.status}. Cannot perform '{action}'.")
+
+    amount = Decimal(str(pay_amount or hold_amount)) if (pay_amount is not None or hold_amount is not None) else None
+    allowed, message = check_approval_permission(db, exception, actor_id, actor_role, action, amount)
+    if not allowed:
+        raise ValueError(f"Permission denied: {message}")
+
+    now = datetime.now(timezone.utc)
+    # Capture before state
+    before = {
+        "status": exception.status,
+        "assigned_to": str(exception.assigned_to) if exception.assigned_to else None,
+        "assigned_role": exception.assigned_role,
+    }
+
+    # Apply action effects
+    if action == ACTION_APPROVE:
+        exception.status = "resolved"
+        exception.resolved_at = now
+        # Update invoice status to approved ONLY if no other open/escalated exceptions remain
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv:
+            other_open = (
+                db.query(ExceptionRecord)
+                .filter(
+                    ExceptionRecord.invoice_id == inv.id,
+                    ExceptionRecord.id != exception.id,
+                    ExceptionRecord.status.in_(("open", "escalated")),
+                )
+                .count()
+            )
+            if other_open > 0:
+                inv.status = INV_EXCEPTION
+            elif hold_amount is not None and Decimal(str(hold_amount)) > 0:
+                inv.status = INV_AWAITING_APPROVAL
+            else:
+                inv.status = INV_APPROVED
+            inv.human_touches = (inv.human_touches or 0) + 1
+
+    elif action == ACTION_REJECT:
+        exception.status = "rejected"
+        exception.resolved_at = now
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv:
+            inv.status = INV_REJECTED
+            inv.human_touches = (inv.human_touches or 0) + 1
+
+    elif action == ACTION_HOLD_PAYMENT:
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv:
+            inv.status = INV_EXCEPTION
+            inv.human_touches = (inv.human_touches or 0) + 1
+
+    elif action == ACTION_ACCEPT_PARTIAL:
+        exception.status = "resolved"
+        exception.resolved_at = now
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv:
+            inv.status = INV_PARTIAL if hold_amount and hold_amount > 0 else INV_APPROVED
+            inv.human_touches = (inv.human_touches or 0) + 1
+
+    elif action == ACTION_REQUEST_CLARIFICATION:
+        exception.status = "awaiting_vendor"
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv:
+            inv.status = INV_AWAITING_APPROVAL
+            inv.human_touches = (inv.human_touches or 0) + 1
+
+    elif action == ACTION_ESCALATE:
+        exception.assigned_role = "controller"
+        exception.status = "escalated"
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv:
+            inv.human_touches = (inv.human_touches or 0) + 1
+
+    elif action == ACTION_REASSIGN:
+        exception.status = "open"
+        exception.assigned_to = None
+
+    exception.updated_at = now
+
+    # Record action
+    ea = ExceptionAction(
+        exception_id=exception.id,
+        action=action,
+        actor_id=actor_id,
+        actor_role=actor_role,
+        decided_at=now,
+        comment=comment,
+        pay_amount=Decimal(str(pay_amount)) if pay_amount is not None else None,
+        hold_amount=Decimal(str(hold_amount)) if hold_amount is not None else None,
+    )
+    db.add(ea)
+    db.flush()
+
+    # Record approval record for approvals/rejections
+    if action in (ACTION_APPROVE, ACTION_REJECT, ACTION_ACCEPT_PARTIAL):
+        approval = Approval(
+            org_id=exception.org_id,
+            exception_id=exception.id,
+            actor_id=actor_id,
+            action=action,
+            pay_amount=pay_amount,
+            hold_amount=hold_amount,
+            comment=comment,
+            decided_at=now,
+        )
+        db.add(approval)
+        db.flush()
+
+    # Audit log
+    after = {
+        "status": exception.status,
+        "assigned_to": str(exception.assigned_to) if exception.assigned_to else None,
+        "assigned_role": exception.assigned_role,
+        "action": action,
+        "pay_amount": pay_amount,
+        "hold_amount": hold_amount,
+    }
+    prev_hash = get_last_audit_hash(db, exception.org_id)
+    create_audit_entry(
+        db=db,
+        org_id=exception.org_id,
+        actor_type="user",
+        actor_id=str(actor_id),
+        action=f"exception.action:{action}",
+        entity_type="exception",
+        entity_id=str(exception.id),
+        before=before,
+        after=after,
+        reason=comment or f"Exception action: {action}",
+        prev_hash=prev_hash,
+        hash_value="",
+    )
+
+    db.commit()
+    db.refresh(ea)
+    return ea
+
+
+def get_exception(db: Session, exc_id: UUID, org_id: UUID) -> Optional[ExceptionRecord]:
+    """Get exception by ID within an organization."""
+    return (
+        db.query(ExceptionRecord)
+        .filter(ExceptionRecord.id == exc_id, ExceptionRecord.org_id == org_id)
+        .first()
+    )
+
+
+def list_exceptions(
+    db: Session,
+    org_id: UUID,
+    status: Optional[str] = None,
+    exc_type: Optional[str] = None,
+) -> list[ExceptionRecord]:
+    """List exceptions for an organization with optional filters."""
+    query = db.query(ExceptionRecord).filter(ExceptionRecord.org_id == org_id)
+    if status:
+        query = query.filter(ExceptionRecord.status == status)
+    if exc_type:
+        query = query.filter(ExceptionRecord.type == exc_type)
+    return query.order_by(ExceptionRecord.created_at.desc()).all()
+
+
+def get_exception_history(db: Session, exc_id: UUID, org_id: UUID) -> list[ExceptionAction]:
+    """Get resolution history (action history) for an exception."""
+    return (
+        db.query(ExceptionAction)
+        .join(ExceptionRecord, ExceptionAction.exception_id == ExceptionRecord.id)
+        .filter(ExceptionAction.exception_id == exc_id, ExceptionRecord.org_id == org_id)
+        .order_by(ExceptionAction.decided_at)
+        .all()
+    )

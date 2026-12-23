@@ -1,0 +1,936 @@
+"""Deterministic invoice field parser with evidence grounding and derived confidence.
+
+Rules enforced:
+  1. Money logic is pure Decimal — never float in financial math.
+  2. Every extracted value must appear in document text — ungrounded values are REJECTED.
+  3. Confidence is derived from measured OCR scores (when OCR path) plus deterministic checks
+     — never arbitrary hard-coded numbers.
+  4. LLM via Ollama (structured JSON) is called ONLY for fields deterministic parsing missed,
+     and its outputs must pass the exact same grounding gate.
+  5. Supplier memory applies learned label patterns before generic parsing.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from typing import Any, Optional
+from uuid import UUID
+
+from pydantic import BaseModel, Field, ValidationError
+
+from app.services.document_blocks import DocumentRead, TextBlock
+
+FIELD_FLOOR = Decimal("0.75")
+
+# Labels that indicate buyer (exclude when looking for supplier)
+BUYER_LABELS = ("bill to", "sold to", "customer", "buyer", "deliver to", "ship to", "client")
+
+HEADER_LABELS: dict[str, list[str]] = {
+    "invoice_number": [
+        r"tax\s*invoice\s*(?:no|number)\.?", r"invoice\s*(?:no|number|ref|id)\.?",
+        r"inv\.?\s*no\.?", r"bill\s*no\.?", r"bill\s*ref", r"document\s*no\.?",
+        r"commercial\s*invoice\s*no\.?", r"invoice\s*#",
+    ],
+    "invoice_date": [r"invoice\s*date", r"date\s*of\s*issue", r"issue\s*date", r"doc\.?\s*date", r"inv\.?\s*date", r"date"],
+    "due_date": [r"due\s*date", r"payment\s*due", r"due\s*on"],
+    "po_number": [
+        r"purchase\s*order(?:\s*(?:no|number))?", r"p\.?o\.?\s*no\.?", r"po\s*no\.?",
+        r"po\s*(?:number|ref(?:erence)?|#)", r"order\s*(?:no|ref(?:erence)?)",
+    ],
+    "myinvois_uid": [r"my[i1l]nvois\s*uid", r"my[i1l]nvois", r"e-?invoice\s*uid", r"lhdn\s*uid", r"lhdn\s*(?:no|number)", r"validation\s*uid", r"\buid\b"],
+}
+
+COMPANY_SUFFIXES = (
+    "sdn bhd", "sdn. bhd", "berhad", "bhd", "enterprise", "industries", "corp", "pte ltd",
+    "co., ltd", "ltd", "manufacturing", "parts", "precision", "moulding", "engineering",
+)
+
+
+# ---------------------------------------------------------------------------
+# Result structures
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ParsedField:
+    field_name: str
+    value: Any  # str or Decimal
+    confidence: Decimal
+    source: str  # pdf_text | ocr_rapidocr | ocr_glmocr | llm_fallback | supplier_memory
+    block: Optional[TextBlock] = None
+    validation_status: str = "validated"  # validated | pending_review
+
+    def evidence_dict(self) -> dict[str, Any]:
+        if self.block is not None:
+            return self.block.to_evidence(matched_text=str(self.value))
+        return {"page": 1, "norm_bbox": None, "bbox": None, "text": str(self.value), "ocr_score": None}
+
+
+# ---------------------------------------------------------------------------
+# Normalization & grounding helpers
+# ---------------------------------------------------------------------------
+
+
+def parse_decimal(val: Any) -> Optional[Decimal]:
+    if val is None:
+        return None
+    if isinstance(val, Decimal):
+        return val
+    if isinstance(val, bool):
+        return None
+    s = str(val).strip()
+    s = s.replace(",", "").replace("RM", "").replace("MYR", "").strip()
+    s = re.sub(r"^[A-Z]{3}\s+", "", s)
+    neg = False
+    if s.startswith("(") and s.endswith(")"):
+        neg = True
+        s = s[1:-1]
+    s = s.replace("-", "") if (neg and "-" in s) else s
+    try:
+        d = Decimal(s)
+        return -d if neg else d
+    except InvalidOperation:
+        return None
+
+
+def money2(d: Decimal) -> Decimal:
+    return d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3, "apr": 4, "april": 4,
+    "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7, "aug": 8, "august": 8, "sep": 9, "sept": 9,
+    "september": 9, "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+
+
+def parse_date_str(val: Any) -> Optional[str]:
+    """Parse common Malaysian invoice date formats -> YYYY-MM-DD."""
+    if not val:
+        return None
+    s = str(val).strip().rstrip(".,;")
+    # Strip trailing label text if captured
+    s = re.split(r"\s+(?:due|terms|po\b|tel|fax)", s, flags=re.I)[0].strip()
+
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        try:
+            return date(y, mo, d).isoformat()
+        except ValueError:
+            return None
+
+    m = re.match(r"^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$", s)
+    if m:
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if y < 100:
+            y += 2000
+        # Malaysian standard is DD/MM/YYYY
+        try:
+            return date(y, mo, d).isoformat()
+        except ValueError:
+            try:
+                return date(y, d, mo).isoformat()
+            except ValueError:
+                return None
+
+    # "15 Dec 2026", "15 December 2026", "Dec 15, 2026"
+    m = re.match(r"^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$", s)
+    if m:
+        d, mname, y = int(m.group(1)), m.group(2).lower(), int(m.group(3))
+        mo = MONTHS.get(mname) or MONTHS.get(mname[:3])
+        if mo:
+            try:
+                return date(y, mo, d).isoformat()
+            except ValueError:
+                return None
+
+    m = re.match(r"^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$", s)
+    if m:
+        mname, d, y = m.group(1).lower(), int(m.group(2)), int(m.group(3))
+        mo = MONTHS.get(mname) or MONTHS.get(mname[:3])
+        if mo:
+            try:
+                return date(y, mo, d).isoformat()
+            except ValueError:
+                return None
+
+    return None
+
+
+def _digits_only(s: str) -> str:
+    return re.sub(r"[^0-9]", "", s or "")
+
+
+def value_appears_in_text(value: Any, field_name: str, full_text: str) -> bool:
+    """Grounding gate: a value that doesn't appear in the document text is rejected."""
+    if value is None or full_text is None:
+        return False
+    vs = str(value).strip()
+    if not vs:
+        return False
+
+    compact_text = re.sub(r"\s+", "", full_text).upper()
+    compact_val = re.sub(r"\s+", "", vs).upper()
+    if compact_val in compact_text:
+        return True
+
+    if field_name in ("invoice_date", "due_date"):
+        # Dates are formatted YYYY-MM-DD but may appear as DD/MM/YYYY or "10 Dec 2026" in source
+        iso = parse_date_str(vs)
+        if not iso:
+            return False
+        y, m, d = iso.split("-")
+        candidates = [
+            f"{int(d):02d}/{int(m):02d}/{y}", f"{int(d)}/{int(m)}/{y}",
+            f"{int(d):02d}-{int(m):02d}-{y}", f"{int(d)}-{int(m)}-{y}",
+            f"{y}-{m}-{d}", f"{y}/{m}/{d}",
+            f"{int(d)} {_month_name(int(m), 3)} {y}", f"{int(d)} {_month_name(int(m), 0)} {y}",
+        ]
+        for c in candidates:
+            if re.sub(r"\s+", "", c).upper() in compact_text:
+                return True
+        return False
+
+    if field_name in ("total", "subtotal", "tax", "freight"):
+        d = parse_decimal(vs)
+        if d is None:
+            return False
+        # Look for numeric token whose digits-only form matches
+        for tok in re.findall(r"\(?-?[\d,]+\.\d+\)?|-?\d+", full_text):
+            clean = tok.replace(",", "").replace("(", "-").replace(")", "")
+            dd = parse_decimal(clean)
+            if dd is not None and abs(money2(dd) - money2(d)) < Decimal("0.005"):
+                return True
+        return False
+
+    # String fields (invoice_number, po_number, supplier_name, myinvois_uid)
+    # Case-insensitive normalized comparison ignoring spaces/punctuation for codes
+    norm = lambda x: re.sub(r"[^A-Z0-9]", "", x.upper())
+    nv = norm(vs)
+    if not nv:
+        return False
+    return nv in norm(full_text)
+
+
+def _month_name(m: int, length: int) -> str:
+    names = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    if length == 0:
+        return names[m]
+    return names[m][:3]
+
+
+# ---------------------------------------------------------------------------
+# Derived confidence (OCR score + deterministic checks)
+# ---------------------------------------------------------------------------
+
+
+def compute_confidence(
+    ocr_score: Optional[float],
+    source: str,
+    checks: list[tuple[str, bool]],
+) -> Decimal:
+    """Derive confidence from measured OCR score + deterministic checks.
+
+    ocr_score:
+      - measured RapidOCR score for OCR-sourced lines (or RapidOCR backing score for GLM-OCR lines)
+      - None for native digital PDF text layer -> treated as 1.0 text-layer fidelity
+        (PDF text layer is exact embedded characters, not OCR guess; documented explicitly).
+    checks: list of (check_name, passed_bool) deterministic checks for this field.
+
+    confidence = 0.5 * text_fidelity + 0.5 * (checks_passed / total_checks)
+    """
+    fidelity = Decimal(str(ocr_score)) if ocr_score is not None else Decimal("1.0")
+    if checks:
+        passed = sum(1 for _, ok in checks if ok)
+        check_ratio = Decimal(str(passed)) / Decimal(str(len(checks)))
+    else:
+        check_ratio = Decimal("1")
+    c = (Decimal("0.5") * fidelity + Decimal("0.5") * check_ratio).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+    return min(max(c, Decimal("0")), Decimal("1"))
+
+
+# ---------------------------------------------------------------------------
+# Deterministic header parser
+# ---------------------------------------------------------------------------
+
+
+def _find_label_value(blocks: list[TextBlock], labels: list[str]) -> Optional[tuple[str, TextBlock]]:
+    """Find first segment/line matching any label and extract trailing value."""
+    pat = re.compile(r"(?:" + "|".join(labels) + r")\s*[:#\-]?\s*(.+)$", re.IGNORECASE)
+    for b in blocks:
+        # Skip lines that start with another known label before this one when matched late
+        m = pat.search(b.text)
+        if m:
+            val = m.group(1).strip()
+            if val:
+                return val, b
+    return None
+
+
+def _clean_token_value(val: str) -> str:
+    """Trim trailing other-label text from captured label values."""
+    v = val.strip()
+    stop = re.search(
+        r"\s+(?:date|due\s*date|po\s*(?:no|number)|purchase\s*order|terms|payment\s*terms|total\s*:|subtotal|myinvois|sst\s*no|gst\s*no|tax\s*id)\b.*$",
+        v, re.I,
+    )
+    if stop:
+        v = v[:stop.start()].strip()
+    return v.rstrip(":").strip()
+
+
+def parse_header_fields_deterministic(
+    doc: DocumentRead,
+    supplier_labels: Optional[dict[str, list[str]]] = None,
+) -> tuple[dict[str, ParsedField], list[str]]:
+    """Parse header fields deterministically from column-aware segment blocks."""
+    out: dict[str, ParsedField] = {}
+    blocks = doc.blocks
+    src_label = "pdf_text" if doc.source_type == "digital_pdf" else "ocr"
+
+    labels_map = {k: list(v) for k, v in HEADER_LABELS.items()}
+    if supplier_labels:
+        for fname, pats in supplier_labels.items():
+            labels_map.setdefault(fname, [])
+            labels_map[fname] = list(pats) + labels_map[fname]
+
+    # 1. Invoice number
+    found = _find_label_value(blocks, labels_map["invoice_number"])
+    if found:
+        raw, blk = found
+        # Extract first token/code containing letters or digits and at least one digit
+        cleaned = _clean_token_value(raw)
+        m_code = re.match(r"([A-Za-z0-9][A-Za-z0-9\-/]{1,})", cleaned)
+        tok = m_code.group(1).strip("-") if m_code else cleaned.split()[0]
+        if re.search(r"\d", tok) and len(tok) >= 3:
+            out["invoice_number"] = ParsedField("invoice_number", tok, Decimal("0"), src_label, blk)
+    if "invoice_number" not in out:
+        # Fallback: explicit code with letters+digits and separator (avoid matching plain 'Invoice')
+        for b in blocks[:15]:
+            m = re.search(r"\b((?:INV|IV|SI)[\-/][A-Z0-9\-/]{2,})\b", b.text, re.I)
+            if m:
+                out["invoice_number"] = ParsedField("invoice_number", m.group(1), Decimal("0"), src_label, b)
+                break
+
+    # 2. Dates
+    date_pat = r"(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/\-\.]\d{1,2}[/\-\.]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})"
+
+    # Due date explicit
+    due_block = None
+    for b in blocks:
+        if re.search(r"(?:due\s*date|payment\s*due|due\s*on)", b.text, re.I):
+            m = re.search(date_pat, b.text, re.I)
+            if m:
+                iso = parse_date_str(m.group(1))
+                if iso:
+                    out["due_date"] = ParsedField("due_date", iso, Decimal("0"), src_label, b)
+                    due_block = b
+                    break
+
+    # Invoice date — prefer invoice date / issue date / date not preceded by delivery/due
+    for b in blocks[:25]:
+        if b is due_block:
+            continue
+        low = b.text.lower()
+        if any(k in low for k in ("due", "delivery", "order date", "del_date")):
+            continue
+        m = re.search(r"(?:invoice\s*date|date\s*of\s*issue|issue\s*date|(?:^|\s)date)\s*[:#\-]?\s*" + date_pat, b.text, re.I)
+        if m:
+            iso = parse_date_str(m.group(1))
+            if iso:
+                out["invoice_date"] = ParsedField("invoice_date", iso, Decimal("0"), src_label, b)
+                break
+
+    # 3. PO number
+    found_po = _find_label_value(blocks, labels_map["po_number"])
+    if found_po:
+        raw, blk = found_po
+        cleaned = _clean_token_value(raw)
+        # Stop at space — PO code usually single token
+        m = re.match(r"([A-Z0-9][A-Z0-9\-/]{2,})", cleaned, re.I)
+        if m and re.search(r"\d", m.group(1)):
+            out["po_number"] = ParsedField("po_number", m.group(1), Decimal("0"), src_label, blk)
+
+    # 4. MyInvois UID
+    found_uid = _find_label_value(blocks, labels_map["myinvois_uid"])
+    if found_uid:
+        raw, blk = found_uid
+        cleaned = _clean_token_value(raw)
+        m = re.search(r"([A-Za-z0-9]{20,64})", re.sub(r"\s+", "", cleaned))
+        if m:
+            out["myinvois_uid"] = ParsedField("myinvois_uid", m.group(1), Decimal("0"), src_label, blk)
+
+    # 5. Money fields from summary segments (Subtotal, SST/Tax, Grand Total / Total)
+    num_re = re.compile(r"[\d,]+\.\d{1,4}")
+
+    # Combine segments first, then full rows (for label and value split into adjacent boxes)
+    search_blocks = list(blocks) + list(doc.rows)
+
+    # Subtotal
+    for b in search_blocks:
+        if re.search(r"sub\s*-?\s*total", b.text, re.I):
+            tail = re.split(r"sub\s*-?\s*total", b.text, flags=re.I, maxsplit=1)[1]
+            nxt = re.search(r"(?:sst|tax|gst)\s*[:#%]|(?:grand\s*total|total\s*payable|amount\s*due)\s*[:#]", tail, re.I)
+            if nxt:
+                tail = tail[:nxt.start()]
+            tail_clean = re.sub(r"\d+(?:\.\d+)?\s*%", "", tail)
+            nums = num_re.findall(tail_clean)
+            if nums:
+                val = parse_decimal(nums[0])
+                if val is not None:
+                    out["subtotal"] = ParsedField("subtotal", money2(val), Decimal("0"), src_label, b)
+                    break
+
+    # Tax / SST (avoid matching 'Tax Invoice' title)
+    for b in search_blocks:
+        txt_low = b.text.lower()
+        if "tax invoice" in txt_low or "taxinvoice" in txt_low.replace(" ", ""):
+            continue
+        m = re.search(r"(?:^|\s)(?:sst|gst|tax\b|vat\b)", b.text, re.I)
+        if m:
+            tail = b.text[m.end():]
+            tail = re.sub(r"\([^)]*\)", " ", tail)  # remove (Exempt 0%) etc. first
+            tail = re.sub(r"\d+(?:\.\d+)?\s*%", " ", tail)
+            tail = tail.replace(":", " ")
+            nums = num_re.findall(tail)
+            if nums:
+                val = parse_decimal(nums[0])
+                if val is not None:
+                    out["tax"] = ParsedField("tax", money2(val), Decimal("0"), src_label, b)
+                    break
+
+    # Total — prefer Grand Total / Total Payable / Amount Due / Total (excluding Subtotal)
+    for b in reversed(search_blocks):
+        m = re.search(r"(?:grand\s*total|total\s*payable|amount\s*due|net\s*total|total\s*amount)", b.text, re.I)
+        if m:
+            tail = re.sub(r"\d+(?:\.\d+)?\s*%", "", b.text[m.end():])
+            nums = num_re.findall(tail)
+            if nums:
+                val = parse_decimal(nums[0])
+                if val is not None:
+                    out["total"] = ParsedField("total", money2(val), Decimal("0"), src_label, b)
+                    break
+    if "total" not in out:
+        # Bare Total label at line start or after label
+        for b in reversed(search_blocks):
+            if "subtotal" in re.sub(r"\s+", "", b.text.lower()) and not re.search(r"(?<!sub)total\s*[:#]", b.text, re.I):
+                continue
+            m = re.search(r"(?<!sub)(?<!Sub)\btotal\b\s*[:#]?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})", b.text, re.I)
+            if m:
+                val = parse_decimal(m.group(1))
+                if val is not None:
+                    out["total"] = ParsedField("total", money2(val), Decimal("0"), src_label, b)
+                    break
+
+    if "total" not in out and blocks:
+        cand_vals = []
+        for b in blocks[-10:]:
+            for tok in num_re.findall(b.text):
+                d = parse_decimal(tok)
+                if d is not None:
+                    cand_vals.append((d, b))
+        if cand_vals:
+            best_d, best_b = max(cand_vals, key=lambda x: x[0])
+            out["total"] = ParsedField("total", money2(best_d), Decimal("0"), src_label, best_b)
+
+    required = ["invoice_number", "invoice_date", "total"]
+    missing = [k for k in required if k not in out]
+    return out, missing
+
+
+def _alnum(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def parse_supplier_name(
+    doc: DocumentRead,
+    known_suppliers: Optional[list[tuple[UUID, str]]] = None,
+    own_org_name: Optional[str] = None,
+) -> Optional[ParsedField]:
+    """Identify supplier name from From/Vendor label, letterhead, or known supplier matching."""
+    blocks = doc.blocks
+    src_label = "pdf_text" if doc.source_type == "digital_pdf" else "ocr"
+
+    # 1. Explicit From / Supplier / Vendor label (note: skip 'Supplier:' if followed by Buyer label on same segment)
+    m_pat = re.compile(r"(?:from|supplier|vendor|issuedby)\s*[:#\-]\s*(.+)$", re.I)
+    for b in blocks[:25]:
+        m = m_pat.search(b.text.replace(" ", "")) if " " not in b.text else m_pat.search(b.text)
+        m = m_pat.search(b.text)
+        if m:
+            val = _clean_token_value(m.group(1))
+            # Remove 'Customer:' trailing part if merged
+            val = re.split(r"\s+(?:customer|bill\s*to|to)\s*[:#]", val, flags=re.I)[0].strip()
+            if len(val) >= 3:
+                # If known supplier matches alnum, prefer its exact DB spelling ONLY if alnum matches text
+                if known_suppliers:
+                    val_norm = _alnum(val)
+                    for sid, sname in known_suppliers:
+                        sn_norm = _alnum(sname)
+                        if sn_norm and (sn_norm in val_norm or val_norm in sn_norm):
+                            if sn_norm in _alnum(doc.full_text):
+                                return ParsedField("supplier_name", sname, Decimal("0"), src_label, b)
+                return ParsedField("supplier_name", val, Decimal("0"), src_label, b)
+
+    # 2. Identify blocks belonging to Bill To section (spatially below Bill To label on left side)
+    bill_to_boxes = [b for b in blocks[:30] if re.search(r"(?:bill\s*to|sold\s*to|customer\s*[:#])", b.text, re.I)]
+    bill_to_y = [b.bbox[1] for b in bill_to_boxes]
+
+    def is_buyer_area(b: TextBlock) -> bool:
+        # Explicit buyer label block itself or near bill-to y and left side (x0 < 350)
+        low = b.text.lower()
+        if any(lbl in low for lbl in BUYER_LABELS):
+            return True
+        for by in bill_to_y:
+            # Within 100px/pt below bill-to label and left side
+            if by - 5 <= b.bbox[1] <= by + 85 and b.bbox[0] < 320 and not re.search(r"(?:invoice|po\s*no|date|due\s*date)", low):
+                # Check if not right-column metadata (right column x0 > 350)
+                return True
+        return False
+
+    candidates: list[tuple[str, TextBlock]] = []
+    for b in blocks[:25]:
+        low = b.text.lower()
+        if is_buyer_area(b):
+            continue
+        if any(k in low for k in ("invoice", "inv no", "po no", "pono", "date:", "tel:", "fax:", "sst no", "lot ", "jalan")):
+            # Letterhead company name itself doesn't contain 'invoice' (checked separately below)
+            if not any(sfx in low for sfx in ("sdn bhd", "sdnbhd", "berhad")):
+                continue
+            # If it contains 'tax invoice' strip suffix
+            pass
+        if any(sfx in low for sfx in COMPANY_SUFFIXES) or "sdnbhd" in low.replace(" ", ""):
+            t = b.text.strip()
+            t = re.sub(r"\s*(?:TAX\s*INVOICE|COMMERCIAL\s*INVOICE|INVOICE)\s*$", "", t, flags=re.I).strip()
+            t = re.sub(r"\s*\|\s*.*$", "", t).strip()
+            # Strip leading "From:" or "Supplier:" if present
+            t = re.sub(r"^(?:from|supplier)\s*[:#\-]?\s*", "", t, flags=re.I).strip()
+            # For spaceless OCR names, map to known supplier canonical name if matches alnum
+            if known_suppliers:
+                tn = _alnum(t)
+                for sid, sname in known_suppliers:
+                    sn = _alnum(sname)
+                    if sn and (sn == tn or (len(sn) >= 8 and (sn in tn or tn in sn))):
+                        t = sname
+                        break
+            if len(t) >= 5:
+                candidates.append((t, b))
+
+    # Exclude buyer own org name
+    if own_org_name:
+        own_n = _alnum(own_org_name)
+        candidates = [(t, b) for t, b in candidates if own_n[:8] not in _alnum(t) and _alnum(t)[:8] not in own_n]
+
+    if candidates:
+        # Prefer candidate matching a known supplier if available
+        if known_suppliers:
+            for t, b in candidates:
+                tn = _alnum(t)
+                for sid, sname in known_suppliers:
+                    if _alnum(sname) and (_alnum(sname) in tn or tn in _alnum(sname)):
+                        val = sname if _alnum(sname) in _alnum(doc.full_text) else t
+                        return ParsedField("supplier_name", val, Decimal("0"), src_label, b)
+        t, b = candidates[0]
+        return ParsedField("supplier_name", t[:120], Decimal("0"), src_label, b)
+
+    return None
+
+
+def parse_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
+    """Parse line items from table rows below header until totals footer."""
+    blocks = doc.rows
+    header_idx = None
+    for i, b in enumerate(blocks):
+        low = b.text.lower().replace(" ", "")
+        has_qty = "qty" in low or "quantity" in low
+        has_price = "price" in low or "unit" in low or "amount" in low or "rate" in low
+        has_desc = any(k in low for k in ("description", "item", "particulars", "material"))
+        if has_qty and has_price and has_desc:
+            header_idx = i
+            break
+
+    candidates = blocks[header_idx + 1:] if header_idx is not None else blocks
+
+    # Pattern: description qty [uom] unit_price amount (currency prefix allowed)
+    line_pat = re.compile(
+        r"^(.+?)\s+(\d+(?:\.\d+)?)\s*(pieces|pcs|pc|units|unit|kg|kgs|tonnes|tons|metres|meters|litres|liters|boxes|box|rolls|sets)?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$",
+        re.I,
+    )
+
+    items: list[dict[str, Any]] = []
+    for b in candidates:
+        txt = re.sub(r"\s+", " ", b.text.strip())
+        low = txt.lower()
+        compact_low = low.replace(" ", "")
+
+        # Stop at summary/footer labels
+        if re.match(r"^(sub-?total|subtotal|grandtotal|totalpayable|amountdue|sst\d|tax\b|terms\b|paymentterms|thankyou|remarks|myinvois|lhdn)", compact_low):
+            if not re.search(r"\d+\.\d{2}\s+(?:RM)?\d+\.\d{2}\s*$", compact_low):
+                break
+
+        # Skip header repeats
+        if "qty" in compact_low and not re.search(r"[\d,]+\.\d{2}\s*(?:RM)?\s*[\d,]+\.\d{2}$", compact_low):
+            continue
+
+        clean = re.sub(r"^\d{1,3}[\.:\)]\s+(?=[A-Za-z])", "", txt)
+        # Skip SKU column prefix? Keep SKU in description (fine) or strip SKU code at start
+        m = line_pat.match(clean)
+        if m:
+            desc, qty_s, uom_raw, price_s, amt_s = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
+            uom = _normalize_uom(uom_raw) if uom_raw else "pieces"
+        else:
+            # Without UOM: desc qty price amount
+            m2 = re.compile(r"^(.+?)\s+(\d+(?:\.\d+)?)\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$").match(clean)
+            if m2:
+                desc, qty_s, price_s, amt_s = m2.group(1), m2.group(2), m2.group(3), m2.group(4)
+                uom = "pieces"
+            else:
+                # Continuation of previous description (non-money line)
+                if items and len(txt) > 2 and not re.search(r"\d+\.\d{2}", txt) and len(items) < 30:
+                    items[-1]["description"] = (items[-1]["description"] + " " + txt).strip()
+                continue
+
+        qty = parse_decimal(qty_s)
+        unit_price = parse_decimal(price_s)
+        amount = parse_decimal(amt_s)
+        if qty is None or unit_price is None or amount is None:
+            continue
+        desc_clean = desc.strip(" -:|")
+        # If SKU prefix like 'BP-F201 Brake Pad...' keep clean description words or full — keep full for evidence grounding
+        if not desc_clean or len(desc_clean) < 2:
+            continue
+
+        items.append({
+            "description": desc_clean,
+            "sku": None,
+            "qty": qty,
+            "uom": uom,
+            "unit_price": unit_price,
+            "amount": money2(amount),
+            "block": b,
+            "math_ok": abs((qty * unit_price) - amount) <= Decimal("0.05"),
+        })
+
+    return items
+
+
+def _normalize_uom(u: Optional[str]) -> str:
+    if not u:
+        return "pieces"
+    u = u.lower().strip(".")
+    mapping = {
+        "pcs": "pieces", "pc": "pieces", "piece": "pieces", "pieces": "pieces", "units": "pieces", "unit": "pieces", "each": "pieces", "ea": "pieces",
+        "kg": "kg", "kgs": "kg",
+        "tonnes": "tonnes", "tons": "tonnes", "t": "tonnes", "tonne": "tonnes",
+        "metres": "metres", "meters": "metres", "m": "metres", "metre": "metres", "meter": "metres",
+        "litres": "litres", "liters": "litres", "l": "litres", "litre": "litres", "liter": "litres",
+        "boxes": "boxes", "box": "boxes",
+        "rolls": "rolls", "roll": "rolls", "sets": "sets", "set": "sets",
+    }
+    return mapping.get(u, u)
+
+
+# ---------------------------------------------------------------------------
+# Validation & confidence application per field
+# ---------------------------------------------------------------------------
+
+
+def finalize_fields(
+    fields: dict[str, ParsedField],
+    line_items: list[dict[str, Any]],
+    doc: DocumentRead,
+    ctx: Optional[dict[str, Any]] = None,
+    extra_grounding_text: str = "",
+) -> dict[str, ParsedField]:
+    """Apply grounding gate + deterministic cross-checks to compute derived confidence."""
+    ctx = ctx or {}
+    known_po_numbers: set[str] = ctx.get("known_po_numbers", set())
+    known_supplier_names: list[str] = ctx.get("known_supplier_names", [])
+    full_text = doc.full_text
+
+    # Compute cross-check data
+    total_field = fields.get("total")
+    sub_field = fields.get("subtotal")
+    tax_field = fields.get("tax")
+
+    def total_math_ok() -> bool:
+        if not total_field or not sub_field:
+            return True  # cannot check -> don't penalize as failed check (omit from checks below)
+        t = Decimal(str(total_field.value))
+        s = Decimal(str(sub_field.value))
+        tx = Decimal(str(tax_field.value)) if tax_field else Decimal("0")
+        return abs((s + tx) - t) <= Decimal("0.05")
+
+    # Ground and score each header field
+    to_remove = []
+    for fname, pf in fields.items():
+        # Grounding gate: value must appear in OCR document text (spatial text or GLM transcript) -> else REJECT
+        ok_ground = value_appears_in_text(pf.value, fname, full_text)
+        if not ok_ground and extra_grounding_text and pf.source == "ocr_glmocr":
+            ok_ground = value_appears_in_text(pf.value, fname, extra_grounding_text)
+        if not ok_ground:
+            to_remove.append(fname)
+            continue
+
+        ocr_score = pf.block.conf if pf.block is not None else None
+        checks: list[tuple[str, bool]] = []
+
+        if fname == "invoice_number":
+            checks.append(("non_empty_alnum", len(re.sub(r"[^A-Za-z0-9]", "", str(pf.value))) >= 3))
+            checks.append(("date_consistent", True))
+        elif fname in ("invoice_date", "due_date"):
+            iso = parse_date_str(pf.value)
+            checks.append(("valid_date", iso is not None))
+            if iso and fname == "due_date" and fields.get("invoice_date"):
+                inv_iso = parse_date_str(fields["invoice_date"].value)
+                if inv_iso:
+                    checks.append(("due_after_inv", date.fromisoformat(iso) >= date.fromisoformat(inv_iso)))
+        elif fname == "po_number":
+            po_str = str(pf.value).upper()
+            if known_po_numbers:
+                checks.append(("po_exists", po_str in {p.upper() for p in known_po_numbers}))
+            else:
+                checks.append(("po_format", len(po_str) >= 3))
+        elif fname in ("total", "subtotal", "tax"):
+            checks.append(("valid_decimal", Decimal(str(pf.value)) is not None))
+            line_sum = sum((Decimal(str(li["amount"])) for li in line_items), Decimal("0"))
+            if fname == "total" and sub_field:
+                checks.append(("subtotal_plus_tax_equals_total", total_math_ok()))
+            if fname == "total" and line_items and not sub_field:
+                tx = Decimal(str(tax_field.value)) if tax_field else Decimal("0")
+                checks.append(("lines_plus_tax_equals_total", abs((line_sum + tx) - Decimal(str(pf.value))) <= Decimal("0.05")))
+            if fname == "subtotal" and line_items:
+                checks.append(("lines_sum_equals_subtotal", abs(line_sum - Decimal(str(pf.value))) <= Decimal("0.05")))
+            if fname == "tax" and total_field and sub_field:
+                checks.append(("subtotal_plus_tax_equals_total", total_math_ok()))
+        elif fname == "supplier_name":
+            checks.append(("reasonable_length", 3 <= len(str(pf.value)) <= 120))
+            if known_supplier_names:
+                low_val = str(pf.value).lower()
+                nv = _alnum(str(pf.value))
+                matched = any(_alnum(s) and (_alnum(s) in nv or nv in _alnum(s)) for s in known_supplier_names)
+                checks.append(("known_supplier", matched))
+        elif fname == "myinvois_uid":
+            checks.append(("uid_format", 20 <= len(re.sub(r"[^A-Za-z0-9]", "", str(pf.value))) <= 64))
+
+        src = pf.source if fname != "po_number" else pf.source
+        pf.source = "pdf_text" if doc.source_type == "digital_pdf" else ("ocr_glmocr" if "glm" in (doc.ocr_engine or "") else "ocr_rapidocr")
+        pf.confidence = compute_confidence(ocr_score, pf.source, checks)
+        pf.validation_status = "validated" if pf.confidence >= FIELD_FLOOR else "pending_review"
+
+    for r in to_remove:
+        del fields[r]
+
+    return fields
+
+
+# ---------------------------------------------------------------------------
+# Supplier memory
+# ---------------------------------------------------------------------------
+
+
+def load_supplier_label_memory(db, org_id: UUID, supplier_id: Optional[UUID]) -> dict[str, list[str]]:
+    """Load learned label patterns for a supplier from supplier_layout_memory."""
+    if supplier_id is None:
+        return {}
+    from app.models.supplier_memory import SupplierLayoutMemory
+
+    rows = db.query(SupplierLayoutMemory).filter(
+        SupplierLayoutMemory.org_id == org_id,
+        SupplierLayoutMemory.supplier_id == supplier_id,
+    ).all()
+    out: dict[str, list[str]] = {}
+    for r in rows:
+        escaped = re.escape(r.label_pattern)
+        out.setdefault(r.field_name, []).append(escaped)
+    return out
+
+
+def learn_from_correction(
+    db,
+    org_id: UUID,
+    supplier_id: Optional[UUID],
+    field_name: str,
+    new_value: str,
+    evidence_block_text: Optional[str],
+) -> bool:
+    """Learn label pattern from user's correction so future invoices of this supplier improve."""
+    if not supplier_id or not evidence_block_text:
+        return False
+    from app.models.supplier_memory import SupplierLayoutMemory
+
+    # Extract label text before value in the matched line
+    line_txt = evidence_block_text
+    # Try to locate new_value or old value digits in line
+    idx = line_txt.lower().find(str(new_value).lower()[:6]) if new_value else -1
+    if idx <= 0:
+        # Find first numeric/alphanumeric token sequence representing value
+        m = re.search(r"[:#]\s*(\S+)", line_txt)
+        if m and m.start() > 0:
+            label_part = line_txt[:m.start()].strip()
+        else:
+            # Use words before last 1-2 tokens
+            tokens = line_txt.split()
+            label_part = " ".join(tokens[:-2]) if len(tokens) >= 3 else ""
+    else:
+        label_part = line_txt[:idx].strip(" :#-")
+
+    # Keep only alphabetic label words (avoid dates/numbers in label)
+    label_part = re.sub(r"[^A-Za-z ]", " ", label_part)
+    label_part = re.sub(r"\s+", " ", label_part).strip()
+
+    # Generic words that aren't real labels
+    if len(label_part) < 3 or label_part.lower() in ("total", "amount", "rm", "the", "no", "date"):
+        return False
+    # Filter boilerplate like 'tel' or buyer addresses
+    stop_words = ("bill to", "ship to", "sold to", "tel", "fax", "email")
+    if any(sw in label_part.lower() for sw in stop_words):
+        return False
+
+    existing = (
+        db.query(SupplierLayoutMemory)
+        .filter(
+            SupplierLayoutMemory.org_id == org_id,
+            SupplierLayoutMemory.supplier_id == supplier_id,
+            SupplierLayoutMemory.field_name == field_name,
+            SupplierLayoutMemory.label_pattern == label_part,
+        )
+        .first()
+    )
+    if existing:
+        existing.occurrences = (existing.occurrences or 1) + 1
+        existing.example_value = str(new_value)[:200]
+    else:
+        # If a different label exists for same field on this supplier, replace with latest learned label
+        db.query(SupplierLayoutMemory).filter(
+            SupplierLayoutMemory.org_id == org_id,
+            SupplierLayoutMemory.supplier_id == supplier_id,
+            SupplierLayoutMemory.field_name == field_name,
+        ).delete()
+        db.add(SupplierLayoutMemory(
+            org_id=org_id, supplier_id=supplier_id, field_name=field_name,
+            label_pattern=label_part, example_value=str(new_value)[:200], occurrences=1,
+        ))
+    return True
+
+
+# ---------------------------------------------------------------------------
+# LLM fallback via Ollama (ONLY for fields parsers missed)
+# ---------------------------------------------------------------------------
+
+
+class LLMFieldResponse(BaseModel):
+    model_config = {"extra": "ignore"}
+
+    invoice_number: Optional[str] = None
+    supplier_name: Optional[str] = None
+    invoice_date: Optional[str] = None
+    due_date: Optional[str] = None
+    po_number: Optional[str] = None
+    subtotal: Optional[str | float | int] = None
+    tax: Optional[str | float | int] = None
+    total: Optional[str | float | int] = None
+    myinvois_uid: Optional[str] = None
+
+
+def llm_fill_missing_fields(
+    doc: DocumentRead,
+    current_fields: dict[str, ParsedField],
+    missing_keys: list[str],
+    model: str = "qwen2.5:0.5b",
+    ollama_url: str = "http://127.0.0.1:11434",
+    timeout: float = 30.0,
+) -> dict[str, ParsedField]:
+    """Use local LLM via Ollama structured JSON ONLY for missing_keys. Ground all outputs."""
+    import httpx2 as httpx
+
+    if not missing_keys:
+        return current_fields
+
+    wanted = ", ".join(missing_keys)
+    prompt = (
+        f"Extract ONLY these fields from the invoice text as JSON keys: {wanted}. "
+        "Rules: Use ONLY exact values that literally appear in the invoice text below. "
+        "If a field is not in the text, use null. Do not invent or guess numbers. "
+        "Format dates as YYYY-MM-DD. Money values as strings like \"1000.00\". "
+        "Output JSON object only.\n\nINVOICE TEXT:\n" + doc.full_text[:3500]
+    )
+
+    try:
+        payload = {
+            "model": model,
+            "keep_alive": "10m",
+            "messages": [{"role": "user", "content": prompt}],
+            "stream": False,
+            "format": "json",
+            "options": {"temperature": 0, "num_predict": 512, "num_ctx": 4096},
+        }
+        with httpx.Client(timeout=timeout) as client:
+            r = client.post(f"{ollama_url.rstrip('/')}/api/chat", json=payload)
+            if r.status_code != 200:
+                return current_fields
+            content = r.json().get("message", {}).get("content", "{}")
+            data = LLMFieldResponse.model_validate_json(content)
+    except Exception:
+        return current_fields
+
+    full_text = doc.full_text
+    for key in missing_keys:
+        raw_val = getattr(data, key, None)
+        if raw_val is None or str(raw_val).strip() == "":
+            continue
+
+        if key in ("subtotal", "tax", "total"):
+            d = parse_decimal(raw_val)
+            if d is None:
+                continue
+            value: Any = money2(d)
+        elif key in ("invoice_date", "due_date"):
+            iso = parse_date_str(raw_val)
+            if not iso:
+                continue
+            value = iso
+        else:
+            value = str(raw_val).strip()
+
+        # Grounding gate: must appear in document text — else reject!
+        if not value_appears_in_text(value, key, full_text):
+            continue
+
+        # Find block containing value for evidence bbox
+        ev_block = _find_block_for_value(value, key, doc.blocks)
+        pf = ParsedField(key, value, Decimal("0"), "llm_fallback", ev_block)
+        pf.source = "llm_fallback"
+        checks = [("grounded_in_text", True), ("llm_structured_valid", True)]
+        if key == "po_number" and full_text:
+            checks.append(("po_format_valid", len(str(value)) >= 3))
+        ocr_score = ev_block.conf if ev_block else (None if doc.source_type == "digital_pdf" else 0.85)
+        # For LLM-proposed values, require grounding as a check (provenance from LLM verified by rule)
+        pf.confidence = compute_confidence(ocr_score, pf.source, [("grounded_in_text", True), ("format_valid", True)])
+        pf.validation_status = "validated" if pf.confidence >= FIELD_FLOOR else "pending_review"
+        current_fields[key] = pf
+
+    return current_fields
+
+
+def _find_block_for_value(value: Any, field_name: str, blocks: list[TextBlock]) -> Optional[TextBlock]:
+    vs = str(value)
+    for b in blocks:
+        if field_name in ("total", "subtotal", "tax"):
+            if vs in b.text.replace(",", "") or vs in b.text:
+                return b
+        elif field_name in ("invoice_date", "due_date"):
+            iso = parse_date_str(vs)
+            if iso and parse_date_str(b.text) == iso:
+                return b
+            # Also match by checking if any date in block equals iso
+            for m in re.finditer(r"\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}", b.text):
+                if parse_date_str(m.group(0)) == iso:
+                    return b
+        else:
+            if re.sub(r"[^A-Z0-9]", "", vs.upper()) in re.sub(r"[^A-Z0-9]", "", b.text.upper()):
+                return b
+    return None

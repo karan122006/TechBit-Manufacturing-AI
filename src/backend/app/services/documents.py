@@ -1,0 +1,555 @@
+"""Invoice document processing service (Phase 3B).
+
+Secure uploads, file validation, hashing, OCR/parsing, field extraction with confidence,
+manual correction, and optional cloud AI — with manual entry always available.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import uuid
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Optional
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models.audit import AuditLogCreate
+from app.models.exceptions import ExceptionRecord
+from app.models.invoice import Document, Invoice, InvoiceField, InvoiceLine
+from app.models.purchase_order import PurchaseOrder, PurchaseOrderLine
+from app.models.supplier import Supplier
+from app.services.audit import create_audit_entry, get_last_audit_hash
+from app.services.matching import normalize_invoice_number
+
+# Configuration
+ALLOWED_MIME_TYPES = {
+    "application/pdf": [".pdf"],
+    "image/png": [".png"],
+    "image/jpeg": [".jpg", ".jpeg"],
+}
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+CONFIDENCE_FIELD_FLOOR = Decimal("0.75")  # Below this enters review
+CONFIDENCE_DOC_GATE = Decimal("0.90")
+
+
+def get_uploads_dir(org_id: UUID) -> Path:
+    """Get the upload directory for an organization inside the workspace."""
+    base_dir = Path(settings.database_url.replace("sqlite:///", "")).parent
+    uploads_dir = base_dir / "uploads" / str(org_id)
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    return uploads_dir
+
+
+def compute_sha256(file_bytes: bytes) -> str:
+    """Compute SHA-256 hash of file content."""
+    return hashlib.sha256(file_bytes).hexdigest()
+
+
+def validate_file(filename: str, content_type: str, size_bytes: int) -> None:
+    """Validate file type and size. Raises ValueError on invalid."""
+    ext = os.path.splitext(filename.lower())[1]
+    allowed_exts = [e for exts in ALLOWED_MIME_TYPES.values() for e in exts]
+
+    if ext not in allowed_exts:
+        raise ValueError(f"File type '{ext}' not allowed. Allowed: {allowed_exts}")
+
+    if content_type not in ALLOWED_MIME_TYPES:
+        raise ValueError(f"MIME type '{content_type}' not allowed.")
+
+    if size_bytes > MAX_FILE_SIZE_BYTES:
+        raise ValueError(f"File size {size_bytes} exceeds max {MAX_FILE_SIZE_BYTES} bytes")
+
+    if size_bytes == 0:
+        raise ValueError("File is empty")
+
+
+def save_uploaded_file(
+    db: Session,
+    org_id: UUID,
+    filename: str,
+    content_type: str,
+    file_bytes: bytes,
+    actor_id: Optional[UUID] = None,
+) -> Document:
+    """Save uploaded file inside workspace and create Document record."""
+    # Validate
+    validate_file(filename, content_type, len(file_bytes))
+
+    sha256 = compute_sha256(file_bytes)
+
+    # Check for duplicate file hash (same org) — reuse existing document (idempotent)
+    existing = (
+        db.query(Document)
+        .filter(Document.org_id == org_id, Document.sha256 == sha256)
+        .first()
+    )
+    if existing:
+        return existing
+
+    upload_dir = get_uploads_dir(org_id)
+    file_uuid = uuid.uuid4().hex
+    ext = os.path.splitext(filename)[1].lower()
+    stored_filename = f"{file_uuid}{ext}"
+    storage_path = str(upload_dir / stored_filename)
+
+    # Write file inside workspace
+    with open(storage_path, "wb") as f:
+        f.write(file_bytes)
+
+    doc = Document(
+        org_id=org_id,
+        channel="upload",
+        storage_path=storage_path,
+        sha256=sha256,
+        mime=content_type,
+        original_filename=filename,
+        received_at=datetime.now(timezone.utc),
+    )
+    db.add(doc)
+    db.flush()
+
+    # Audit
+    prev_hash = get_last_audit_hash(db, org_id)
+    create_audit_entry(
+        db=db,
+        org_id=org_id,
+        actor_type="user",
+        actor_id=str(actor_id) if actor_id else "system",
+        action="document.uploaded",
+        entity_type="document",
+        entity_id=str(doc.id),
+        before=None,
+        after={
+            "filename": filename,
+            "mime": content_type,
+            "sha256": sha256,
+            "size_bytes": len(file_bytes),
+        },
+        reason="Invoice document uploaded",
+        prev_hash=prev_hash,
+        hash_value="",
+    )
+
+    db.commit()
+    db.refresh(doc)
+    return doc
+
+
+def create_invoice_from_document(
+    db: Session,
+    org_id: UUID,
+    document_id: UUID,
+    extracted_data: Optional[dict] = None,
+    manual_overrides: Optional[dict] = None,
+    actor_id: Optional[UUID] = None,
+    ocr_provider: Optional[str] = None,
+    use_llm_fallback: bool = True,
+) -> Invoice:
+    """Create an Invoice from a Document using the unified extraction pipeline.
+
+    - Digital PDFs read via pypdfium2 + pdfplumber text layer (no OCR).
+    - Scans/images read via OCR (RapidOCR PP-OCRv5 / GLM-OCR per ocr_provider setting).
+    - Fields grounded in document text, with derived confidence and bbox evidence.
+    - Human overrides always win (source='human').
+    """
+    from app.services.invoice_pipeline import run_invoice_extraction
+
+    doc = (
+        db.query(Document)
+        .filter(Document.id == document_id, Document.org_id == org_id)
+        .first()
+    )
+    if not doc:
+        raise ValueError("Document not found")
+
+    # Map legacy provider aliases to new ocr_option names
+    opt_map = {
+        "rapidocr": "rapidocr",
+        "glm_ocr": "glm_ocr",
+        "glm-ocr": "glm_ocr",
+        "hybrid": "hybrid",
+        "none": "rapidocr",
+    }
+    ocr_opt = opt_map.get((ocr_provider or settings.ocr_provider or "hybrid").lower(), "hybrid")
+
+    ext = run_invoice_extraction(
+        doc.storage_path,
+        doc.mime,
+        db=db,
+        org_id=org_id,
+        ocr_option=ocr_opt,
+        use_llm_fallback=use_llm_fallback,
+        llm_model=getattr(settings, "ollama_model", None) or "qwen2.5:0.5b",
+        glm_model=getattr(settings, "glm_ocr_model", None) or "glm-ocr:q8_0",
+    )
+    extraction_source = ext.ocr_engine
+
+    # Build uniform field records
+    field_records: dict[str, dict[str, Any]] = {}
+    for fname, pf in ext.fields.items():
+        field_records[fname] = {
+            "value": str(pf.value),
+            "confidence": Decimal(str(pf.confidence)),
+            "source": pf.source,
+            "evidence": pf.evidence_dict(),
+            "validation_status": pf.validation_status,
+        }
+
+    line_items = list(ext.line_items or [])
+
+    # Apply manual overrides (human input — confirmed)
+    if manual_overrides:
+        for key, value in manual_overrides.items():
+            if value is None:
+                continue
+            if key in ("invoice_date", "due_date"):
+                # Accept YYYY-MM-DD strings or ISO dates
+                s_val = value.isoformat() if hasattr(value, "isoformat") else str(value)
+            elif key in ("total", "tax", "subtotal", "freight"):
+                s_val = f"{Decimal(str(value)):.2f}"
+            else:
+                s_val = str(value)
+
+            field_records[key] = {
+                "value": s_val,
+                "confidence": Decimal("1.000"),
+                "source": "human",
+                "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": s_val, "source": "human"},
+                "validation_status": "validated",
+            }
+
+    # Apply extracted_data (explicit structured API input)
+    if extracted_data:
+        for key, value in extracted_data.items():
+            if key == "lines":
+                line_items = value
+            elif value is not None:
+                field_records[key] = {
+                    "value": str(value),
+                    "confidence": Decimal("1.000"),
+                    "source": "human" if "manual" not in str(key) else "rule",
+                    "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": str(value)},
+                    "validation_status": "validated",
+                }
+
+    # Resolve supplier_id from supplier_name text (grounded value)
+    supplier_id = None
+    if "supplier_name" in field_records:
+        sup_text = field_records["supplier_name"]["value"]
+        suppliers = db.query(Supplier).filter(Supplier.org_id == org_id, Supplier.is_active == True).all()
+        best_sup = None
+        best_len = 0
+        for s in suppliers:
+            s_low = s.display_name.lower()
+            t_low = sup_text.lower()
+            if s_low == t_low or s_low in t_low or t_low in s_low:
+                if len(s_low) > best_len:
+                    best_sup = s
+                    best_len = len(s_low)
+        # Token-overlap fallback
+        if not best_sup:
+            sup_tokens = set(re.findall(r"[a-z0-9]+", sup_text.lower()))
+            for s in suppliers:
+                s_tokens = set(re.findall(r"[a-z0-9]+", s.display_name.lower())) - {"sdn", "bhd", "sendirian", "berhad"}
+                sup_t = sup_tokens - {"sdn", "bhd", "sendirian", "berhad", "enterprise", "trading"}
+                if sup_t and s_tokens and len(sup_t & s_tokens) / max(len(s_tokens), 1) >= 0.6:
+                    best_sup = s
+                    break
+        if best_sup:
+            supplier_id = best_sup.id
+
+    # Resolve PO by po_number (or po_reference alias)
+    po_ref_val = None
+    for k in ("po_number", "po_reference"):
+        if k in field_records:
+            po_ref_val = field_records[k]["value"]
+            break
+    po_id = None
+    if po_ref_val:
+        po = (
+            db.query(PurchaseOrder)
+            .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == str(po_ref_val).strip())
+            .first()
+        )
+        if po:
+            po_id = po.id
+
+    # Fallback auto-link PO by supplier's latest open/issued PO when reference missing/unmatched
+    if po_id is None and supplier_id is not None:
+        cand_po = (
+            db.query(PurchaseOrder)
+            .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.supplier_id == supplier_id, PurchaseOrder.status.in_(("open", "issued", "partially_fulfilled")))
+            .order_by(PurchaseOrder.ordered_at.desc())
+            .first()
+        )
+        if cand_po:
+            po_id = cand_po.id
+
+    # Confidence summary
+    confidences = [f["confidence"] for f in field_records.values()]
+    doc_confidence = (sum(confidences) / len(confidences)).quantize(Decimal("0.001")) if confidences else Decimal("0")
+
+    inv_number = field_records.get("invoice_number", {}).get("value", "UNKNOWN")
+    inv_date_str = field_records.get("invoice_date", {}).get("value")
+    inv_date = date.fromisoformat(inv_date_str) if inv_date_str else None
+    due_date_str = field_records.get("due_date", {}).get("value")
+    due_date = date.fromisoformat(due_date_str) if due_date_str else None
+
+    subtotal = Decimal(str(field_records["subtotal"]["value"])) if "subtotal" in field_records else None
+    tax = Decimal(str(field_records["tax"]["value"])) if "tax" in field_records else Decimal("0")
+    total = Decimal(str(field_records["total"]["value"])) if "total" in field_records else None
+    myinvois_uid = field_records.get("myinvois_uid", {}).get("value")
+
+    # Determine review queue: low-confidence fields -> extraction review
+    review_fields = [
+        fname for fname, fdata in field_records.items()
+        if fdata["validation_status"] != "validated" or Decimal(str(fdata["confidence"])) < CONFIDENCE_FIELD_FLOOR
+    ]
+    needs_review = len(review_fields) > 0
+
+    invoice = Invoice(
+        org_id=org_id,
+        document_id=document_id,
+        supplier_id=supplier_id,
+        po_id=po_id,
+        invoice_number=str(inv_number),
+        invoice_number_norm=normalize_invoice_number(str(inv_number)),
+        invoice_date=inv_date,
+        due_date=due_date,
+        payment_terms=None,
+        myinvois_uid=myinvois_uid,
+        currency="MYR",
+        subtotal=subtotal,
+        tax=tax,
+        freight=Decimal("0"),
+        total=total,
+        status="extraction_review" if needs_review else "received",
+        doc_confidence=doc_confidence,
+        gate_passed=False,  # Never auto-approved
+        duplicate_of=None,
+        touchless=False,
+        human_touches=0,
+    )
+    db.add(invoice)
+    db.flush()
+    db.refresh(invoice)
+
+    # Add lines with PO line auto-linking (SKU / description overlap / positional match)
+    po_lines_for_auto = []
+    if po_id:
+        po_lines_for_auto = db.query(PurchaseOrderLine).filter(PurchaseOrderLine.po_id == po_id).order_by(PurchaseOrderLine.line_no).all()
+
+    for line_no, line_data in enumerate(line_items, start=1):
+        linked_po_line_id = None
+        desc = (line_data.get("description") or "").lower()
+        sku = line_data.get("sku") or ""
+        if po_lines_for_auto:
+            for pl in po_lines_for_auto:
+                if sku and pl.sku and pl.sku.lower() == sku.lower():
+                    linked_po_line_id = pl.id
+                    break
+            if not linked_po_line_id:
+                best_pl = None
+                best_sim = Decimal("0")
+                desc_tokens = set(re.findall(r"[a-z0-9]{2,}", desc))
+                for pl in po_lines_for_auto:
+                    pl_tokens = set(re.findall(r"[a-z0-9]{2,}", pl.description.lower()))
+                    if desc_tokens and pl_tokens:
+                        sim = Decimal(len(desc_tokens & pl_tokens)) / Decimal(len(desc_tokens | pl_tokens))
+                        if sim > best_sim:
+                            best_sim = sim
+                            best_pl = pl
+                if best_pl is not None and best_sim >= Decimal("0.25"):
+                    linked_po_line_id = best_pl.id
+                elif len(po_lines_for_auto) == 1:
+                    linked_po_line_id = po_lines_for_auto[0].id
+                elif len(po_lines_for_auto) == len(line_items):
+                    linked_po_line_id = po_lines_for_auto[line_no - 1].id
+
+        line = InvoiceLine(
+            invoice_id=invoice.id,
+            line_no=line_no,
+            description=str(line_data.get("description", "Item"))[:500],
+            sku=line_data.get("sku"),
+            qty=Decimal(str(line_data["qty"])),
+            uom=line_data.get("uom") or "pieces",
+            unit_price=Decimal(str(line_data["unit_price"])),
+            amount=Decimal(str(line_data["amount"])),
+            po_line_id=linked_po_line_id,
+        )
+        db.add(line)
+
+    # Store per-field evidence, measured/derived confidence, validation status
+    for field_name, fdata in field_records.items():
+        fld = InvoiceField(
+            invoice_id=invoice.id,
+            field=field_name,
+            value=fdata["value"],
+            confidence=fdata["confidence"],
+            raw_confidence=fdata["confidence"],
+            bbox=json.dumps(fdata["evidence"], default=str) if fdata["evidence"] else None,
+            source=fdata["source"],
+            version=1,
+            set_by=None,
+            validation_status=fdata["validation_status"],
+        )
+        db.add(fld)
+
+    db.flush()
+
+    # Audit
+    prev_hash = get_last_audit_hash(db, org_id)
+    create_audit_entry(
+        db=db,
+        org_id=org_id,
+        actor_type="system",
+        actor_id=str(actor_id) if actor_id else "system",
+        action="invoice.extracted",
+        entity_type="invoice",
+        entity_id=str(invoice.id),
+        before=None,
+        after={
+            "invoice_number": invoice.invoice_number,
+            "total": str(total) if total is not None else None,
+            "supplier_id": str(supplier_id) if supplier_id else None,
+            "po_id": str(po_id) if po_id else None,
+            "doc_confidence": str(doc_confidence),
+            "status": invoice.status,
+            "low_conf_fields": review_fields,
+            "extraction_provider": extraction_source,
+            "used_llm_fallback": ext.used_llm_fallback,
+            "used_supplier_memory": ext.used_supplier_memory,
+        },
+        reason="Invoice fields extracted from document",
+        prev_hash=prev_hash,
+        hash_value="",
+    )
+
+    db.commit()
+    db.refresh(invoice)
+    return invoice
+
+
+def correct_invoice_field(
+    db: Session,
+    invoice_id: UUID,
+    field_name: str,
+    new_value: Any,
+    actor_id: UUID,
+) -> InvoiceField:
+    """Manual correction of an extracted field + learns supplier layout memory."""
+    from app.services.field_parser import learn_from_correction
+
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice:
+        raise ValueError("Invoice not found")
+
+    existing = (
+        db.query(InvoiceField)
+        .filter(InvoiceField.invoice_id == invoice_id, InvoiceField.field == field_name)
+        .order_by(InvoiceField.version.desc())
+        .first()
+    )
+
+    # Grab evidence block text BEFORE overwriting
+    evidence_text = None
+    if existing and existing.bbox:
+        try:
+            ev_obj = json.loads(existing.bbox)
+            evidence_text = ev_obj.get("text") if isinstance(ev_obj, dict) else None
+        except Exception:
+            evidence_text = None
+
+    version = (existing.version + 1) if existing else 1
+    field = InvoiceField(
+        invoice_id=invoice_id,
+        field=field_name,
+        value=str(new_value),
+        confidence=Decimal("1.000"),
+        raw_confidence=existing.confidence if existing else None,
+        bbox=json.dumps({"page": 1, "norm_bbox": None, "bbox": None, "text": str(new_value), "source": "human"}),
+        source="human",
+        version=version,
+        set_by=actor_id,
+        validation_status="validated",
+    )
+    db.add(field)
+    db.flush()
+
+    field_map = {
+        "invoice_number": "invoice_number",
+        "invoice_date": "invoice_date",
+        "due_date": "due_date",
+        "total": "total",
+        "tax": "tax",
+        "subtotal": "subtotal",
+        "myinvois_uid": "myinvois_uid",
+        "payment_terms": "payment_terms",
+    }
+    if field_name in field_map:
+        val_to_set = new_value
+        if field_name in ("invoice_date", "due_date") and isinstance(new_value, str):
+            val_to_set = date.fromisoformat(new_value)
+        elif field_name in ("total", "tax", "subtotal"):
+            val_to_set = Decimal(str(new_value))
+        setattr(invoice, field_map[field_name], val_to_set)
+        if field_name == "invoice_number":
+            invoice.invoice_number_norm = normalize_invoice_number(str(new_value))
+
+    # If supplier_name corrected to known supplier, update supplier_id link and learn
+    if field_name == "supplier_name":
+        suppliers = db.query(Supplier).filter(Supplier.org_id == invoice.org_id, Supplier.is_active == True).all()
+        for s in suppliers:
+            if s.display_name.lower() == str(new_value).lower():
+                invoice.supplier_id = s.id
+                break
+
+    # Learn supplier layout memory from correction
+    learned = learn_from_correction(
+        db, invoice.org_id, invoice.supplier_id, field_name, str(new_value), evidence_text
+    )
+
+    # If invoice was in extraction_review and no other pending_review fields remain, mark ready
+    if invoice.status == "extraction_review":
+        pending = (
+            db.query(InvoiceField)
+            .filter(InvoiceField.invoice_id == invoice_id, InvoiceField.validation_status == "pending_review")
+            .all()
+        )
+        # Latest version per field
+        latest_status: dict[str, str] = {}
+        for pf in sorted(
+            db.query(InvoiceField).filter(InvoiceField.invoice_id == invoice_id).all(),
+            key=lambda x: (x.field, x.version),
+        ):
+            latest_status[pf.field] = pf.validation_status
+        if not any(v == "pending_review" for v in latest_status.values()):
+            invoice.status = "received"
+
+    # Audit
+    prev_hash = get_last_audit_hash(db, invoice.org_id)
+    create_audit_entry(
+        db=db,
+        org_id=invoice.org_id,
+        actor_type="user",
+        actor_id=str(actor_id),
+        action="invoice.field_corrected",
+        entity_type="invoice",
+        entity_id=str(invoice_id),
+        before=existing.value if existing else None,
+        after=str(new_value),
+        reason=f"Manual correction of field '{field_name}'" + ("; supplier memory updated" if learned else ""),
+        prev_hash=prev_hash,
+        hash_value="",
+    )
+
+    db.commit()
+    db.refresh(field)
+    return field

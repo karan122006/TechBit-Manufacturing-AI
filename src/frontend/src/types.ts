@@ -1,0 +1,173 @@
+export type Money = string | number
+
+export function fmtMoney(v: Money | undefined | null): string {
+  const n = Number(v || 0)
+  return `RM ${n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+export interface User {
+  id: string
+  email: string
+  full_name: string
+  role: string
+}
+
+export interface Organization {
+  id: string
+  name: string
+  slug: string
+  currency: string
+}
+
+export interface Supplier {
+  id: string
+  org_id: string
+  display_name: string
+  tax_id?: string
+  contact_email?: string
+  bank_last4?: string
+  w9_on_file: boolean
+}
+
+export interface PurchaseOrderLine {
+  id: string
+  po_id: string
+  line_no: number
+  description: string
+  sku?: string
+  supplier_item_code?: string
+  qty_ordered: Money
+  uom: string
+  unit_price: Money
+  amount: Money
+  qty_received_cumulative: Money
+  qty_invoiced_cumulative: Money
+  qty_accepted_cumulative: Money
+  qty_rejected_cumulative: Money
+}
+
+export interface PurchaseOrder {
+  id: string
+  org_id: string
+  supplier_id: string
+  po_number: string
+  status: string
+  ordered_at: string
+  delivery_date?: string
+  total_amount: Money
+  currency: string
+  lines?: PurchaseOrderLine[]
+}
+
+export interface GoodsReceiptLine {
+  id: string
+  grn_id: string
+  po_line_id: string
+  qty_received: number
+  uom: string
+}
+
+export interface GoodsReceipt {
+  id: string
+  org_id: string
+  po_id: string
+  grn_number: string
+  received_at: string
+  warehouse_reference?: string
+  lines?: GoodsReceiptLine[]
+}
+
+export interface FieldEvidence {
+  page?: number
+  norm_bbox?: number[] | null
+  bbox?: number[] | null
+  text?: string
+  ocr_score?: number | null
+  source?: string
+}
+
+export interface InvoiceField {
+  id: string
+  field: string
+  value: string
+  confidence: number
+  source: string
+  version: number
+  validation_status: string
+  bbox?: string | null
+}
+
+export interface InvoiceLine {
+  id: string
+  line_no: number
+  description: string
+  sku?: string
+  qty?: number
+  uom?: string
+  unit_price?: Money
+  amount?: Money
+  po_line_id?: string | null
+}
+
+export interface Invoice {
+  id: string
+  org_id: string
+  document_id?: string
+  supplier_id?: string
+  po_id?: string
+  invoice_number: string
+  invoice_date?: string
+  due_date?: string
+  total?: Money
+  subtotal?: Money
+  tax: Money
+  currency: string
+  status: string
+  doc_confidence?: number
+  gate_passed: boolean
+  remaining_amount?: Money
+  paid_amount?: Money
+  lines?: InvoiceLine[]
+  fields?: InvoiceField[]
+}
+
+export interface ExceptionItem {
+  id: string
+  org_id: string
+  invoice_id: string
+  type: string
+  status: string
+  amount_at_risk: Money
+  reason: string
+  recommended_resolution?: string
+  created_at?: string
+}
+
+export interface DashboardKPIs {
+  total_ap: Money
+  approved_total: Money
+  overdue_amount?: Money
+  due_in_7_days?: Money
+  due_in_30_days?: Money
+  due_in_7_count?: number
+  due_in_30_count?: number
+  amount_at_risk?: Money
+  awaiting_approval_count: number
+  open_exceptions: number
+  overdue_invoices: number
+  upcoming_obligations: Money
+  po_commitments: Money
+  total_invoices: number
+  auto_processing_rate: number
+}
+
+export interface Payment {
+  id: string
+  invoice_id: string
+  amount: Money
+  currency: string
+  payment_date: string
+  status: string
+  method?: string
+  reference?: string
+}

@@ -1,0 +1,23 @@
+fastapi>=0.104.0
+sqlalchemy>=2.0.0
+pydantic>=2.5.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+uvicorn>=0.24.0
+passlib>=1.7.4
+bcrypt>=4.1.0
+python-jose[cryptography]>=3.3.0
+email-validator>=2.2.0
+python-multipart>=0.0.9
+pypdf>=3.0.0
+pypdfium2>=5.0.0
+pdfplumber>=0.11.0
+openpyxl>=3.1.0
+httpx2>=2.0.0
+reportlab>=4.0.0
+# Local CPU OCR fallback — Apache-2.0 (RapidOCR 3.x + PP-OCRv5 models)
+rapidocr>=3.4.0
+onnxruntime>=1.16.0
+pillow>=10.0.0
+pytest>=8.0.0
+pytest-asyncio>=0.21.0

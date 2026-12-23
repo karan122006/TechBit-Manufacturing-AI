@@ -1,0 +1,4448 @@
+{
+  "rapidocr_det": {
+    "name": "RapidOCR PP-OCRv5 mobile (CPU) + deterministic parser",
+    "ocr_option": "rapidocr",
+    "use_llm_fallback": false,
+    "llm_model": null,
+    "total_invoices": 40,
+    "per_field_accuracy_pct": {
+      "due_date": 100.0,
+      "invoice_date": 100.0,
+      "invoice_number": 97.5,
+      "myinvois_uid": 87.5,
+      "po_number": 100.0,
+      "subtotal": 100.0,
+      "supplier_name": 100.0,
+      "tax": 100.0,
+      "total": 100.0
+    },
+    "per_field_counts": {
+      "due_date": [
+        20,
+        20
+      ],
+      "invoice_date": [
+        40,
+        40
+      ],
+      "invoice_number": [
+        39,
+        40
+      ],
+      "myinvois_uid": [
+        28,
+        32
+      ],
+      "po_number": [
+        40,
+        40
+      ],
+      "subtotal": [
+        40,
+        40
+      ],
+      "supplier_name": [
+        40,
+        40
+      ],
+      "tax": [
+        40,
+        40
+      ],
+      "total": [
+        40,
+        40
+      ]
+    },
+    "line_item_qty_acc_pct": 100.0,
+    "line_item_price_acc_pct": 100.0,
+    "line_item_amount_acc_pct": 100.0,
+    "line_item_exact_acc_pct": 100.0,
+    "gt_lines_exact": [
+      87,
+      87
+    ],
+    "zero_correction_strict_pct": 87.5,
+    "zero_correction_core_pct": 97.5,
+    "zero_correction_core_by_kind": {
+      "digital_pdf": [
+        16,
+        16,
+        100.0
+      ],
+      "scanned_pdf": [
+        12,
+        12,
+        100.0
+      ],
+      "phone_photo": [
+        11,
+        12,
+        91.7
+      ]
+    },
+    "mean_seconds_per_invoice": 3.134,
+    "median_seconds_per_invoice": 4.168,
+    "steady_mean_seconds": 3.289,
+    "mean_seconds_by_kind": {
+      "digital_pdf": 0.044,
+      "scanned_pdf": 5.764,
+      "phone_photo": 4.624
+    },
+    "llm_used_invoices": 0,
+    "gate_passed_and_correct_count": 35,
+    "false_accepts_count": 5,
+    "details": [
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.35,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.016,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.017,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.024,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.017,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.021,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.017,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.014,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.018,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.014,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.031,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.023,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.028,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.034,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.034,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.041,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.95,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.688,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.199,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.399,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.262,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.009,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.801,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.792,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.11,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.14,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.297,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.523,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.117,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.115,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.08,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.221,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.645,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.332,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.676,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 3.513,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.532,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.349,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "invoice_number"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.304,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 3.602,
+        "ocr_engine": "rapidocr_ppocrv5_en_mobile",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      }
+    ]
+  },
+  "glm_ocr_det": {
+    "name": "GLM-OCR 0.9B + RapidOCR layout + deterministic parser",
+    "ocr_option": "glm_ocr",
+    "use_llm_fallback": false,
+    "llm_model": null,
+    "total_invoices": 40,
+    "per_field_accuracy_pct": {
+      "due_date": 100.0,
+      "invoice_date": 100.0,
+      "invoice_number": 100.0,
+      "myinvois_uid": 96.9,
+      "po_number": 100.0,
+      "subtotal": 100.0,
+      "supplier_name": 100.0,
+      "tax": 100.0,
+      "total": 100.0
+    },
+    "per_field_counts": {
+      "due_date": [
+        20,
+        20
+      ],
+      "invoice_date": [
+        40,
+        40
+      ],
+      "invoice_number": [
+        40,
+        40
+      ],
+      "myinvois_uid": [
+        31,
+        32
+      ],
+      "po_number": [
+        40,
+        40
+      ],
+      "subtotal": [
+        40,
+        40
+      ],
+      "supplier_name": [
+        40,
+        40
+      ],
+      "tax": [
+        40,
+        40
+      ],
+      "total": [
+        40,
+        40
+      ]
+    },
+    "line_item_qty_acc_pct": 100.0,
+    "line_item_price_acc_pct": 100.0,
+    "line_item_amount_acc_pct": 100.0,
+    "line_item_exact_acc_pct": 100.0,
+    "gt_lines_exact": [
+      87,
+      87
+    ],
+    "zero_correction_strict_pct": 97.5,
+    "zero_correction_core_pct": 100.0,
+    "zero_correction_core_by_kind": {
+      "digital_pdf": [
+        16,
+        16,
+        100.0
+      ],
+      "scanned_pdf": [
+        12,
+        12,
+        100.0
+      ],
+      "phone_photo": [
+        12,
+        12,
+        100.0
+      ]
+    },
+    "mean_seconds_per_invoice": 3.691,
+    "median_seconds_per_invoice": 4.885,
+    "steady_mean_seconds": 3.881,
+    "mean_seconds_by_kind": {
+      "digital_pdf": 0.06,
+      "scanned_pdf": 6.577,
+      "phone_photo": 5.647
+    },
+    "llm_used_invoices": 0,
+    "gate_passed_and_correct_count": 39,
+    "false_accepts_count": 1,
+    "details": [
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.091,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.078,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.053,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.051,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.061,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.045,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.061,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.044,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.061,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.043,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.067,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.045,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.055,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.105,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.049,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.05,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.904,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.609,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.816,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.209,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 8.083,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.228,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.759,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.861,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.787,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.211,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.071,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.387,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.101,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.924,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.984,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.177,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.009,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.142,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.845,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.523,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.19,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.531,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.314,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.027,
+        "ocr_engine": "rapidocr_ppocrv5+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      }
+    ]
+  },
+  "hybrid_det": {
+    "name": "Hybrid (RapidOCR + GLM on photos/missing) + deterministic parser",
+    "ocr_option": "hybrid",
+    "use_llm_fallback": false,
+    "llm_model": null,
+    "total_invoices": 40,
+    "per_field_accuracy_pct": {
+      "due_date": 100.0,
+      "invoice_date": 100.0,
+      "invoice_number": 100.0,
+      "myinvois_uid": 93.8,
+      "po_number": 100.0,
+      "subtotal": 100.0,
+      "supplier_name": 100.0,
+      "tax": 100.0,
+      "total": 100.0
+    },
+    "per_field_counts": {
+      "due_date": [
+        20,
+        20
+      ],
+      "invoice_date": [
+        40,
+        40
+      ],
+      "invoice_number": [
+        40,
+        40
+      ],
+      "myinvois_uid": [
+        30,
+        32
+      ],
+      "po_number": [
+        40,
+        40
+      ],
+      "subtotal": [
+        40,
+        40
+      ],
+      "supplier_name": [
+        40,
+        40
+      ],
+      "tax": [
+        40,
+        40
+      ],
+      "total": [
+        40,
+        40
+      ]
+    },
+    "line_item_qty_acc_pct": 100.0,
+    "line_item_price_acc_pct": 100.0,
+    "line_item_amount_acc_pct": 100.0,
+    "line_item_exact_acc_pct": 100.0,
+    "gt_lines_exact": [
+      87,
+      87
+    ],
+    "zero_correction_strict_pct": 95.0,
+    "zero_correction_core_pct": 100.0,
+    "zero_correction_core_by_kind": {
+      "digital_pdf": [
+        16,
+        16,
+        100.0
+      ],
+      "scanned_pdf": [
+        12,
+        12,
+        100.0
+      ],
+      "phone_photo": [
+        12,
+        12,
+        100.0
+      ]
+    },
+    "mean_seconds_per_invoice": 3.771,
+    "median_seconds_per_invoice": 5.044,
+    "steady_mean_seconds": 3.962,
+    "mean_seconds_by_kind": {
+      "digital_pdf": 0.031,
+      "scanned_pdf": 6.464,
+      "phone_photo": 6.065
+    },
+    "llm_used_invoices": 0,
+    "gate_passed_and_correct_count": 38,
+    "false_accepts_count": 2,
+    "details": [
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.275,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.014,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.015,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.022,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.016,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.013,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.014,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.011,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.016,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.01,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.017,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.014,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.016,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.013,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.017,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.014,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.351,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 14.436,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.665,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.67,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.538,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.097,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.287,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.757,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.777,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.075,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.863,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.053,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.788,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.827,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.714,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.157,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.032,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.121,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.739,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.894,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.222,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.765,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.484,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.036,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      }
+    ]
+  },
+  "hybrid_llm05": {
+    "name": "Hybrid + LLM qwen2.5:0.5b missing-only fallback",
+    "ocr_option": "hybrid",
+    "use_llm_fallback": true,
+    "llm_model": "qwen2.5:0.5b",
+    "total_invoices": 40,
+    "per_field_accuracy_pct": {
+      "due_date": 100.0,
+      "invoice_date": 100.0,
+      "invoice_number": 100.0,
+      "myinvois_uid": 93.8,
+      "po_number": 100.0,
+      "subtotal": 100.0,
+      "supplier_name": 100.0,
+      "tax": 100.0,
+      "total": 100.0
+    },
+    "per_field_counts": {
+      "due_date": [
+        20,
+        20
+      ],
+      "invoice_date": [
+        40,
+        40
+      ],
+      "invoice_number": [
+        40,
+        40
+      ],
+      "myinvois_uid": [
+        30,
+        32
+      ],
+      "po_number": [
+        40,
+        40
+      ],
+      "subtotal": [
+        40,
+        40
+      ],
+      "supplier_name": [
+        40,
+        40
+      ],
+      "tax": [
+        40,
+        40
+      ],
+      "total": [
+        40,
+        40
+      ]
+    },
+    "line_item_qty_acc_pct": 100.0,
+    "line_item_price_acc_pct": 100.0,
+    "line_item_amount_acc_pct": 100.0,
+    "line_item_exact_acc_pct": 100.0,
+    "gt_lines_exact": [
+      87,
+      87
+    ],
+    "zero_correction_strict_pct": 95.0,
+    "zero_correction_core_pct": 100.0,
+    "zero_correction_core_by_kind": {
+      "digital_pdf": [
+        16,
+        16,
+        100.0
+      ],
+      "scanned_pdf": [
+        12,
+        12,
+        100.0
+      ],
+      "phone_photo": [
+        12,
+        12,
+        100.0
+      ]
+    },
+    "mean_seconds_per_invoice": 3.058,
+    "median_seconds_per_invoice": 4.247,
+    "steady_mean_seconds": 3.216,
+    "mean_seconds_by_kind": {
+      "digital_pdf": 0.053,
+      "scanned_pdf": 4.473,
+      "phone_photo": 5.649
+    },
+    "llm_used_invoices": 0,
+    "gate_passed_and_correct_count": 38,
+    "false_accepts_count": 2,
+    "details": [
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.055,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.051,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.055,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.044,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.054,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.042,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.05,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.047,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.06,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.036,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.112,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.043,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.057,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.048,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.047,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.051,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.173,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 3.3,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.22,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.837,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.301,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 3.664,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.275,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.521,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.068,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.323,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.486,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.511,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.962,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.664,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.129,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.807,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.642,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.976,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.225,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.274,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.835,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.677,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.821,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.779,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      }
+    ]
+  },
+  "hybrid_llm15": {
+    "name": "Hybrid + LLM qwen2.5:1.5b missing-only fallback",
+    "ocr_option": "hybrid",
+    "use_llm_fallback": true,
+    "llm_model": "qwen2.5:1.5b",
+    "total_invoices": 40,
+    "per_field_accuracy_pct": {
+      "due_date": 100.0,
+      "invoice_date": 100.0,
+      "invoice_number": 100.0,
+      "myinvois_uid": 93.8,
+      "po_number": 100.0,
+      "subtotal": 100.0,
+      "supplier_name": 100.0,
+      "tax": 100.0,
+      "total": 100.0
+    },
+    "per_field_counts": {
+      "due_date": [
+        20,
+        20
+      ],
+      "invoice_date": [
+        40,
+        40
+      ],
+      "invoice_number": [
+        40,
+        40
+      ],
+      "myinvois_uid": [
+        30,
+        32
+      ],
+      "po_number": [
+        40,
+        40
+      ],
+      "subtotal": [
+        40,
+        40
+      ],
+      "supplier_name": [
+        40,
+        40
+      ],
+      "tax": [
+        40,
+        40
+      ],
+      "total": [
+        40,
+        40
+      ]
+    },
+    "line_item_qty_acc_pct": 100.0,
+    "line_item_price_acc_pct": 100.0,
+    "line_item_amount_acc_pct": 100.0,
+    "line_item_exact_acc_pct": 100.0,
+    "gt_lines_exact": [
+      87,
+      87
+    ],
+    "zero_correction_strict_pct": 95.0,
+    "zero_correction_core_pct": 100.0,
+    "zero_correction_core_by_kind": {
+      "digital_pdf": [
+        16,
+        16,
+        100.0
+      ],
+      "scanned_pdf": [
+        12,
+        12,
+        100.0
+      ],
+      "phone_photo": [
+        12,
+        12,
+        100.0
+      ]
+    },
+    "mean_seconds_per_invoice": 3.179,
+    "median_seconds_per_invoice": 4.172,
+    "steady_mean_seconds": 3.343,
+    "mean_seconds_by_kind": {
+      "digital_pdf": 0.05,
+      "scanned_pdf": 4.609,
+      "phone_photo": 5.921
+    },
+    "llm_used_invoices": 0,
+    "gate_passed_and_correct_count": 38,
+    "false_accepts_count": 2,
+    "details": [
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.052,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.05,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.052,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.042,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.058,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.042,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.05,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.041,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.063,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.045,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.057,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.044,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.05,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.051,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.049,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.049,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.291,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 3.33,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.267,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.595,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.432,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.047,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.069,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.795,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.277,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.676,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.573,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.954,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.898,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.079,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.611,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.077,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.384,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.083,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.497,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.077,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 10.176,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.928,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.165,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.076,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      }
+    ]
+  },
+  "llm_primary_05": {
+    "name": "Hybrid OCR + LLM qwen2.5:0.5b primary header extraction",
+    "ocr_option": "hybrid",
+    "use_llm_fallback": true,
+    "llm_model": "qwen2.5:0.5b",
+    "total_invoices": 40,
+    "per_field_accuracy_pct": {
+      "due_date": 100.0,
+      "invoice_date": 100.0,
+      "invoice_number": 90.0,
+      "myinvois_uid": 71.9,
+      "po_number": 27.5,
+      "subtotal": 80.0,
+      "supplier_name": 100.0,
+      "tax": 92.5,
+      "total": 97.5
+    },
+    "per_field_counts": {
+      "due_date": [
+        20,
+        20
+      ],
+      "invoice_date": [
+        40,
+        40
+      ],
+      "invoice_number": [
+        36,
+        40
+      ],
+      "myinvois_uid": [
+        23,
+        32
+      ],
+      "po_number": [
+        11,
+        40
+      ],
+      "subtotal": [
+        32,
+        40
+      ],
+      "supplier_name": [
+        40,
+        40
+      ],
+      "tax": [
+        37,
+        40
+      ],
+      "total": [
+        39,
+        40
+      ]
+    },
+    "line_item_qty_acc_pct": 100.0,
+    "line_item_price_acc_pct": 100.0,
+    "line_item_amount_acc_pct": 100.0,
+    "line_item_exact_acc_pct": 100.0,
+    "gt_lines_exact": [
+      87,
+      87
+    ],
+    "zero_correction_strict_pct": 22.5,
+    "zero_correction_core_pct": 25.0,
+    "zero_correction_core_by_kind": {
+      "digital_pdf": [
+        4,
+        16,
+        25.0
+      ],
+      "scanned_pdf": [
+        2,
+        12,
+        16.7
+      ],
+      "phone_photo": [
+        4,
+        12,
+        33.3
+      ]
+    },
+    "mean_seconds_per_invoice": 4.552,
+    "median_seconds_per_invoice": 5.509,
+    "steady_mean_seconds": 4.613,
+    "mean_seconds_by_kind": {
+      "digital_pdf": 1.164,
+      "scanned_pdf": 6.546,
+      "phone_photo": 7.075
+    },
+    "llm_used_invoices": 39,
+    "gate_passed_and_correct_count": 8,
+    "false_accepts_count": 25,
+    "details": [
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+        "kind": "digital_pdf",
+        "seconds": 5.567,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.235,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "invoice_number",
+          "po_number"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.84,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "subtotal",
+          "tax"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.779,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "subtotal",
+          "total"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.719,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.815,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "invoice_number",
+          "po_number"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.881,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "subtotal",
+          "myinvois_uid"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.629,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.894,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": false,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.607,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.803,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "myinvois_uid"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.723,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.851,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.89,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "invoice_number",
+          "po_number"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.642,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "subtotal"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+        "kind": "digital_pdf",
+        "seconds": 0.743,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "myinvois_uid"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 9.447,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.986,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.428,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.888,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.987,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.757,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.916,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "subtotal",
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.826,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.431,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.612,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.087,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.195,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 10.332,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.322,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 8.778,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "subtotal",
+          "tax",
+          "myinvois_uid"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.528,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 8.527,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.036,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.429,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.451,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.766,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.739,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "invoice_number",
+          "po_number"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.369,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "po_number",
+          "subtotal",
+          "tax",
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 4.63,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      }
+    ]
+  },
+  "llm_primary_15": {
+    "name": "Hybrid OCR + LLM qwen2.5:1.5b primary header extraction",
+    "ocr_option": "hybrid",
+    "use_llm_fallback": true,
+    "llm_model": "qwen2.5:1.5b",
+    "total_invoices": 40,
+    "per_field_accuracy_pct": {
+      "due_date": 100.0,
+      "invoice_date": 100.0,
+      "invoice_number": 97.5,
+      "myinvois_uid": 84.4,
+      "po_number": 100.0,
+      "subtotal": 80.0,
+      "supplier_name": 100.0,
+      "tax": 100.0,
+      "total": 100.0
+    },
+    "per_field_counts": {
+      "due_date": [
+        20,
+        20
+      ],
+      "invoice_date": [
+        40,
+        40
+      ],
+      "invoice_number": [
+        39,
+        40
+      ],
+      "myinvois_uid": [
+        27,
+        32
+      ],
+      "po_number": [
+        40,
+        40
+      ],
+      "subtotal": [
+        32,
+        40
+      ],
+      "supplier_name": [
+        40,
+        40
+      ],
+      "tax": [
+        40,
+        40
+      ],
+      "total": [
+        40,
+        40
+      ]
+    },
+    "line_item_qty_acc_pct": 100.0,
+    "line_item_price_acc_pct": 100.0,
+    "line_item_amount_acc_pct": 100.0,
+    "line_item_exact_acc_pct": 100.0,
+    "gt_lines_exact": [
+      87,
+      87
+    ],
+    "zero_correction_strict_pct": 72.5,
+    "zero_correction_core_pct": 77.5,
+    "zero_correction_core_by_kind": {
+      "digital_pdf": [
+        12,
+        16,
+        75.0
+      ],
+      "scanned_pdf": [
+        10,
+        12,
+        83.3
+      ],
+      "phone_photo": [
+        9,
+        12,
+        75.0
+      ]
+    },
+    "mean_seconds_per_invoice": 4.552,
+    "median_seconds_per_invoice": 5.745,
+    "steady_mean_seconds": 4.494,
+    "mean_seconds_by_kind": {
+      "digital_pdf": 1.767,
+      "scanned_pdf": 5.941,
+      "phone_photo": 6.877
+    },
+    "llm_used_invoices": 40,
+    "gate_passed_and_correct_count": 29,
+    "false_accepts_count": 7,
+    "details": [
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+        "kind": "digital_pdf",
+        "seconds": 10.051,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.265,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.157,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.292,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.089,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.286,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.032,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.233,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.38,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.074,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.342,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.03,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.333,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.406,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.074,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+        "kind": "digital_pdf",
+        "seconds": 1.234,
+        "ocr_engine": "pdf_text_layer(pdfplumber+pypdfium2)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.226,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.648,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.554,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.045,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.95,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 4.724,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 6.296,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal",
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.866,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 7.494,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.935,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.713,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+        "kind": "scanned_pdf",
+        "seconds": 5.846,
+        "ocr_engine": "hybrid_rapidocr",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.38,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.713,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.444,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal",
+          "myinvois_uid"
+        ],
+        "lines_gt": 3,
+        "lines_pred": 3
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.23,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 8.561,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.863,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.344,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.776,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": true,
+        "wrong_fields": [
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 8.021,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 2,
+        "lines_pred": 2
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 7.881,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "invoice_number"
+        ],
+        "lines_gt": 4,
+        "lines_pred": 4
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 6.122,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": true,
+        "strict_zero_corr": false,
+        "core_zero_corr": false,
+        "wrong_fields": [
+          "subtotal",
+          "myinvois_uid"
+        ],
+        "lines_gt": 1,
+        "lines_pred": 1
+      },
+      {
+        "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+        "kind": "phone_photo",
+        "seconds": 5.184,
+        "ocr_engine": "hybrid_rapidocr+glm-ocr(glm-ocr:q8_0)",
+        "used_llm": true,
+        "needs_review": false,
+        "strict_zero_corr": true,
+        "core_zero_corr": true,
+        "wrong_fields": [],
+        "lines_gt": 1,
+        "lines_pred": 1
+      }
+    ]
+  }
+}

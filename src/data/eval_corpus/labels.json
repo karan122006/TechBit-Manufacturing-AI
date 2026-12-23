@@ -1,0 +1,1371 @@
+[
+  {
+    "id": 0,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1000.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Berjaya Precision Parts Sdn Bhd",
+      "invoice_number": "INV-2026-1000",
+      "invoice_date": "2026-08-03",
+      "due_date": "2026-09-02",
+      "po_number": "PO-2026-2000",
+      "subtotal": 14250.0,
+      "tax": 0.0,
+      "total": 14250.0,
+      "myinvois_uid": "GHK9R6BVCT6CE5768CSVELQ1T6BG5E3AB3NW"
+    },
+    "lines": [
+      {
+        "description": "Brake Pad Set Front",
+        "sku": "BP-F201",
+        "qty": 500.0,
+        "unit_price": 28.5,
+        "amount": 14250.0
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1001.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Selangor Polymer Industries Sdn Bhd",
+      "invoice_number": "INV-2026-1001",
+      "invoice_date": "2026-08-05",
+      "due_date": null,
+      "po_number": "PO-2026-2001",
+      "subtotal": 4069.5,
+      "tax": 0.0,
+      "total": 4069.5,
+      "myinvois_uid": "TF7HI2Z49PYYZKSQ4K1U9AQ1OD2JECJ5KPK6"
+    },
+    "lines": [
+      {
+        "description": "ABS Granules Black",
+        "sku": "ABS-BLK",
+        "qty": 50.0,
+        "unit_price": 11.2,
+        "amount": 560.0
+      },
+      {
+        "description": "M6 Hex Socket Bolts",
+        "sku": "BOLT-M6",
+        "qty": 50.0,
+        "unit_price": 65.0,
+        "amount": 3250.0
+      },
+      {
+        "description": "Ball Bearing 6204-2RS",
+        "sku": "BRG-6204",
+        "qty": 10.0,
+        "unit_price": 14.75,
+        "amount": 147.5
+      },
+      {
+        "description": "Aluminium Extrusion 6061",
+        "sku": "AL-6061",
+        "qty": 5.0,
+        "unit_price": 22.4,
+        "amount": 112.0
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1002.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Sinar Elektronik Sdn Bhd",
+      "invoice_number": "INV-2026-1002",
+      "invoice_date": "2026-08-07",
+      "due_date": "2026-09-06",
+      "po_number": "PO-2026-2002",
+      "subtotal": 2942400.0,
+      "tax": 176544.0,
+      "total": 3118944.0,
+      "myinvois_uid": "7159KE5K06I7OA926HQTL8KACD2UEIRFQBSB"
+    },
+    "lines": [
+      {
+        "description": "Aluminium Extrusion 6061",
+        "sku": "AL-6061",
+        "qty": 100.0,
+        "unit_price": 22.4,
+        "amount": 2240.0
+      },
+      {
+        "description": "Copper Coil Wire 2.5mm",
+        "sku": "CU-25",
+        "qty": 120.0,
+        "unit_price": 24500.0,
+        "amount": 2940000.0
+      },
+      {
+        "description": "Silicone Sealant Grey",
+        "sku": "SIL-GRY",
+        "qty": 5.0,
+        "unit_price": 32.0,
+        "amount": 160.0
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1003.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Mega Metal Fabrication Sdn Bhd",
+      "invoice_number": "INV-2026-1003",
+      "invoice_date": "2026-08-09",
+      "due_date": null,
+      "po_number": "PO-2026-2003",
+      "subtotal": 20050.0,
+      "tax": 0.0,
+      "total": 20050.0,
+      "myinvois_uid": "3YWC0AXZ9GTIOLKJMVV3YJLW9KQIGT10I3NG"
+    },
+    "lines": [
+      {
+        "description": "Gearbox Shaft 45mm",
+        "sku": "GB-S45",
+        "qty": 100.0,
+        "unit_price": 185.0,
+        "amount": 18500.0
+      },
+      {
+        "description": "CNC Milling Insert CNMG",
+        "sku": "CNMG-1204",
+        "qty": 25.0,
+        "unit_price": 62.0,
+        "amount": 1550.0
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1004.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Penang Industrial Supplies Sdn Bhd",
+      "invoice_number": "INV-2026-1004",
+      "invoice_date": "2026-08-11",
+      "due_date": "2026-09-10",
+      "po_number": "PO-2026-2004",
+      "subtotal": 605.0,
+      "tax": 36.3,
+      "total": 641.3,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "Hydraulic Oil ISO 46",
+        "sku": "OIL-46",
+        "qty": 10.0,
+        "unit_price": 18.5,
+        "amount": 185.0
+      },
+      {
+        "description": "Cutting Fluid Concentrate",
+        "sku": "CF-101",
+        "qty": 10.0,
+        "unit_price": 42.0,
+        "amount": 420.0
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1005.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Klang Valley Hardware Sdn Bhd",
+      "invoice_number": "INV-2026-1005",
+      "invoice_date": "2026-08-13",
+      "due_date": null,
+      "po_number": "PO-2026-2005",
+      "subtotal": 16420.0,
+      "tax": 985.2,
+      "total": 17405.2,
+      "myinvois_uid": "MHPX9NRTCF2BBVQC1N2DM0EVQVHEIQETBKHA"
+    },
+    "lines": [
+      {
+        "description": "Powder Coating RAL9005",
+        "sku": "PC-BLK",
+        "qty": 500.0,
+        "unit_price": 26.0,
+        "amount": 13000.0
+      },
+      {
+        "description": "Brake Pad Set Front",
+        "sku": "BP-F201",
+        "qty": 120.0,
+        "unit_price": 28.5,
+        "amount": 3420.0
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1006.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Nusantara Rubber Products Sdn Bhd",
+      "invoice_number": "INV-2026-1006",
+      "invoice_date": "2026-08-15",
+      "due_date": "2026-09-14",
+      "po_number": "PO-2026-2006",
+      "subtotal": 8239.0,
+      "tax": 0.0,
+      "total": 8239.0,
+      "myinvois_uid": "EQF9G1T75KK3N9UOX2GRPXEIKAOPOTCM4UKW"
+    },
+    "lines": [
+      {
+        "description": "Polypropylene Resin PP512",
+        "sku": "PP-512",
+        "qty": 25.0,
+        "unit_price": 8.6,
+        "amount": 215.0
+      },
+      {
+        "description": "ABS Granules Black",
+        "sku": "ABS-BLK",
+        "qty": 20.0,
+        "unit_price": 11.2,
+        "amount": 224.0
+      },
+      {
+        "description": "M6 Hex Socket Bolts",
+        "sku": "BOLT-M6",
+        "qty": 120.0,
+        "unit_price": 65.0,
+        "amount": 7800.0
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1007.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Perak Alloy Casting Sdn Bhd",
+      "invoice_number": "INV-2026-1007",
+      "invoice_date": "2026-08-17",
+      "due_date": null,
+      "po_number": "PO-2026-2007",
+      "subtotal": 2890.0,
+      "tax": 0.0,
+      "total": 2890.0,
+      "myinvois_uid": "UZWEQTDU91S9D7A5AD4M1COQB2J0PEIZLSEQ"
+    },
+    "lines": [
+      {
+        "description": "Ball Bearing 6204-2RS",
+        "sku": "BRG-6204",
+        "qty": 120.0,
+        "unit_price": 14.75,
+        "amount": 1770.0
+      },
+      {
+        "description": "Aluminium Extrusion 6061",
+        "sku": "AL-6061",
+        "qty": 50.0,
+        "unit_price": 22.4,
+        "amount": 1120.0
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1008.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Sri Muda Packaging Industries Sdn Bhd",
+      "invoice_number": "INV-2026-1008",
+      "invoice_date": "2026-08-19",
+      "due_date": "2026-09-18",
+      "po_number": "PO-2026-2008",
+      "subtotal": 92660.0,
+      "tax": 5559.6,
+      "total": 98219.6,
+      "myinvois_uid": "4EB6KESPPQ7YPPUNUJPS6A3FAQ4B6SJ2NK9J"
+    },
+    "lines": [
+      {
+        "description": "Silicone Sealant Grey",
+        "sku": "SIL-GRY",
+        "qty": 5.0,
+        "unit_price": 32.0,
+        "amount": 160.0
+      },
+      {
+        "description": "Gearbox Shaft 45mm",
+        "sku": "GB-S45",
+        "qty": 500.0,
+        "unit_price": 185.0,
+        "amount": 92500.0
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1009.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Johor Fasteners Manufacturing Sdn Bhd",
+      "invoice_number": "INV-2026-1009",
+      "invoice_date": "2026-08-21",
+      "due_date": null,
+      "po_number": "PO-2026-2009",
+      "subtotal": 425.0,
+      "tax": 0.0,
+      "total": 425.0,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "Precision Ball Bearing",
+        "sku": "BRG-US-01",
+        "qty": 100.0,
+        "unit_price": 4.25,
+        "amount": 425.0
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1010.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Kemaman Marine Supplies Sdn Bhd",
+      "invoice_number": "INV-2026-1010",
+      "invoice_date": "2026-08-23",
+      "due_date": "2026-09-22",
+      "po_number": "PO-2026-2010",
+      "subtotal": 18899.25,
+      "tax": 0.0,
+      "total": 18899.25,
+      "myinvois_uid": "7HHMAP6X0KYTI2AVMF285A0K8Z15LNM65EPK"
+    },
+    "lines": [
+      {
+        "description": "Moulded Bushing NBR70",
+        "sku": "BSH-N70",
+        "qty": 5.0,
+        "unit_price": 3.85,
+        "amount": 19.25
+      },
+      {
+        "description": "Powder Coating RAL9005",
+        "sku": "PC-BLK",
+        "qty": 5.0,
+        "unit_price": 26.0,
+        "amount": 130.0
+      },
+      {
+        "description": "Brake Pad Set Front",
+        "sku": "BP-F201",
+        "qty": 500.0,
+        "unit_price": 28.5,
+        "amount": 14250.0
+      },
+      {
+        "description": "Hydraulic Hose 3/4 inch",
+        "sku": "HH-34",
+        "qty": 100.0,
+        "unit_price": 45.0,
+        "amount": 4500.0
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1011.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Cyberjaya Components Sdn Bhd",
+      "invoice_number": "INV-2026-1011",
+      "invoice_date": "2026-08-25",
+      "due_date": null,
+      "po_number": "PO-2026-2011",
+      "subtotal": 22930.0,
+      "tax": 0.0,
+      "total": 22930.0,
+      "myinvois_uid": "ETCO55IELWAIGF4UDO76I7US4OIXV1TKOHPB"
+    },
+    "lines": [
+      {
+        "description": "Hydraulic Hose 3/4 inch",
+        "sku": "HH-34",
+        "qty": 500.0,
+        "unit_price": 45.0,
+        "amount": 22500.0
+      },
+      {
+        "description": "Polypropylene Resin PP512",
+        "sku": "PP-512",
+        "qty": 50.0,
+        "unit_price": 8.6,
+        "amount": 430.0
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1012.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Ipoh Spring Industries Sdn Bhd",
+      "invoice_number": "INV-2026-1012",
+      "invoice_date": "2026-08-27",
+      "due_date": "2026-09-26",
+      "po_number": "PO-2026-2012",
+      "subtotal": 1300.0,
+      "tax": 78.0,
+      "total": 1378.0,
+      "myinvois_uid": "B7TGINJVUAW895KTRO3A3V0TEYWAO2R842WT"
+    },
+    "lines": [
+      {
+        "description": "M6 Hex Socket Bolts",
+        "sku": "BOLT-M6",
+        "qty": 20.0,
+        "unit_price": 65.0,
+        "amount": 1300.0
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1013.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Seremban Tooling Sdn Bhd",
+      "invoice_number": "INV-2026-1013",
+      "invoice_date": "2026-08-29",
+      "due_date": null,
+      "po_number": "PO-2026-2013",
+      "subtotal": 2460050.0,
+      "tax": 147603.0,
+      "total": 2607653.0,
+      "myinvois_uid": "3Y59LFK7ZE6GO5CGDP1PZ95I0MMW6S155MLR"
+    },
+    "lines": [
+      {
+        "description": "Copper Coil Wire 2.5mm",
+        "sku": "CU-25",
+        "qty": 100.0,
+        "unit_price": 24500.0,
+        "amount": 2450000.0
+      },
+      {
+        "description": "Silicone Sealant Grey",
+        "sku": "SIL-GRY",
+        "qty": 25.0,
+        "unit_price": 32.0,
+        "amount": 800.0
+      },
+      {
+        "description": "Gearbox Shaft 45mm",
+        "sku": "GB-S45",
+        "qty": 50.0,
+        "unit_price": 185.0,
+        "amount": 9250.0
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1014.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Kuantan Industrial Plastics Sdn Bhd",
+      "invoice_number": "INV-2026-1014",
+      "invoice_date": "2026-08-31",
+      "due_date": "2026-09-30",
+      "po_number": "PO-2026-2014",
+      "subtotal": 362810.0,
+      "tax": 0.0,
+      "total": 362810.0,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "CNC Milling Insert CNMG",
+        "sku": "CNMG-1204",
+        "qty": 5.0,
+        "unit_price": 62.0,
+        "amount": 310.0
+      },
+      {
+        "description": "Servo Motor Driver 750W",
+        "sku": "SRV-750",
+        "qty": 250.0,
+        "unit_price": 1450.0,
+        "amount": 362500.0
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "kind": "digital_pdf",
+    "file": "data/eval_corpus/digital_pdf/INV-2026-1015.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Alor Setar Metalworks Sdn Bhd",
+      "invoice_number": "INV-2026-1015",
+      "invoice_date": "2026-09-02",
+      "due_date": null,
+      "po_number": "PO-2026-2015",
+      "subtotal": 4502.5,
+      "tax": 270.15,
+      "total": 4772.65,
+      "myinvois_uid": "IHUT58F0XOXD1OYHEDQ39MNYB4RNWFEB7EJB"
+    },
+    "lines": [
+      {
+        "description": "Cutting Fluid Concentrate",
+        "sku": "CF-101",
+        "qty": 10.0,
+        "unit_price": 42.0,
+        "amount": 420.0
+      },
+      {
+        "description": "Moulded Bushing NBR70",
+        "sku": "BSH-N70",
+        "qty": 250.0,
+        "unit_price": 3.85,
+        "amount": 962.5
+      },
+      {
+        "description": "Powder Coating RAL9005",
+        "sku": "PC-BLK",
+        "qty": 120.0,
+        "unit_price": 26.0,
+        "amount": 3120.0
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1016_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Shah Alam Coatings Sdn Bhd",
+      "invoice_number": "INV-2026-1016",
+      "invoice_date": "2026-09-04",
+      "due_date": "2026-10-04",
+      "po_number": "PO-2026-2016",
+      "subtotal": 3420.0,
+      "tax": 205.2,
+      "total": 3625.2,
+      "myinvois_uid": "FQBSV8ZS4112VKVWTZ2A6QCZ99YVK9JSEWIW"
+    },
+    "lines": [
+      {
+        "description": "Brake Pad Set Front",
+        "sku": "BP-F201",
+        "qty": 120.0,
+        "unit_price": 28.5,
+        "amount": 3420.0
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1017_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Butterworth Electronic Supply Sdn Bhd",
+      "invoice_number": "INV-2026-1017",
+      "invoice_date": "2026-09-06",
+      "due_date": null,
+      "po_number": "PO-2026-2017",
+      "subtotal": 56.0,
+      "tax": 3.36,
+      "total": 59.36,
+      "myinvois_uid": "JBYVQENTNVXSR222OXBN5S8NI7Y7KUALATT4"
+    },
+    "lines": [
+      {
+        "description": "ABS Granules Black",
+        "sku": "ABS-BLK",
+        "qty": 5.0,
+        "unit_price": 11.2,
+        "amount": 56.0
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1018_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Malacca Precision Engineering Sdn Bhd",
+      "invoice_number": "INV-2026-1018",
+      "invoice_date": "2026-09-08",
+      "due_date": "2026-10-08",
+      "po_number": "PO-2026-2018",
+      "subtotal": 224.0,
+      "tax": 0.0,
+      "total": 224.0,
+      "myinvois_uid": "2PFCWTEXNTWASU87M20H5ZEMGHNY3D293XBG"
+    },
+    "lines": [
+      {
+        "description": "Aluminium Extrusion 6061",
+        "sku": "AL-6061",
+        "qty": 10.0,
+        "unit_price": 22.4,
+        "amount": 224.0
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1019_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Kota Kinabalu Industrial Parts Sdn Bhd",
+      "invoice_number": "INV-2026-1019",
+      "invoice_date": "2026-09-10",
+      "due_date": null,
+      "po_number": "PO-2026-2019",
+      "subtotal": 2001.0,
+      "tax": 0.0,
+      "total": 2001.0,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "Precision Ball Bearing",
+        "sku": "BRG-US-01",
+        "qty": 20.0,
+        "unit_price": 4.25,
+        "amount": 85.0
+      },
+      {
+        "description": "Tungsten Carbide Tip",
+        "sku": "TC-TIP-8",
+        "qty": 100.0,
+        "unit_price": 18.6,
+        "amount": 1860.0
+      },
+      {
+        "description": "Sealing Ring Viton",
+        "sku": "VIT-44",
+        "qty": 20.0,
+        "unit_price": 2.8,
+        "amount": 56.0
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1020_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Berjaya Precision Parts Sdn Bhd",
+      "invoice_number": "INV-2026-1020",
+      "invoice_date": "2026-09-12",
+      "due_date": "2026-10-12",
+      "po_number": "PO-2026-2020",
+      "subtotal": 3944.5,
+      "tax": 236.67,
+      "total": 4181.17,
+      "myinvois_uid": "9ZN7P0N9JUOVZB5MPCH7XN4E896X2061NQWP"
+    },
+    "lines": [
+      {
+        "description": "Hydraulic Oil ISO 46",
+        "sku": "OIL-46",
+        "qty": 25.0,
+        "unit_price": 18.5,
+        "amount": 462.5
+      },
+      {
+        "description": "Cutting Fluid Concentrate",
+        "sku": "CF-101",
+        "qty": 10.0,
+        "unit_price": 42.0,
+        "amount": 420.0
+      },
+      {
+        "description": "Moulded Bushing NBR70",
+        "sku": "BSH-N70",
+        "qty": 120.0,
+        "unit_price": 3.85,
+        "amount": 462.0
+      },
+      {
+        "description": "Powder Coating RAL9005",
+        "sku": "PC-BLK",
+        "qty": 100.0,
+        "unit_price": 26.0,
+        "amount": 2600.0
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1021_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Selangor Polymer Industries Sdn Bhd",
+      "invoice_number": "INV-2026-1021",
+      "invoice_date": "2026-09-14",
+      "due_date": null,
+      "po_number": "PO-2026-2021",
+      "subtotal": 3120.0,
+      "tax": 0.0,
+      "total": 3120.0,
+      "myinvois_uid": "KJ6TNJKQCZCUVBMXP3S0RGBPDTUDBH2MAH12"
+    },
+    "lines": [
+      {
+        "description": "Powder Coating RAL9005",
+        "sku": "PC-BLK",
+        "qty": 120.0,
+        "unit_price": 26.0,
+        "amount": 3120.0
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1022_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Sinar Elektronik Sdn Bhd",
+      "invoice_number": "INV-2026-1022",
+      "invoice_date": "2026-09-16",
+      "due_date": "2026-10-16",
+      "po_number": "PO-2026-2022",
+      "subtotal": 155.0,
+      "tax": 9.3,
+      "total": 164.3,
+      "myinvois_uid": "DXCT0GLK3MMXKPSK5ZMQPFKEVUCDBLQE45KR"
+    },
+    "lines": [
+      {
+        "description": "Polypropylene Resin PP512",
+        "sku": "PP-512",
+        "qty": 5.0,
+        "unit_price": 8.6,
+        "amount": 43.0
+      },
+      {
+        "description": "ABS Granules Black",
+        "sku": "ABS-BLK",
+        "qty": 10.0,
+        "unit_price": 11.2,
+        "amount": 112.0
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1023_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Mega Metal Fabrication Sdn Bhd",
+      "invoice_number": "INV-2026-1023",
+      "invoice_date": "2026-09-18",
+      "due_date": null,
+      "po_number": "PO-2026-2023",
+      "subtotal": 6131177.5,
+      "tax": 0.0,
+      "total": 6131177.5,
+      "myinvois_uid": "W73IYAAXF65RCSY2DQ1WNBC6EVAFRELNK702"
+    },
+    "lines": [
+      {
+        "description": "Ball Bearing 6204-2RS",
+        "sku": "BRG-6204",
+        "qty": 50.0,
+        "unit_price": 14.75,
+        "amount": 737.5
+      },
+      {
+        "description": "Aluminium Extrusion 6061",
+        "sku": "AL-6061",
+        "qty": 100.0,
+        "unit_price": 22.4,
+        "amount": 2240.0
+      },
+      {
+        "description": "Copper Coil Wire 2.5mm",
+        "sku": "CU-25",
+        "qty": 250.0,
+        "unit_price": 24500.0,
+        "amount": 6125000.0
+      },
+      {
+        "description": "Silicone Sealant Grey",
+        "sku": "SIL-GRY",
+        "qty": 100.0,
+        "unit_price": 32.0,
+        "amount": 3200.0
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1024_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Penang Industrial Supplies Sdn Bhd",
+      "invoice_number": "INV-2026-1024",
+      "invoice_date": "2026-09-20",
+      "due_date": "2026-10-20",
+      "po_number": "PO-2026-2024",
+      "subtotal": 55060.0,
+      "tax": 0.0,
+      "total": 55060.0,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "Silicone Sealant Grey",
+        "sku": "SIL-GRY",
+        "qty": 10.0,
+        "unit_price": 32.0,
+        "amount": 320.0
+      },
+      {
+        "description": "Gearbox Shaft 45mm",
+        "sku": "GB-S45",
+        "qty": 250.0,
+        "unit_price": 185.0,
+        "amount": 46250.0
+      },
+      {
+        "description": "CNC Milling Insert CNMG",
+        "sku": "CNMG-1204",
+        "qty": 20.0,
+        "unit_price": 62.0,
+        "amount": 1240.0
+      },
+      {
+        "description": "Servo Motor Driver 750W",
+        "sku": "SRV-750",
+        "qty": 5.0,
+        "unit_price": 1450.0,
+        "amount": 7250.0
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1025_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Klang Valley Hardware Sdn Bhd",
+      "invoice_number": "INV-2026-1025",
+      "invoice_date": "2026-09-22",
+      "due_date": null,
+      "po_number": "PO-2026-2025",
+      "subtotal": 85950.0,
+      "tax": 0.0,
+      "total": 85950.0,
+      "myinvois_uid": "KVR5VHRAPEJA54IQ46IZQILBKZ8BGAVOIWTE"
+    },
+    "lines": [
+      {
+        "description": "Servo Motor Driver 750W",
+        "sku": "SRV-750",
+        "qty": 50.0,
+        "unit_price": 1450.0,
+        "amount": 72500.0
+      },
+      {
+        "description": "Hydraulic Oil ISO 46",
+        "sku": "OIL-46",
+        "qty": 500.0,
+        "unit_price": 18.5,
+        "amount": 9250.0
+      },
+      {
+        "description": "Cutting Fluid Concentrate",
+        "sku": "CF-101",
+        "qty": 100.0,
+        "unit_price": 42.0,
+        "amount": 4200.0
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1026_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Nusantara Rubber Products Sdn Bhd",
+      "invoice_number": "INV-2026-1026",
+      "invoice_date": "2026-09-24",
+      "due_date": "2026-10-24",
+      "po_number": "PO-2026-2026",
+      "subtotal": 962.5,
+      "tax": 57.75,
+      "total": 1020.25,
+      "myinvois_uid": "D42XUHCWUBP5450YKG0G2G314KGSJNIT5Y4D"
+    },
+    "lines": [
+      {
+        "description": "Moulded Bushing NBR70",
+        "sku": "BSH-N70",
+        "qty": 250.0,
+        "unit_price": 3.85,
+        "amount": 962.5
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "kind": "scanned_pdf",
+    "file": "data/eval_corpus/scanned_pdf/INV-2026-1027_scan.pdf",
+    "mime": "application/pdf",
+    "fields": {
+      "supplier_name": "Perak Alloy Casting Sdn Bhd",
+      "invoice_number": "INV-2026-1027",
+      "invoice_date": "2026-09-26",
+      "due_date": null,
+      "po_number": "PO-2026-2027",
+      "subtotal": 23663.0,
+      "tax": 1419.78,
+      "total": 25082.78,
+      "myinvois_uid": "6MJ7A992HIXJ9CNJZMJ8IR7JOC3SD9Z4QB4K"
+    },
+    "lines": [
+      {
+        "description": "Hydraulic Hose 3/4 inch",
+        "sku": "HH-34",
+        "qty": 500.0,
+        "unit_price": 45.0,
+        "amount": 22500.0
+      },
+      {
+        "description": "Polypropylene Resin PP512",
+        "sku": "PP-512",
+        "qty": 5.0,
+        "unit_price": 8.6,
+        "amount": 43.0
+      },
+      {
+        "description": "ABS Granules Black",
+        "sku": "ABS-BLK",
+        "qty": 100.0,
+        "unit_price": 11.2,
+        "amount": 1120.0
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1028_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Sri Muda Packaging Industries Sdn Bhd",
+      "invoice_number": "INV-2026-1028",
+      "invoice_date": "2026-09-28",
+      "due_date": "2026-10-28",
+      "po_number": "PO-2026-2028",
+      "subtotal": 1300.0,
+      "tax": 0.0,
+      "total": 1300.0,
+      "myinvois_uid": "F94AKQJ50EDMSSHHDNGWVT2RNKCQP8VUFBZM"
+    },
+    "lines": [
+      {
+        "description": "M6 Hex Socket Bolts",
+        "sku": "BOLT-M6",
+        "qty": 20.0,
+        "unit_price": 65.0,
+        "amount": 1300.0
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1029_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Johor Fasteners Manufacturing Sdn Bhd",
+      "invoice_number": "INV-2026-1029",
+      "invoice_date": "2026-09-30",
+      "due_date": null,
+      "po_number": "PO-2026-2029",
+      "subtotal": 584.5,
+      "tax": 0.0,
+      "total": 584.5,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "Precision Ball Bearing",
+        "sku": "BRG-US-01",
+        "qty": 50.0,
+        "unit_price": 4.25,
+        "amount": 212.5
+      },
+      {
+        "description": "Tungsten Carbide Tip",
+        "sku": "TC-TIP-8",
+        "qty": 20.0,
+        "unit_price": 18.6,
+        "amount": 372.0
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1030_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Kemaman Marine Supplies Sdn Bhd",
+      "invoice_number": "INV-2026-1030",
+      "invoice_date": "2026-10-02",
+      "due_date": "2026-11-01",
+      "po_number": "PO-2026-2030",
+      "subtotal": 31160.0,
+      "tax": 1869.6,
+      "total": 33029.6,
+      "myinvois_uid": "E8IMPZI8KJ5AAPA4I07ANLJIS5FBPY8ZGJ6H"
+    },
+    "lines": [
+      {
+        "description": "CNC Milling Insert CNMG",
+        "sku": "CNMG-1204",
+        "qty": 5.0,
+        "unit_price": 62.0,
+        "amount": 310.0
+      },
+      {
+        "description": "Servo Motor Driver 750W",
+        "sku": "SRV-750",
+        "qty": 20.0,
+        "unit_price": 1450.0,
+        "amount": 29000.0
+      },
+      {
+        "description": "Hydraulic Oil ISO 46",
+        "sku": "OIL-46",
+        "qty": 100.0,
+        "unit_price": 18.5,
+        "amount": 1850.0
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1031_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Cyberjaya Components Sdn Bhd",
+      "invoice_number": "INV-2026-1031",
+      "invoice_date": "2026-10-04",
+      "due_date": null,
+      "po_number": "PO-2026-2031",
+      "subtotal": 1512.0,
+      "tax": 90.72,
+      "total": 1602.72,
+      "myinvois_uid": "YXLFVLNZ2EKJ774EGHMDMO9N5B1QJGBGSOMW"
+    },
+    "lines": [
+      {
+        "description": "Cutting Fluid Concentrate",
+        "sku": "CF-101",
+        "qty": 25.0,
+        "unit_price": 42.0,
+        "amount": 1050.0
+      },
+      {
+        "description": "Moulded Bushing NBR70",
+        "sku": "BSH-N70",
+        "qty": 120.0,
+        "unit_price": 3.85,
+        "amount": 462.0
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1032_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Ipoh Spring Industries Sdn Bhd",
+      "invoice_number": "INV-2026-1032",
+      "invoice_date": "2026-10-06",
+      "due_date": "2026-11-05",
+      "po_number": "PO-2026-2032",
+      "subtotal": 23070.0,
+      "tax": 1384.2,
+      "total": 24454.2,
+      "myinvois_uid": "ZBFG16AXY86I8Z1BYQ4TLLCXXS8PMDJY7MLP"
+    },
+    "lines": [
+      {
+        "description": "Brake Pad Set Front",
+        "sku": "BP-F201",
+        "qty": 20.0,
+        "unit_price": 28.5,
+        "amount": 570.0
+      },
+      {
+        "description": "Hydraulic Hose 3/4 inch",
+        "sku": "HH-34",
+        "qty": 500.0,
+        "unit_price": 45.0,
+        "amount": 22500.0
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1033_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Seremban Tooling Sdn Bhd",
+      "invoice_number": "INV-2026-1033",
+      "invoice_date": "2026-10-08",
+      "due_date": null,
+      "po_number": "PO-2026-2033",
+      "subtotal": 6612.0,
+      "tax": 396.72,
+      "total": 7008.72,
+      "myinvois_uid": "EM9EXWU24CQ0VXRHQMCND63DZKCMA6LX2MWP"
+    },
+    "lines": [
+      {
+        "description": "ABS Granules Black",
+        "sku": "ABS-BLK",
+        "qty": 10.0,
+        "unit_price": 11.2,
+        "amount": 112.0
+      },
+      {
+        "description": "M6 Hex Socket Bolts",
+        "sku": "BOLT-M6",
+        "qty": 100.0,
+        "unit_price": 65.0,
+        "amount": 6500.0
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1034_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Kuantan Industrial Plastics Sdn Bhd",
+      "invoice_number": "INV-2026-1034",
+      "invoice_date": "2026-10-10",
+      "due_date": "2026-11-09",
+      "po_number": "PO-2026-2034",
+      "subtotal": 5600.0,
+      "tax": 336.0,
+      "total": 5936.0,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "Aluminium Extrusion 6061",
+        "sku": "AL-6061",
+        "qty": 250.0,
+        "unit_price": 22.4,
+        "amount": 5600.0
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1035_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Alor Setar Metalworks Sdn Bhd",
+      "invoice_number": "INV-2026-1035",
+      "invoice_date": "2026-10-12",
+      "due_date": null,
+      "po_number": "PO-2026-2035",
+      "subtotal": 4625.0,
+      "tax": 277.5,
+      "total": 4902.5,
+      "myinvois_uid": "G9E4LJ9PM7MIA52I6F7Y27VZBIE10D2IG27K"
+    },
+    "lines": [
+      {
+        "description": "Gearbox Shaft 45mm",
+        "sku": "GB-S45",
+        "qty": 25.0,
+        "unit_price": 185.0,
+        "amount": 4625.0
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1036_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Shah Alam Coatings Sdn Bhd",
+      "invoice_number": "INV-2026-1036",
+      "invoice_date": "2026-10-14",
+      "due_date": "2026-11-13",
+      "po_number": "PO-2026-2036",
+      "subtotal": 5465.0,
+      "tax": 327.9,
+      "total": 5792.9,
+      "myinvois_uid": "XL4EG51R4EW3EBPHZNZ6CMSKFTH8X5GMU2P5"
+    },
+    "lines": [
+      {
+        "description": "Hydraulic Oil ISO 46",
+        "sku": "OIL-46",
+        "qty": 250.0,
+        "unit_price": 18.5,
+        "amount": 4625.0
+      },
+      {
+        "description": "Cutting Fluid Concentrate",
+        "sku": "CF-101",
+        "qty": 20.0,
+        "unit_price": 42.0,
+        "amount": 840.0
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1037_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Butterworth Electronic Supply Sdn Bhd",
+      "invoice_number": "INV-2026-1037",
+      "invoice_date": "2026-10-16",
+      "due_date": null,
+      "po_number": "PO-2026-2037",
+      "subtotal": 9735.0,
+      "tax": 0.0,
+      "total": 9735.0,
+      "myinvois_uid": "8XA27T7FV71TABQIF5XRS7S1MO9MUSX69F2S"
+    },
+    "lines": [
+      {
+        "description": "Powder Coating RAL9005",
+        "sku": "PC-BLK",
+        "qty": 25.0,
+        "unit_price": 26.0,
+        "amount": 650.0
+      },
+      {
+        "description": "Brake Pad Set Front",
+        "sku": "BP-F201",
+        "qty": 10.0,
+        "unit_price": 28.5,
+        "amount": 285.0
+      },
+      {
+        "description": "Hydraulic Hose 3/4 inch",
+        "sku": "HH-34",
+        "qty": 100.0,
+        "unit_price": 45.0,
+        "amount": 4500.0
+      },
+      {
+        "description": "Polypropylene Resin PP512",
+        "sku": "PP-512",
+        "qty": 500.0,
+        "unit_price": 8.6,
+        "amount": 4300.0
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1038_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Malacca Precision Engineering Sdn Bhd",
+      "invoice_number": "INV-2026-1038",
+      "invoice_date": "2026-10-18",
+      "due_date": "2026-11-17",
+      "po_number": "PO-2026-2038",
+      "subtotal": 860.0,
+      "tax": 51.6,
+      "total": 911.6,
+      "myinvois_uid": "CDAB6A66AV7ME3975OOL6F7S5JSXCPES89AJ"
+    },
+    "lines": [
+      {
+        "description": "Polypropylene Resin PP512",
+        "sku": "PP-512",
+        "qty": 100.0,
+        "unit_price": 8.6,
+        "amount": 860.0
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "kind": "phone_photo",
+    "file": "data/eval_corpus/phone_photo/INV-2026-1039_photo.jpg",
+    "mime": "image/jpeg",
+    "fields": {
+      "supplier_name": "Kota Kinabalu Industrial Parts Sdn Bhd",
+      "invoice_number": "INV-2026-1039",
+      "invoice_date": "2026-10-20",
+      "due_date": null,
+      "po_number": "PO-2026-2039",
+      "subtotal": 2125.0,
+      "tax": 0.0,
+      "total": 2125.0,
+      "myinvois_uid": null
+    },
+    "lines": [
+      {
+        "description": "Precision Ball Bearing",
+        "sku": "BRG-US-01",
+        "qty": 500.0,
+        "unit_price": 4.25,
+        "amount": 2125.0
+      }
+    ]
+  }
+]

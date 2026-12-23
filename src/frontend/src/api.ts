@@ -1,0 +1,61 @@
+const API_BASE = '/api/v1'
+
+function getToken(): string | null {
+  return localStorage.getItem('techbit_token')
+}
+
+export function setToken(token: string | null) {
+  if (token) {
+    localStorage.setItem('techbit_token', token)
+  } else {
+    localStorage.removeItem('techbit_token')
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken()
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string> || {}),
+  }
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+
+  // Don't set Content-Type for FormData (browser sets boundary)
+  if (!(options.body instanceof FormData) && options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  })
+
+  if (res.status === 401) {
+    setToken(null)
+    window.location.reload()
+    throw new Error('Session expired. Please log in again.')
+  }
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }))
+    throw new Error(err.detail || `Request failed (${res.status})`)
+  }
+
+  if (res.status === 204) {
+    return {} as T
+  }
+
+  return res.json()
+}
+
+export const api = {
+  post: <T = any>(path: string, body?: any) =>
+    request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+  postForm: <T = any>(path: string, form: FormData) =>
+    request<T>(path, { method: 'POST', body: form }),
+  get: <T = any>(path: string) => request<T>(path, { method: 'GET' }),
+  put: <T = any>(path: string, body?: any) =>
+    request<T>(path, { method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
+}
