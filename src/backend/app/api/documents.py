@@ -657,32 +657,46 @@ def approve_invoice_human(
     if role not in ("manager", "controller", "admin"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Role '{role}' cannot approve invoices")
 
-    if inv.status not in ("awaiting_approval", "exception"):
+    if inv.status not in ("awaiting_approval", "exception", "approved"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot approve invoice in status '{inv.status}'")
 
     total = Decimal(str(inv.total or 0))
     limit = APPROVAL_LIMITS.get(role, Decimal("0"))
-    if role == "manager" and total > limit:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Invoice total {total} exceeds manager limit {limit}")
+    if total > limit:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Invoice total {total} exceeds {role} limit {limit}")
 
-    # Open non-duplicate exceptions must be resolved individually if amount_at_risk > 0
-    open_excs = db.query(ExceptionRecord).filter(
-        ExceptionRecord.invoice_id == inv.id, ExceptionRecord.status.in_(("open", "escalated"))
+    # Stage 2 Task 1: NEVER resolve exceptions via invoice approve. Every non-terminal exception
+    # must be resolved individually through /exceptions/{id}/actions with role, limit & SoD checks.
+    from app.services.exceptions import TERMINAL_EXCEPTION_STATUSES, INV_APPROVED
+
+    unresolved_excs = db.query(ExceptionRecord).filter(
+        ExceptionRecord.invoice_id == inv.id,
+        ExceptionRecord.status.notin_(TERMINAL_EXCEPTION_STATUSES),
     ).all()
+    if unresolved_excs:
+        types = sorted({e.type for e in unresolved_excs})
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot approve invoice with {len(unresolved_excs)} unresolved exception(s) ({', '.join(types)}). "
+                   "Resolve each exception via /exceptions/{id}/actions first.",
+        )
+
+    # Never approve unreviewed extraction
+    if inv.status == "extraction_review":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot approve invoice in extraction_review status")
+
+    latest_vstatus: dict[str, str] = {}
+    for pf in sorted(db.query(InvoiceField).filter(InvoiceField.invoice_id == inv.id).all(), key=lambda x: (x.field, x.version)):
+        latest_vstatus[pf.field] = pf.validation_status
+    if any(v == "pending_review" for v in latest_vstatus.values()):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot approve invoice with fields pending review")
+
+    if inv.status in ("paid", "rejected"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot approve invoice in status '{inv.status}'")
+    if inv.status not in ("awaiting_approval", "exception", INV_APPROVED):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot approve invoice in status '{inv.status}'")
 
     before_status = inv.status
-    now = datetime.now(timezone.utc)
-    if open_excs:
-        for e in open_excs:
-            ea = ExceptionAction(
-                exception_id=e.id, action="approve", actor_id=current_user.id,
-                actor_role=role, decided_at=now, comment="Approved via invoice approve action",
-            )
-            db.add(ea)
-            e.status = "resolved"
-            e.resolved_at = now
-
-    # Approvals recorded in audit_log and exception_actions; human_touches incremented
     inv.status = INV_APPROVED
     inv.human_touches = (inv.human_touches or 0) + 1
 

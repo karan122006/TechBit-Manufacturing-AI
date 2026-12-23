@@ -19,3 +19,7 @@ src/backend/uploads/
 
 # Cloned third-party repos
 references/
+
+# Local manual test inputs and test caches
+src/data/manual_tests/
+.pytest_tmp/
