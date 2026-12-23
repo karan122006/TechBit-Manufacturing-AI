@@ -142,6 +142,11 @@ def perform_exception_action(
     if exception.status in ("resolved", "rejected") and action not in (ACTION_REQUEST_CLARIFICATION,):
         raise ValueError(f"Exception is already {exception.status}. Cannot perform '{action}'.")
 
+    # Controller-only control types for resolution
+    if exception.type == "bank_detail_change" and action in (ACTION_APPROVE, ACTION_ACCEPT_PARTIAL, ACTION_HOLD_PAYMENT, ACTION_NOT_DUPLICATE):
+        if actor_role not in ("controller", "admin"):
+            raise ValueError("bank_detail_change exceptions can only be resolved by a controller or admin")
+
     amount = Decimal(str(pay_amount or hold_amount)) if (pay_amount is not None or hold_amount is not None) else None
     allowed, message = check_approval_permission(db, exception, actor_id, actor_role, action, amount)
     if not allowed:
@@ -177,11 +182,12 @@ def perform_exception_action(
                 .filter(InvoiceField.invoice_id == inv.id, InvoiceField.validation_status == "pending_review")
                 .count()
             )
+            strict_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change", "contract_deviation", "extraction_uncertainty"}
             if inv.status == INV_REJECTED:
                 inv.status = INV_REJECTED
-            elif other_open > 0 or pending_fields > 0:
-                inv.status = INV_EXCEPTION if other_open > 0 else INV_EXTRACTION_REVIEW
-            elif hold_amount is not None and Decimal(str(hold_amount)) > 0:
+            elif other_open > 0 or pending_fields > 0 or inv.duplicate_of is not None:
+                inv.status = INV_EXCEPTION if other_open > 0 else (INV_EXTRACTION_REVIEW if pending_fields > 0 else INV_AWAITING_APPROVAL)
+            elif exception.type in strict_types or hold_amount is not None and Decimal(str(hold_amount)) > 0:
                 inv.status = INV_AWAITING_APPROVAL
             else:
                 inv.status = INV_APPROVED

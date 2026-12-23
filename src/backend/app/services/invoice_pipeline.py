@@ -47,6 +47,8 @@ class InvoiceExtractionResult:
     used_llm_fallback: bool = False
     used_supplier_memory: bool = False
     duration_seconds: float = 0.0
+    full_text: str = ""
+    gate_failures: list[str] = field(default_factory=list)
 
     def all_review_fields(self) -> list[str]:
         out = []
@@ -324,4 +326,5 @@ def run_invoice_extraction(
         used_llm_fallback=used_llm,
         used_supplier_memory=used_memory,
         duration_seconds=duration,
+        full_text=doc.full_text,
     )

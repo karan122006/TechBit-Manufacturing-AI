@@ -239,58 +239,54 @@ def create_invoice_from_document(
                     "validation_status": "validated",
                 }
 
-    # Resolve supplier_id from supplier_name text (grounded value)
-    supplier_id = None
-    if "supplier_name" in field_records:
-        sup_text = field_records["supplier_name"]["value"]
-        suppliers = db.query(Supplier).filter(Supplier.org_id == org_id, Supplier.is_active == True).all()
-        best_sup = None
-        best_len = 0
-        for s in suppliers:
-            s_low = s.display_name.lower()
-            t_low = sup_text.lower()
-            if s_low == t_low or s_low in t_low or t_low in s_low:
-                if len(s_low) > best_len:
-                    best_sup = s
-                    best_len = len(s_low)
-        # Token-overlap fallback
-        if not best_sup:
-            sup_tokens = set(re.findall(r"[a-z0-9]+", sup_text.lower()))
-            for s in suppliers:
-                s_tokens = set(re.findall(r"[a-z0-9]+", s.display_name.lower())) - {"sdn", "bhd", "sendirian", "berhad"}
-                sup_t = sup_tokens - {"sdn", "bhd", "sendirian", "berhad", "enterprise", "trading"}
-                if sup_t and s_tokens and len(sup_t & s_tokens) / max(len(s_tokens), 1) >= 0.6:
-                    best_sup = s
-                    break
-        if best_sup:
-            supplier_id = best_sup.id
+    # Stage 2 Task 2: strict supplier identity resolution (never loose overlap or fuzzy auto-link)
+    from app.services.supplier_identity import (
+        check_bank_detail_change, check_po_supplier_consistency, extract_bank_account,
+        extract_sst_or_tax_id, norm_company_name, resolve_supplier_identity,
+    )
 
-    # Resolve PO by po_number (or po_reference alias)
+    full_text = getattr(ext, "full_text", "") or ""
+    supplier_name_val = field_records.get("supplier_name", {}).get("value")
+    sst_override = None
+    if manual_overrides and manual_overrides.get("sst_number"):
+        sst_override = str(manual_overrides["sst_number"])
+    sst_val = sst_override or extract_sst_or_tax_id(full_text)
+
+    identity_issues: list[dict[str, Any]] = []
+    has_supplier_evidence = bool(supplier_name_val) or bool(sst_val) or len(line_items) > 0
+    supplier_id = None
+    resolution = None
+    if has_supplier_evidence:
+        resolution = resolve_supplier_identity(
+            db, org_id, supplier_name=supplier_name_val, sst_value=sst_val, full_text=full_text,
+        )
+        supplier_id = resolution["supplier_id"]
+        identity_issues.extend(resolution["issues"])
+
+    # Human explicit supplier_id override always wins (human verified identity)
+    if manual_overrides and manual_overrides.get("supplier_id"):
+        sid = UUID(str(manual_overrides["supplier_id"]))
+        human_sup = db.query(Supplier).filter(Supplier.id == sid, Supplier.org_id == org_id).first()
+        if human_sup:
+            supplier_id = human_sup.id
+            identity_issues = [i for i in identity_issues if i["type"] != "unknown_supplier"]
+
+    # Resolve PO ONLY by explicit po_number (never fallback to supplier's latest open PO)
     po_ref_val = None
     for k in ("po_number", "po_reference"):
         if k in field_records:
             po_ref_val = field_records[k]["value"]
             break
     po_id = None
+    po_obj = None
     if po_ref_val:
-        po = (
+        po_obj = (
             db.query(PurchaseOrder)
             .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == str(po_ref_val).strip())
             .first()
         )
-        if po:
-            po_id = po.id
-
-    # Fallback auto-link PO by supplier's latest open/issued PO when reference missing/unmatched
-    if po_id is None and supplier_id is not None:
-        cand_po = (
-            db.query(PurchaseOrder)
-            .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.supplier_id == supplier_id, PurchaseOrder.status.in_(("open", "issued", "partially_fulfilled")))
-            .order_by(PurchaseOrder.ordered_at.desc())
-            .first()
-        )
-        if cand_po:
-            po_id = cand_po.id
+        if po_obj:
+            po_id = po_obj.id
 
     # Confidence summary
     confidences = [f["confidence"] for f in field_records.values()]
@@ -314,6 +310,50 @@ def create_invoice_from_document(
     ]
     needs_review = len(review_fields) > 0
 
+    # Task 2: PO-supplier consistency and bank fingerprint checks on extracted context
+    linked_supplier = db.query(Supplier).filter(Supplier.id == supplier_id, Supplier.org_id == org_id).first() if supplier_id else None
+    bank_acct = extract_bank_account(full_text)
+    if manual_overrides and manual_overrides.get("bank_account"):
+        import re as _re
+        bank_acct = _re.sub(r"\D", "", str(manual_overrides["bank_account"]))
+
+    if has_supplier_evidence or po_id is not None:
+        if po_id is None:
+            po_reason = (
+                f"PO reference '{po_ref_val}' on invoice not found in purchase orders"
+                if po_ref_val else "Invoice has no purchase order (PO) number"
+            )
+            identity_issues.append({
+                "type": "missing_po",
+                "reason": po_reason,
+                "assigned_role": "controller",
+                "recommended_resolution": "Link invoice to an existing PO or obtain PO reference from supplier",
+            })
+        elif po_obj is not None and (supplier_id is not None or supplier_name_val):
+            po_sup = db.query(Supplier).filter(Supplier.id == po_obj.supplier_id).first()
+            po_sname = po_sup.display_name if po_sup else None
+            po_issue = check_po_supplier_consistency(po_obj, supplier_id, supplier_name_val, po_sname)
+            # Only add supplier_mismatch for unresolved supplier via identity_issues (avoid duplicate type rows)
+            if po_issue:
+                # Merge into existing supplier_mismatch or append once (upsert handles dedupe; collect once per type)
+                identity_issues.append(po_issue)
+        bank_issue = check_bank_detail_change(linked_supplier, bank_acct)
+        if bank_issue:
+            identity_issues.append(bank_issue)
+
+    # De-duplicate issues by type (keep first/impersonation priority for unknown_supplier)
+    dedup_issues: dict[str, dict[str, Any]] = {}
+    for iss in identity_issues:
+        t = iss["type"]
+        if t not in dedup_issues:
+            dedup_issues[t] = iss
+        elif t == "unknown_supplier" and "impersonation" in iss["reason"] and "impersonation" not in dedup_issues[t]["reason"]:
+            dedup_issues[t] = iss
+    identity_issues = list(dedup_issues.values())
+
+    blocking_supplier_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change"}
+    has_blocking_supplier = any(i["type"] in blocking_supplier_types for i in identity_issues)
+
     invoice = Invoice(
         org_id=org_id,
         document_id=document_id,
@@ -330,7 +370,7 @@ def create_invoice_from_document(
         tax=tax,
         freight=Decimal("0"),
         total=total,
-        status="extraction_review" if needs_review else "received",
+        status="exception" if has_blocking_supplier else ("extraction_review" if needs_review else "received"),
         doc_confidence=doc_confidence,
         gate_passed=False,  # Never auto-approved
         duplicate_of=None,
@@ -404,6 +444,34 @@ def create_invoice_from_document(
 
     db.flush()
 
+    # Persist supplier/PO/bank control exceptions (idempotent per type)
+    from app.services.exception_helpers import upsert_open_exception
+    from app.services.matching import check_duplicate_invoice
+
+    for iss in identity_issues:
+        upsert_open_exception(
+            db, org_id, invoice.id, iss["type"], iss["reason"],
+            amount_at_risk=total if total is not None else Decimal("0"),
+            assigned_role=iss.get("assigned_role") or "controller",
+            recommended_resolution=iss.get("recommended_resolution"),
+        )
+
+    # Duplicate invoice check at creation time (so batch upload & single upload both catch duplicates)
+    dup = check_duplicate_invoice(db=db, invoice=invoice, actor_id=actor_id)
+    if dup["hard_block"]:
+        invoice.duplicate_of = UUID(dup["best_match_id"])
+        upsert_open_exception(
+            db, org_id, invoice.id, "duplicate_invoice",
+            f"Duplicate of invoice {dup['best_match_number']} (same supplier and invoice number)",
+            amount_at_risk=total if total is not None else Decimal("0"),
+            assigned_role="controller",
+            recommended_resolution="Reject duplicate or have controller/admin mark 'not_duplicate' with comment",
+        )
+        if invoice.status not in ("paid", "rejected"):
+            invoice.status = "exception"
+
+    db.flush()
+
     # Audit
     prev_hash = get_last_audit_hash(db, org_id)
     create_audit_entry(
@@ -435,6 +503,96 @@ def create_invoice_from_document(
     db.commit()
     db.refresh(invoice)
     return invoice
+
+
+def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optional[UUID] = None, include_missing: bool = True) -> None:
+    """Re-verify supplier/PO/bank/duplicate controls on stored invoice record.
+
+    Used before matching (/process, batch jobs, include_missing=True) and before approval
+    (include_missing=False: only active mismatches & duplicates, never minting new missing checks).
+    """
+    from app.services.exception_helpers import upsert_open_exception, get_unresolved_exceptions
+    from app.services.matching import check_duplicate_invoice
+
+    if invoice.status in ("paid", "rejected"):
+        return
+
+    # Duplicate check (idempotent via upsert)
+    dup = check_duplicate_invoice(db=db, invoice=invoice, actor_id=actor_id)
+    if dup["hard_block"]:
+        invoice.duplicate_of = UUID(dup["best_match_id"])
+        upsert_open_exception(
+            db, invoice.org_id, invoice.id, "duplicate_invoice",
+            f"Duplicate of invoice {dup['best_match_number']} (same supplier and invoice number)",
+            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+            recommended_resolution="Reject duplicate or have controller/admin mark 'not_duplicate' with comment",
+        )
+
+    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == invoice.po_id, PurchaseOrder.org_id == invoice.org_id).first() if invoice.po_id else None
+    sup = db.query(Supplier).filter(Supplier.id == invoice.supplier_id, Supplier.org_id == invoice.org_id).first() if invoice.supplier_id else None
+
+    if not include_missing:
+        if po is not None and sup is not None and po.supplier_id != sup.id:
+            po_sup = db.query(Supplier).filter(Supplier.id == po.supplier_id).first()
+            po_sname = po_sup.display_name if po_sup else str(po.supplier_id)
+            upsert_open_exception(
+                db, invoice.org_id, invoice.id, "supplier_mismatch",
+                f"PO {po.po_number} belongs to a different supplier ({po_sname}) than the invoice supplier ({sup.display_name})",
+                amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+                recommended_resolution="Correct PO link or verify invoice with supplier",
+            )
+        db.flush()
+        return
+
+    if invoice.supplier_id is None:
+        # If an existing unknown_supplier exception is already open, upsert updates its reason cleanly
+        upsert_open_exception(
+            db, invoice.org_id, invoice.id, "unknown_supplier",
+            "Invoice supplier is not linked/verified against supplier master data",
+            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+            recommended_resolution="Confirm supplier identity via supplier master before matching/approving",
+        )
+    if po is None:
+        upsert_open_exception(
+            db, invoice.org_id, invoice.id, "missing_po",
+            "Invoice has no linked purchase order (PO number missing or not found)",
+            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+            recommended_resolution="Link to an existing PO before approving",
+        )
+    elif sup is not None and po.supplier_id != sup.id:
+        po_sup = db.query(Supplier).filter(Supplier.id == po.supplier_id).first()
+        po_sname = po_sup.display_name if po_sup else str(po.supplier_id)
+        upsert_open_exception(
+            db, invoice.org_id, invoice.id, "supplier_mismatch",
+            f"PO {po.po_number} belongs to a different supplier ({po_sname}) than the invoice supplier ({sup.display_name})",
+            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+            recommended_resolution="Correct PO link or verify invoice with supplier",
+        )
+    db.flush()
+
+
+def sync_control_status_before_match(db: Session, invoice: Invoice) -> Optional[str]:
+    """Return target status if invoice is blocked from matching ('exception' or 'extraction_review'), else None."""
+    from app.services.exception_helpers import get_unresolved_exceptions
+
+    unresolved = get_unresolved_exceptions(db, invoice.id)
+    non_extraction_open = [e for e in unresolved if e.type != "extraction_uncertainty"]
+    extraction_open = [e for e in unresolved if e.type == "extraction_uncertainty"]
+
+    latest_status: dict[str, str] = {}
+    for pf in sorted(db.query(InvoiceField).filter(InvoiceField.invoice_id == invoice.id).all(), key=lambda x: (x.field, x.version)):
+        latest_status[pf.field] = pf.validation_status
+    has_pending = any(v == "pending_review" for v in latest_status.values())
+
+    if non_extraction_open:
+        invoice.status = "exception"
+        db.commit()
+        return "exception"
+    if extraction_open or has_pending:
+        invoice.status = "extraction_review"
+        db.commit()
+        return "extraction_review"
+    return None
 
 
 def correct_invoice_field(
@@ -503,11 +661,13 @@ def correct_invoice_field(
         if field_name == "invoice_number":
             invoice.invoice_number_norm = normalize_invoice_number(str(new_value))
 
-    # If supplier_name corrected to known supplier, update supplier_id link and learn
+    # If supplier_name corrected, only link on EXACT normalised match (never fuzzy)
     if field_name == "supplier_name":
+        from app.services.supplier_identity import norm_company_name
+        nv_norm = norm_company_name(str(new_value))
         suppliers = db.query(Supplier).filter(Supplier.org_id == invoice.org_id, Supplier.is_active == True).all()
         for s in suppliers:
-            if s.display_name.lower() == str(new_value).lower():
+            if nv_norm and norm_company_name(s.display_name) == nv_norm:
                 invoice.supplier_id = s.id
                 break
 

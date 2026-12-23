@@ -17,8 +17,8 @@ from app.schemas.invoice import (
 )
 from app.services.money_format import money_str
 from app.services.documents import (
-    correct_invoice_field, create_invoice_from_document,
-    save_uploaded_file,
+    apply_record_control_checks, correct_invoice_field, create_invoice_from_document,
+    save_uploaded_file, sync_control_status_before_match,
 )
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -96,36 +96,18 @@ def _run_batch_job(job_id: UUID, org_id: UUID, items: list[dict], actor_id: UUID
                 manual_overrides=None, actor_id=actor_id, use_llm_fallback=True,
             )
 
-            # Auto-link PO by po_number if extracted, else try latest open PO from supplier
-            if invoice.po_id is None and invoice.supplier_id is not None:
-                from app.models.purchase_order import PurchaseOrder
-                cand_po = (
-                    db.query(PurchaseOrder)
-                    .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.supplier_id == invoice.supplier_id, PurchaseOrder.status.in_(("open", "issued", "partially_fulfilled")))
-                    .order_by(PurchaseOrder.ordered_at.desc())
-                    .first()
-                )
-                if cand_po:
-                    invoice.po_id = cand_po.id
-                    # Auto-link unlinked lines to PO lines positionally
-                    po_lines = sorted(cand_po.lines, key=lambda l: l.line_no)
-                    inv_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice.id).order_by(InvoiceLine.line_no).all()
-                    for idx_l, il in enumerate(inv_lines):
-                        if il.po_line_id is None and po_lines:
-                            il.po_line_id = po_lines[min(idx_l, len(po_lines) - 1)].id
-                    db.commit()
-
-            # Auto-run matching + exception generation (goes to awaiting_approval or exception, never approved)
-            if invoice.status != "extraction_review":
-                inv_status = "processing"
-                # Process inline (not HTTP call)
+            # Never fallback to supplier's latest open PO — po_number only.
+            apply_record_control_checks(db, invoice, actor_id=actor_id)
+            blocked_status = sync_control_status_before_match(db, invoice)
+            if blocked_status is None:
                 match_result = __import__("app.services.matching", fromlist=["match_invoice"]).match_invoice(db=db, invoice=invoice, actor_id=actor_id)
                 if match_result.verdict != "clean" or Decimal(str(match_result.amount_at_risk or 0)) > Decimal("0"):
                     __import__("app.services.matching", fromlist=["generate_exceptions_from_match"]).generate_exceptions_from_match(db=db, invoice=invoice, match_result=match_result, actor_id=actor_id)
-                    invoice.status = "exception"
-                else:
+                # Re-check after match exceptions are persisted — only clean & zero-open-exception invoices go to awaiting_approval
+                still_blocked = sync_control_status_before_match(db, invoice)
+                if still_blocked is None:
                     invoice.status = "awaiting_approval"
-                db.commit()
+                    db.commit()
             else:
                 match_result = None
 
@@ -580,42 +562,27 @@ def process_invoice_flow(
     if inv.status in ("paid", "rejected"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot process invoice in status '{inv.status}'")
 
-    inv.status = "matching"
-    db.commit()
-
-    # Duplicate hard-block check
-    dup = check_duplicate_invoice(db=db, invoice=inv, actor_id=current_user.id)
-    if dup["hard_block"]:
-        inv.duplicate_of = __import__("uuid").UUID(dup["best_match_id"])
-        inv.status = "exception"
-        ex = ExceptionRecord(
-            org_id=current_org_id, invoice_id=inv.id, type="duplicate_invoice",
-            status="open", amount_at_risk=float(inv.total or 0),
-            reason=f"Duplicate of invoice {dup['best_match_number']} (same supplier and invoice number)",
-            recommended_resolution="Reject duplicate or link to credit note",
-            assigned_role="controller",
-            sla_due_at=datetime.now(timezone.utc) + timedelta(hours=24),
-        )
-        db.add(ex)
-        db.commit()
-        return {"invoice_id": str(inv.id), "status": inv.status, "match": None, "duplicate": True, "exceptions_created": 1}
-
-    # If any latest-version fields are still pending_review, block matching until reviewed
-    latest_status: dict[str, str] = {}
-    for pf in sorted(db.query(InvoiceField).filter(InvoiceField.invoice_id == inv.id).all(), key=lambda x: (x.field, x.version)):
-        latest_status[pf.field] = pf.validation_status
-    if any(v == "pending_review" for v in latest_status.values()):
-        inv.status = "extraction_review"
-        db.commit()
-        return {"invoice_id": str(inv.id), "status": "extraction_review", "match": None, "message": "Low-confidence fields must be reviewed first"}
+    # Stage 2 controls: verify duplicate, supplier/PO/missing_po consistency before any matching
+    apply_record_control_checks(db, inv, actor_id=current_user.id)
+    pre_blocked = sync_control_status_before_match(db, inv)
+    if pre_blocked is not None:
+        from app.services.exception_helpers import get_unresolved_exceptions
+        open_exs = get_unresolved_exceptions(db, inv.id)
+        payload = {
+            "invoice_id": str(inv.id), "status": pre_blocked, "match": None,
+            "duplicate": pre_blocked == "exception" and any(e.type == "duplicate_invoice" for e in open_exs),
+            "exceptions_created": len(open_exs),
+        }
+        if pre_blocked == "extraction_review":
+            payload["message"] = "Low-confidence fields must be reviewed first"
+        return payload
 
     match_result = match_invoice(db=db, invoice=inv, actor_id=current_user.id)
     exceptions_created = []
     if match_result.verdict != "clean" or (match_result.amount_at_risk and Decimal(str(match_result.amount_at_risk)) > Decimal("0")):
         exceptions_created = generate_exceptions_from_match(db=db, invoice=inv, match_result=match_result, actor_id=current_user.id)
-        inv.status = "exception"
-    else:
-        inv.status = "awaiting_approval"
+    post_blocked = sync_control_status_before_match(db, inv)
+    inv.status = post_blocked or "awaiting_approval"
     db.commit()
 
     return {
@@ -664,6 +631,11 @@ def approve_invoice_human(
     limit = APPROVAL_LIMITS.get(role, Decimal("0"))
     if total > limit:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Invoice total {total} exceeds {role} limit {limit}")
+
+    # Re-verify supplier/PO/duplicate controls on the stored record before approval (no new missing_* minted)
+    apply_record_control_checks(db, inv, actor_id=current_user.id, include_missing=False)
+    if inv.duplicate_of is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot approve invoice linked as duplicate_of another invoice")
 
     # Stage 2 Task 1: NEVER resolve exceptions via invoice approve. Every non-terminal exception
     # must be resolved individually through /exceptions/{id}/actions with role, limit & SoD checks.

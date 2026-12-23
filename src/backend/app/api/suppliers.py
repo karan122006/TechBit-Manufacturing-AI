@@ -20,6 +20,15 @@ def create_supplier(
     current_org_id: UUID = Depends(get_current_user_org),
 ):
     """Create a new supplier in the current organization."""
+    bank_fp = supplier_in.bank_fingerprint
+    bank_last4 = supplier_in.bank_last4
+    if supplier_in.bank_account:
+        from app.services.supplier_identity import compute_bank_fingerprint
+        import re as _re
+        bank_fp = bank_fp or compute_bank_fingerprint(supplier_in.bank_account)
+        digits = _re.sub(r"\D", "", supplier_in.bank_account)
+        if not bank_last4 and len(digits) >= 4:
+            bank_last4 = digits[-4:]
     supplier = Supplier(
         org_id=current_org_id,
         display_name=supplier_in.display_name,
@@ -29,7 +38,8 @@ def create_supplier(
         gstin_number=supplier_in.gstin_number,
         msme_status=supplier_in.msme_status,
         contact_email=supplier_in.contact_email,
-        bank_last4=supplier_in.bank_last4,
+        bank_last4=bank_last4,
+        bank_fingerprint=bank_fp,
         w9_on_file=supplier_in.w9_on_file,
         is_active=supplier_in.is_active,
     )
@@ -101,6 +111,14 @@ def update_supplier(
             detail="Supplier not found",
         )
     update_data = supplier_in.model_dump(exclude_unset=True)
+    if "bank_account" in update_data:
+        acct = update_data.pop("bank_account")
+        if acct:
+            import re as _re
+            from app.services.supplier_identity import compute_bank_fingerprint
+            digits = _re.sub(r"\D", "", str(acct))
+            update_data["bank_fingerprint"] = compute_bank_fingerprint(digits)
+            update_data["bank_last4"] = digits[-4:] if len(digits) >= 4 else None
     for field, value in update_data.items():
         setattr(supplier, field, value)
     db.commit()

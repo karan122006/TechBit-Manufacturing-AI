@@ -51,6 +51,7 @@ EXC_BANK_DETAIL_CHANGE = "bank_detail_change"
 EXC_EXTRACTION_UNCERTAINTY = "extraction_uncertainty"
 EXC_OVERDUE_INVOICE = "overdue_invoice"
 EXC_CONTRACT_DEVIATION = "contract_deviation"
+EXC_SUPPLIER_MISMATCH = "supplier_mismatch"
 
 # Decision actions
 ACTION_SHORT_PAY = "short_pay"
@@ -671,7 +672,7 @@ def generate_exceptions_from_match(
             .filter(
                 ExceptionRecord.invoice_id == invoice.id,
                 ExceptionRecord.type == exc_type,
-                ExceptionRecord.status.in_(("open", "escalated")),
+                ExceptionRecord.status.notin_(("resolved", "rejected")),
             )
             .first()
         )

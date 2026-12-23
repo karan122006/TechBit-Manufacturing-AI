@@ -46,6 +46,7 @@ HEADER_LABELS: dict[str, list[str]] = {
 COMPANY_SUFFIXES = (
     "sdn bhd", "sdn. bhd", "berhad", "bhd", "enterprise", "industries", "corp", "pte ltd",
     "co., ltd", "ltd", "manufacturing", "parts", "precision", "moulding", "engineering",
+    "trading", "resources", "services", "supplies",
 )
 
 
@@ -465,14 +466,7 @@ def parse_supplier_name(
             # Remove 'Customer:' trailing part if merged
             val = re.split(r"\s+(?:customer|bill\s*to|to)\s*[:#]", val, flags=re.I)[0].strip()
             if len(val) >= 3:
-                # If known supplier matches alnum, prefer its exact DB spelling ONLY if alnum matches text
-                if known_suppliers:
-                    val_norm = _alnum(val)
-                    for sid, sname in known_suppliers:
-                        sn_norm = _alnum(sname)
-                        if sn_norm and (sn_norm in val_norm or val_norm in sn_norm):
-                            if sn_norm in _alnum(doc.full_text):
-                                return ParsedField("supplier_name", sname, Decimal("0"), src_label, b)
+                # Never autocorrect supplier name to a DB supplier spelling — return printed text verbatim
                 return ParsedField("supplier_name", val, Decimal("0"), src_label, b)
 
     # 2. Identify blocks belonging to Bill To section (spatially below Bill To label on left side)
@@ -508,14 +502,7 @@ def parse_supplier_name(
             t = re.sub(r"\s*\|\s*.*$", "", t).strip()
             # Strip leading "From:" or "Supplier:" if present
             t = re.sub(r"^(?:from|supplier)\s*[:#\-]?\s*", "", t, flags=re.I).strip()
-            # For spaceless OCR names, map to known supplier canonical name if matches alnum
-            if known_suppliers:
-                tn = _alnum(t)
-                for sid, sname in known_suppliers:
-                    sn = _alnum(sname)
-                    if sn and (sn == tn or (len(sn) >= 8 and (sn in tn or tn in sn))):
-                        t = sname
-                        break
+            # Keep exact printed text (no DB autocorrect) — downstream matcher compares alnum keys
             if len(t) >= 5:
                 candidates.append((t, b))
 
@@ -525,14 +512,7 @@ def parse_supplier_name(
         candidates = [(t, b) for t, b in candidates if own_n[:8] not in _alnum(t) and _alnum(t)[:8] not in own_n]
 
     if candidates:
-        # Prefer candidate matching a known supplier if available
-        if known_suppliers:
-            for t, b in candidates:
-                tn = _alnum(t)
-                for sid, sname in known_suppliers:
-                    if _alnum(sname) and (_alnum(sname) in tn or tn in _alnum(sname)):
-                        val = sname if _alnum(sname) in _alnum(doc.full_text) else t
-                        return ParsedField("supplier_name", val, Decimal("0"), src_label, b)
+        # Return the first letterhead candidate verbatim (no known-supplier name substitution)
         t, b = candidates[0]
         return ParsedField("supplier_name", t[:120], Decimal("0"), src_label, b)
 
@@ -709,10 +689,8 @@ def finalize_fields(
         elif fname == "supplier_name":
             checks.append(("reasonable_length", 3 <= len(str(pf.value)) <= 120))
             if known_supplier_names:
-                low_val = str(pf.value).lower()
                 nv = _alnum(str(pf.value))
-                matched = any(_alnum(s) and (_alnum(s) in nv or nv in _alnum(s)) for s in known_supplier_names)
-                checks.append(("known_supplier", matched))
+                checks.append(("known_supplier", any(_alnum(s) == nv for s in known_supplier_names if _alnum(s))))
         elif fname == "myinvois_uid":
             checks.append(("uid_format", 20 <= len(re.sub(r"[^A-Za-z0-9]", "", str(pf.value))) <= 64))
 
