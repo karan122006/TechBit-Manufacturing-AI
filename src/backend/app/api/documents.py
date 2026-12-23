@@ -858,6 +858,7 @@ def _invoice_to_dict(invoice: Invoice) -> dict:
         "document_id": str(invoice.document_id),
         "exceptions": exc_list,
         "payment_terms": invoice.payment_terms,
+        "tax_rate": str(invoice.tax_rate) if invoice.tax_rate is not None else None,
         "supplier_id": str(invoice.supplier_id) if invoice.supplier_id else None,
         "po_id": str(invoice.po_id) if invoice.po_id else None,
         "invoice_number": invoice.invoice_number,

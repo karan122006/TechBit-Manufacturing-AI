@@ -547,7 +547,7 @@ def parse_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
 
     # Pattern: description qty [uom] unit_price amount (currency prefix allowed)
     line_pat = re.compile(
-        r"^(.+?)\s+(\d+(?:\.\d+)?)\s*(pieces|pcs|pc|units|unit|kg|kgs|tonnes|tons|metres|meters|litres|liters|boxes|box|rolls|sets)?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$",
+        r"^(.+?)\s+(\d+(?:\.\d+)?)\s*(pieces|pcs|pc|units|unit|kg|kgs|tonnes|tons|metres|meters|litres|liters|boxes|box|rolls|sets|hours|hour|hrs|hr|services|service|jobs|job|visits|visit|months|month|days|day)?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$",
         re.I,
     )
 
@@ -620,6 +620,10 @@ def _normalize_uom(u: Optional[str]) -> str:
         "litres": "litres", "liters": "litres", "l": "litres", "litre": "litres", "liter": "litres",
         "boxes": "boxes", "box": "boxes",
         "rolls": "rolls", "roll": "rolls", "sets": "sets", "set": "sets",
+        "hours": "hours", "hour": "hours", "hrs": "hours", "hr": "hours",
+        "services": "service", "service": "service", "jobs": "job", "job": "job",
+        "visits": "visit", "visit": "visit", "months": "month", "month": "month",
+        "days": "day", "day": "day",
     }
     return mapping.get(u, u)
 

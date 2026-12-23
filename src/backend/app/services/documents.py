@@ -325,6 +325,22 @@ def create_invoice_from_document(
     tax = Decimal(str(field_records["tax"]["value"])) if "tax" in field_records else Decimal("0")
     total = Decimal(str(field_records["total"]["value"])) if "total" in field_records else None
     myinvois_uid = field_records.get("myinvois_uid", {}).get("value")
+
+    # Fix #1: printed SST rate extraction -> invoice.tax_rate column + field record
+    from app.services.tax_validation import extract_printed_tax_rate, parse_tax_rate_value, validate_invoice_tax_and_math
+    tax_rate_val = None
+    if manual_overrides and manual_overrides.get("tax_rate") is not None:
+        tax_rate_val = parse_tax_rate_value(manual_overrides["tax_rate"])
+    elif extracted_data and extracted_data.get("tax_rate") is not None:
+        tax_rate_val = parse_tax_rate_value(extracted_data["tax_rate"])
+    if tax_rate_val is None:
+        tax_rate_val = extract_printed_tax_rate(full_text)
+    if tax_rate_val is not None:
+        field_records["tax_rate"] = {
+            "value": str(tax_rate_val), "confidence": Decimal("1.000"), "source": "rule",
+            "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": f"Printed SST rate {(tax_rate_val*Decimal('100')).quantize(Decimal('0.01'))}%"},
+            "validation_status": "validated",
+        }
     confidences = [f["confidence"] for f in field_records.values()]
     doc_confidence = (sum(confidences) / len(confidences)).quantize(Decimal("0.001")) if confidences else Decimal("0")
 
@@ -423,7 +439,37 @@ def create_invoice_from_document(
         if fdata["validation_status"] != "validated" or Decimal(str(fdata["confidence"])) < CONFIDENCE_FIELD_FLOOR
     ]
     needs_review = len(review_fields) > 0 or gate_failed
-    inv_status_init = "exception" if (has_blocking_supplier or has_contract_dev) else ("extraction_review" if needs_review else "received")
+    # Fix #1: tax validation (printed SST rate vs tax amount, 6% service tax on goods, implied SST rate)
+    has_incorrect_tax = False
+    incorrect_tax_reason = ""
+    if line_items and subtotal is not None and total is not None:
+        li_dicts = [
+            {"line_no": i + 1, "description": l.get("description"), "qty": l.get("qty"), "uom": l.get("uom"), "unit_price": l.get("unit_price"), "amount": l.get("amount")}
+            for i, l in enumerate(line_items)
+        ]
+        tv = validate_invoice_tax_and_math(
+            {"subtotal": subtotal, "tax": tax, "total": total, "freight": Decimal("0"), "tax_rate": tax_rate_val},
+            li_dicts, printed_tax_rate=tax_rate_val, doc_text=full_text,
+        )
+        tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
+        if tax_issues:
+            has_incorrect_tax = True
+            incorrect_tax_reason = "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues)
+            identity_issues.append({
+                "type": "incorrect_tax",
+                "reason": incorrect_tax_reason,
+                "assigned_role": "manager",
+                "recommended_resolution": "Verify printed SST rate and tax amount with supplier; obtain corrected invoice before matching",
+            })
+
+    if has_blocking_supplier or has_contract_dev:
+        inv_status_init = "exception"
+    elif needs_review or gate_failed:
+        inv_status_init = "extraction_review"
+    elif has_incorrect_tax:
+        inv_status_init = "exception"
+    else:
+        inv_status_init = "received"
 
     invoice = Invoice(
         org_id=org_id,
@@ -439,6 +485,7 @@ def create_invoice_from_document(
         currency="MYR",
         subtotal=subtotal,
         tax=tax,
+        tax_rate=tax_rate_val,
         freight=Decimal("0"),
         total=total,
         status=inv_status_init,
@@ -633,6 +680,20 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
                 recommended_resolution=cd["recommended_resolution"],
             )
 
+    # Tax check (incorrect_tax) on both /process and /approve when structured lines & subtotal exist
+    db_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice.id).all()
+    if db_lines and invoice.subtotal is not None and invoice.total is not None:
+        from app.services.tax_validation import validate_invoice_tax_and_math
+        tv = validate_invoice_tax_and_math(invoice, db_lines)
+        tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
+        if tax_issues:
+            upsert_open_exception(
+                db, invoice.org_id, invoice.id, "incorrect_tax",
+                "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
+                amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="manager",
+                recommended_resolution="Verify tax rate and recalculate invoice total with supplier",
+            )
+
     if not include_missing:
         db.flush()
         return
@@ -744,6 +805,7 @@ def correct_invoice_field(
         "subtotal": "subtotal",
         "myinvois_uid": "myinvois_uid",
         "payment_terms": "payment_terms",
+        "tax_rate": "tax_rate",
     }
     if field_name in field_map:
         val_to_set = new_value
@@ -751,6 +813,9 @@ def correct_invoice_field(
             val_to_set = date.fromisoformat(new_value)
         elif field_name in ("total", "tax", "subtotal"):
             val_to_set = Decimal(str(new_value))
+        elif field_name == "tax_rate":
+            from app.services.tax_validation import parse_tax_rate_value
+            val_to_set = parse_tax_rate_value(new_value)
         setattr(invoice, field_map[field_name], val_to_set)
         if field_name == "invoice_number":
             invoice.invoice_number_norm = normalize_invoice_number(str(new_value))

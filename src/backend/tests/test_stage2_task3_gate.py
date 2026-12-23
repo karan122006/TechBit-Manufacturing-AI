@@ -176,8 +176,8 @@ def _clean_lines(po="PO-GATE-1"):
         "Description Qty UOM Unit Price Amount",
         "Widget 10 pieces 10.00 100.00",
         "Subtotal: RM 100.00",
-        "SST 6%: RM 6.00",
-        "Total: RM 106.00",
+        "SST 10%: RM 10.00",
+        "Total: RM 110.00",
     ]
     return out
 
@@ -218,8 +218,8 @@ def test_line_math_failure_goes_review_and_uncertainty_exception(env):
     # Widget 10 @ 10 = 100 but amount says 110; subtotal 110, total 116.60 -> line math fails
     lines[6] = "Widget 10 pieces 10.00 110.00"
     lines[7] = "Subtotal: RM 110.00"
-    lines[8] = "SST 6%: RM 6.60"
-    lines[9] = "Total: RM 116.60"
+    lines[8] = "SST 10%: RM 11.00"
+    lines[9] = "Total: RM 121.00"
     inv_id = _run_pdf(client, S, tmp_path, ids["org_id"], lines, "badline.pdf")
 
     assert _inv_status(S, inv_id) == "extraction_review"

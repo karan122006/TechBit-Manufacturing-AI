@@ -56,6 +56,7 @@ class Invoice(Base):
     payment_terms: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     myinvois_uid: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     myinvois_status: Mapped[Optional[str]] = mapped_column(String(30), default="not_submitted", nullable=True)
+    tax_rate: Mapped[Optional[float]] = mapped_column(Numeric(6, 5), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), default="MYR", nullable=False)
     subtotal: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True)
     tax: Mapped[float] = mapped_column(Numeric(12, 2), default=0, nullable=False)
