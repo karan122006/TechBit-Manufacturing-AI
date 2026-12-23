@@ -52,6 +52,43 @@ INV_REJECTED = "rejected"
 INV_OVERDUE = "overdue"
 
 
+def _supplier_field_editor_ids(db: Session, exception: ExceptionRecord) -> set[str]:
+    """Collect user IDs (normalised lowercase strings) of users who edited supplier_name on this invoice."""
+    from sqlalchemy import or_
+    from app.models.audit import AuditLog
+    from app.models.invoice import InvoiceField
+
+    editor_ids: set[str] = set()
+    rows = (
+        db.query(InvoiceField.set_by)
+        .filter(
+            InvoiceField.invoice_id == exception.invoice_id,
+            InvoiceField.field == "supplier_name",
+            InvoiceField.set_by.is_not(None),
+        )
+        .all()
+    )
+    for (sid,) in rows:
+        if sid is not None:
+            editor_ids.add(str(sid).lower())
+
+    audit_rows = (
+        db.query(AuditLog.actor_id)
+        .filter(
+            AuditLog.action == "invoice.field_corrected",
+            AuditLog.entity_id == str(exception.invoice_id),
+            or_(AuditLog.reason.like("%supplier_name%"), AuditLog.after.like("%supplier_name%")),
+            AuditLog.actor_id.is_not(None),
+        )
+        .all()
+    )
+    for (aid,) in audit_rows:
+        if aid:
+            editor_ids.add(str(aid).lower())
+
+    return editor_ids
+
+
 def check_approval_permission(
     db: Session,
     exception: ExceptionRecord,
@@ -64,6 +101,17 @@ def check_approval_permission(
     # Viewers cannot perform actions
     if actor_role == "viewer":
         return False, "Viewers cannot perform exception actions"
+
+    # Item 3: unknown_supplier / supplier_mismatch resolvable only by controller/admin,
+    # and NEVER by the person who edited the supplier field (applies to every role incl. controller/admin).
+    if exception.type in ("unknown_supplier", "supplier_mismatch"):
+        non_closing_actions = (ACTION_ESCALATE, ACTION_REASSIGN)
+        if action not in non_closing_actions:
+            if actor_role not in ("controller", "admin"):
+                return False, f"{exception.type} exceptions can only be resolved by a controller or admin"
+            editor_ids = _supplier_field_editor_ids(db, exception)
+            if actor_id is not None and str(actor_id).lower() in editor_ids:
+                return False, "Segregation of duties: person who edited the supplier field cannot resolve supplier exceptions on this invoice"
 
     # Segregation of duties: user cannot approve an exception they created/assigned
     if action in (ACTION_APPROVE, ACTION_ACCEPT_PARTIAL):
