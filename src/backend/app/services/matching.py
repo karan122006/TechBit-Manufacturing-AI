@@ -531,9 +531,92 @@ def match_invoice(
     match_result.lines_total = len(line_match_results)
 
     db.flush()
+    generate_grn_quality_exceptions(db, invoice, actor_id=actor_id)
     _audit_match(db, invoice, match_result, actor_id)
     db.commit()
     return _apply_tax_validation(db, invoice, match_result, actor_id)
+
+
+def generate_grn_quality_exceptions(
+    db: Session,
+    invoice: Invoice,
+    actor_id: Optional[UUID] = None,
+) -> list[ExceptionRecord]:
+    """Stage 2 Task 5: raise missing_grn and failed_quality exceptions deterministically.
+
+    - missing_grn: invoice bills a PO line with zero cumulative goods received (no GRN or 0 qty received).
+    - failed_quality: PO line has rejected quantity at quality inspection and invoice bills
+      beyond available accepted quantity (i.e. bills rejected units). Billing only accepted
+      units never triggers failed_quality.
+    Idempotent per (invoice, type) via upsert_open_exception.
+    """
+    from app.services.exception_helpers import upsert_open_exception
+
+    out: list[ExceptionRecord] = []
+    inv_lines = (
+        db.query(InvoiceLine)
+        .filter(InvoiceLine.invoice_id == invoice.id)
+        .order_by(InvoiceLine.line_no)
+        .all()
+    )
+    for inv_line in inv_lines:
+        if inv_line.po_line_id is None:
+            continue
+        inv_qty = Decimal(str(inv_line.qty or 0))
+        if inv_qty <= ZERO:
+            continue
+        po_line = db.query(PurchaseOrderLine).filter(PurchaseOrderLine.id == inv_line.po_line_id).first()
+        po_number = None
+        if po_line is not None:
+            po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_line.po_id).first()
+            po_number = po.po_number if po else None
+        po_label = f"PO {po_number}" if po_number else "PO line"
+
+        # 1. missing_grn — zero goods received
+        po_received = get_cumulative_received_qty(db, inv_line.po_line_id)
+        if po_received <= ZERO:
+            inv_amount = Decimal(str(inv_line.amount or 0))
+            uom = inv_line.uom or ""
+            exc = upsert_open_exception(
+                db, invoice.org_id, invoice.id, EXC_MISSING_GRN,
+                f"Invoice line {inv_line.line_no} ({inv_line.description}) bills {inv_qty} {uom} against {po_label} "
+                f"with zero goods received (GRN received qty = {po_received}).",
+                amount_at_risk=inv_amount,
+                assigned_role="manager",
+                recommended_resolution="Obtain goods receipt (GRN) confirming physical receipt before payment; do not approve unreceived goods",
+            )
+            if exc.id not in [x.id for x in out]:
+                out.append(exc)
+
+        # 2. failed_quality — rejected quantity at inspection billed by supplier
+        rejected_total_raw = db.execute(
+            select(func.coalesce(func.sum(QualityInspection.qty_rejected), 0))
+            .select_from(QualityInspection)
+            .join(GoodsReceiptLine, QualityInspection.grn_line_id == GoodsReceiptLine.id)
+            .where(GoodsReceiptLine.po_line_id == inv_line.po_line_id)
+        ).scalar()
+        rejected_total = Decimal(str(rejected_total_raw or 0))
+        if rejected_total > ZERO:
+            accepted_available = get_available_accepted_qty(db, inv_line.po_line_id, exclude_invoice_id=invoice.id)
+            if inv_qty > accepted_available:
+                over_qty = inv_qty - accepted_available
+                unit_price = Decimal(str(inv_line.unit_price or 0))
+                risk = cents(over_qty * unit_price)
+                uom = inv_line.uom or ""
+                exc = upsert_open_exception(
+                    db, invoice.org_id, invoice.id, EXC_FAILED_QUALITY,
+                    f"Invoice line {inv_line.line_no} ({inv_line.description}) bills {inv_qty} {uom} on {po_label} "
+                    f"when {rejected_total} {uom} were rejected at quality inspection "
+                    f"(only {accepted_available} {uom} accepted/unbilled available; {over_qty} {uom} unsupported by quality).",
+                    amount_at_risk=risk,
+                    assigned_role="manager",
+                    recommended_resolution="Hold payment on rejected items; obtain supplier credit note or corrected invoice",
+                )
+                if exc.id not in [x.id for x in out]:
+                    out.append(exc)
+
+    db.flush()
+    return out
 
 
 def _apply_tax_validation(
@@ -731,6 +814,13 @@ def generate_exceptions_from_match(
             "Invoice has no linked purchase order",
             "controller", "Link to existing PO or create retrospective PO", ACTION_LINK_PO,
         )
+
+    # Missing GRN and failed-quality exceptions (idempotent, never duplicated)
+    grn_exc = generate_grn_quality_exceptions(db, invoice, actor_id=actor_id)
+    existing_ids = {e.id for e in exceptions}
+    for e in grn_exc:
+        if e.id not in existing_ids:
+            exceptions.append(e)
 
     db.commit()
     return exceptions
