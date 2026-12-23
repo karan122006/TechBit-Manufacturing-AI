@@ -13,6 +13,7 @@ Stage 2 fix #4:
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, Optional
 from uuid import UUID
 
@@ -21,13 +22,14 @@ from sqlalchemy.orm import Session
 
 from app.models.exceptions import ExceptionRecord
 from app.models.goods_receipt import GoodsReceiptLine, QualityInspection
-from app.models.invoice import Invoice, InvoiceField, InvoiceLine
+from app.models.invoice import Document, Invoice, InvoiceField, InvoiceLine
 from app.models.purchase_order import PurchaseOrder, PurchaseOrderLine
 from app.services.audit import create_audit_entry, get_last_audit_hash
+from app.services.document_blocks import read_digital_pdf_blocks, read_ocr_blocks_rapidocr
 from app.services.exception_helpers import get_unresolved_exceptions, upsert_open_exception
 from app.services.extraction_gate import evaluate_extraction_gate
 from app.services.supplier_identity import resolve_supplier_identity
-from app.services.tax_validation import validate_invoice_tax_and_math
+from app.services.tax_validation import extract_printed_tax_rate, validate_invoice_tax_and_math
 
 GROUP_SUPPLIER = "supplier"
 GROUP_TAX = "tax"
@@ -44,6 +46,87 @@ GROUP_TYPES = {
 
 def _q3(d: Decimal) -> Decimal:
     return Decimal(str(d or 0)).quantize(Decimal("0.001"))
+
+
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+def _resolve_doc_file(storage_path: Optional[str]) -> Optional[Path]:
+    if not storage_path:
+        return None
+    p = Path(storage_path)
+    candidates = [p] if p.is_absolute() else [_BACKEND_DIR / storage_path, Path.cwd() / storage_path, p]
+    for c in candidates:
+        if c.exists() and c.is_file():
+            return c.resolve()
+    return None
+
+
+def _load_doc_text_for_recheck(db: Session, inv: Invoice) -> tuple[str, str]:
+    """Re-read document text for tax re-check: PDF text layer -> saved OCR text -> fresh OCR (saved).
+
+    Returns (text, text_source). Never raises on missing/corrupt files — falls back to saved text.
+    """
+    doc = db.query(Document).filter(Document.id == inv.document_id).first()
+    if doc is None:
+        return "", "unavailable"
+
+    raw_sp = doc.storage_path or ""
+    is_image = (doc.mime or "").startswith("image/") or raw_sp.lower().endswith((".png", ".jpg", ".jpeg"))
+    file_path = _resolve_doc_file(raw_sp)
+
+    # 1. Native PDF text layer when substantial
+    if not is_image and file_path is not None:
+        try:
+            dig = read_digital_pdf_blocks(str(file_path))
+            t = dig.full_text or ""
+            if len(t.strip()) >= 30:
+                if not (doc.ocr_text or "").strip():
+                    doc.ocr_text = t
+                return t, "text_layer"
+        except Exception:
+            pass
+
+    # 2. Saved OCR text (never re-run OCR when text already stored)
+    if (doc.ocr_text or "").strip():
+        return doc.ocr_text, "saved_ocr_text"
+
+    # 3. Fresh OCR fallback on stored scan/image — persist result on Document.ocr_text
+    if file_path is not None:
+        try:
+            from app.services.invoice_pipeline import _get_rapid_engine
+            ocr_doc = read_ocr_blocks_rapidocr(str(file_path), doc.mime or "application/pdf", engine=_get_rapid_engine())
+            t = ocr_doc.full_text or ""
+            if t.strip():
+                doc.ocr_text = t
+                return t, "ocr"
+        except Exception:
+            pass
+
+    return "", "unavailable"
+
+
+def _store_printed_tax_rate(db: Session, inv: Invoice, latest_fields: dict[str, InvoiceField], printed_rate: Decimal) -> None:
+    """Persist printed tax rate on invoice column and tax_rate InvoiceField (without clobbering human edits)."""
+    inv.tax_rate = printed_rate
+    val_str = str(printed_rate)
+    existing = latest_fields.get("tax_rate")
+    if existing is not None:
+        if existing.source != "human":
+            existing.value = val_str
+            existing.confidence = Decimal("1.000")
+            existing.raw_confidence = Decimal("1.000")
+            if existing.validation_status == "pending":
+                existing.validation_status = "validated"
+    else:
+        max_v = db.query(func.max(InvoiceField.version)).filter(
+            InvoiceField.invoice_id == inv.id, InvoiceField.field == "tax_rate",
+        ).scalar() or 0
+        db.add(InvoiceField(
+            invoice_id=inv.id, field="tax_rate", value=val_str,
+            confidence=Decimal("1.000"), raw_confidence=Decimal("1.000"),
+            source="rule", version=max_v + 1, validation_status="validated",
+        ))
 
 
 def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
@@ -124,9 +207,17 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
                 overwrite_reason=False,
             )
 
-        # --- 2. Tax & terms checks ---
-        if db_lines and inv.subtotal is not None and inv.total is not None:
-            tv = validate_invoice_tax_and_math(inv, db_lines)
+        # --- 2. Tax & terms checks (re-read stored document text for printed-rate check) ---
+        doc_text, text_source = _load_doc_text_for_recheck(db, inv)
+        printed_rate = extract_printed_tax_rate(doc_text) if doc_text else None
+        if printed_rate is not None:
+            _store_printed_tax_rate(db, inv, latest_fields, printed_rate)
+        if inv.subtotal is not None and (db_lines or inv.total is not None or doc_text):
+            tv = validate_invoice_tax_and_math(
+                inv, db_lines,
+                printed_tax_rate=printed_rate if printed_rate is not None else inv.tax_rate,
+                doc_text=doc_text or None,
+            )
             tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
             if tax_issues:
                 upsert_open_exception(
@@ -245,6 +336,8 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
             "failed_groups": failed_groups,
             "open_exceptions": sorted(open_types_now),
             "new_exception_types": new_types_here,
+            "text_source": text_source,
+            "printed_tax_rate": str(printed_rate) if printed_rate is not None else None,
         })
 
     # --- PO quantity reversion (only PO lines linked from re-checked invoices) ---

@@ -246,6 +246,7 @@ def create_invoice_from_document(
     )
 
     full_text = getattr(ext, "full_text", "") or ""
+    doc.ocr_text = full_text
     supplier_name_val = field_records.get("supplier_name", {}).get("value")
     sst_override = None
     if manual_overrides and manual_overrides.get("sst_number"):
@@ -690,7 +691,10 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
     db_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice.id).all()
     if db_lines and invoice.subtotal is not None and invoice.total is not None:
         from app.services.tax_validation import validate_invoice_tax_and_math
-        tv = validate_invoice_tax_and_math(invoice, db_lines)
+        doc_text_saved = None
+        if invoice.tax_rate is None:
+            doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar()
+        tv = validate_invoice_tax_and_math(invoice, db_lines, doc_text=doc_text_saved or None)
         tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
         if tax_issues:
             upsert_open_exception(

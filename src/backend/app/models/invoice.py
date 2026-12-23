@@ -28,6 +28,7 @@ class Document(Base):
     page_count: Mapped[Optional[int]] = mapped_column(nullable=True)
     phash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     original_filename: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    ocr_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     received_at: Mapped[DateTime] = mapped_column(DateTime, nullable=False)
 
 
