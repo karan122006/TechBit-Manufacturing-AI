@@ -1,0 +1,409 @@
+{
+  "scanned_count": 15,
+  "paid_or_rejected_skipped_count": 5,
+  "failed_count": 2,
+  "passed_count": 13,
+  "new_exceptions_created_count": 0,
+  "status_changes": [],
+  "po_quantity_changes": [
+    {
+      "po_number": "PO-202612-0014",
+      "po_id": "d26b9492-3b0d-4c32-bc92-9f493b31705f",
+      "po_line_id": "49c62afa-8eb2-4510-9ac5-d5fcb8cf6369",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202612-0001",
+      "po_id": "708edaf2-deca-43a3-8421-7825c9fafdaf",
+      "po_line_id": "8c498b5b-3076-4b8a-8df1-7581ffa6408b",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202612-0019",
+      "po_id": "382cd76f-0a2b-4f27-a558-1cddf48dd0b8",
+      "po_line_id": "119bda7b-9343-4a09-85ae-09f501b7d432",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "po_id": "cd1d3d93-32f9-4f2a-9e49-74ef56276ccf",
+      "po_line_id": "4e9ea3be-4211-48a0-8297-b019417e846d",
+      "line_no": 3,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1000.000"
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "po_id": "cd1d3d93-32f9-4f2a-9e49-74ef56276ccf",
+      "po_line_id": "fcd2178a-b782-4325-888c-36d79950121c",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "500.000"
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "po_id": "24cf58ab-d894-4724-b9f8-4f3c1768ab8d",
+      "po_line_id": "ff0c3443-8be6-495a-9410-7447553daa89",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202612-0007",
+      "po_id": "286489f4-9914-4b10-8f11-1821af3f0b2f",
+      "po_line_id": "e33d7615-8e18-4fa0-921a-a2ba7b2b18e4",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "100.000"
+    },
+    {
+      "po_number": "PO-202611-0013",
+      "po_id": "f7465e93-3773-4b48-a981-3a67bc9ff945",
+      "po_line_id": "cd1c7995-1940-40d3-8f9c-8900303032de",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1000.000"
+    },
+    {
+      "po_number": "PO-202609-0023",
+      "po_id": "cf7eb75b-1f01-47d8-ba02-f1c0ef077766",
+      "po_line_id": "34bdc805-6cc5-45fe-b1a0-91c795569831",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202612-0001",
+      "po_id": "708edaf2-deca-43a3-8421-7825c9fafdaf",
+      "po_line_id": "333d8fe0-a550-4980-a156-d442ff90bc2f",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "po_id": "24cf58ab-d894-4724-b9f8-4f3c1768ab8d",
+      "po_line_id": "7d272e1c-a8d6-4a46-9145-ef2a75febe6f",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "100.000"
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "po_id": "a113c207-dd67-4014-9b75-1f4ea545a215",
+      "po_line_id": "ce54e6c9-fe45-4afc-8c9f-19db293a1a2d",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1000.000"
+    },
+    {
+      "po_number": "PO-202611-0017",
+      "po_id": "1f432f2c-49bc-428a-a443-0835e8984f28",
+      "po_line_id": "d5bb94a5-af1b-46fb-92c7-d825a8b3b0b2",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1000.000"
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "po_id": "cd1d3d93-32f9-4f2a-9e49-74ef56276ccf",
+      "po_line_id": "dcf4d29d-9751-433b-9adf-24c208b6a1b6",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "500.000"
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "po_id": "a113c207-dd67-4014-9b75-1f4ea545a215",
+      "po_line_id": "fb0bb987-718b-4111-b0cb-b79e10a71588",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1000.000"
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "po_id": "a113c207-dd67-4014-9b75-1f4ea545a215",
+      "po_line_id": "40d7cd33-d35d-4781-b2b8-557ad548d339",
+      "line_no": 3,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202612-0014",
+      "po_id": "d26b9492-3b0d-4c32-bc92-9f493b31705f",
+      "po_line_id": "1a926fb7-7ea0-4785-ba7f-055e125fefa3",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202611-0013",
+      "po_id": "f7465e93-3773-4b48-a981-3a67bc9ff945",
+      "po_line_id": "6f40ebf1-545f-4631-b90b-75027d9239b5",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1000.000"
+    },
+    {
+      "po_number": "PO-202609-0023",
+      "po_id": "cf7eb75b-1f01-47d8-ba02-f1c0ef077766",
+      "po_line_id": "b54bf5cf-5653-478e-b9c3-1039e6bc623d",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "500.000"
+    },
+    {
+      "po_number": "PO-202612-0007",
+      "po_id": "286489f4-9914-4b10-8f11-1821af3f0b2f",
+      "po_line_id": "0ff9aed6-05e8-4a68-b9eb-564c9907a4a0",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1000.000"
+    },
+    {
+      "po_number": "PO-202611-0017",
+      "po_id": "1f432f2c-49bc-428a-a443-0835e8984f28",
+      "po_line_id": "19c96eea-a742-43cb-80a4-519d06bfde0e",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "1500.000"
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "po_id": "24cf58ab-d894-4724-b9f8-4f3c1768ab8d",
+      "po_line_id": "743f642d-8624-45b9-af35-6394ba91650b",
+      "line_no": 3,
+      "field": "qty_invoiced_cumulative",
+      "before": "0.000",
+      "after": "200.000"
+    }
+  ],
+  "details": [
+    {
+      "invoice_id": "20f6780d-3f92-4e58-8e80-f260039d71a1",
+      "invoice_number": "BP-INV-006",
+      "before_status": "approved",
+      "after_status": "approved",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "f3354646-e3b2-4899-9485-2924c3a98b01",
+      "invoice_number": "BP-INV-007",
+      "before_status": "approved",
+      "after_status": "approved",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "9c151796-b803-4e7b-86ec-7c0234fefcff",
+      "invoice_number": "BP-INV-008",
+      "before_status": "approved",
+      "after_status": "approved",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "54ffb81e-f466-4031-8fb3-599e8a9ff408",
+      "invoice_number": "BP-INV-009",
+      "before_status": "approved",
+      "after_status": "approved",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.05000"
+    },
+    {
+      "invoice_id": "31a81fd7-ac22-4229-ae51-37e0e8cd9d6e",
+      "invoice_number": "BP-INV-010",
+      "before_status": "approved",
+      "after_status": "approved",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "3997e232-71bf-4665-a8d6-499cc8253de6",
+      "invoice_number": "BP-INV-011",
+      "before_status": "awaiting_approval",
+      "after_status": "awaiting_approval",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "14b2def5-bdaf-4691-821c-882133762103",
+      "invoice_number": "BP-INV-012",
+      "before_status": "awaiting_approval",
+      "after_status": "awaiting_approval",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.05000"
+    },
+    {
+      "invoice_id": "c681f43a-7b85-4fad-a0c1-c3bd4f7fd3c9",
+      "invoice_number": "BP-INV-013",
+      "before_status": "awaiting_approval",
+      "after_status": "awaiting_approval",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "c1de2230-69c9-4f5b-bf72-0b947872a1e7",
+      "invoice_number": "BP-INV-014",
+      "before_status": "exception",
+      "after_status": "exception",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [
+        "price_mismatch"
+      ],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "89edfca4-da5b-4b32-8723-914d88c0ae6e",
+      "invoice_number": "BP-INV-015",
+      "before_status": "exception",
+      "after_status": "exception",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [
+        "price_mismatch"
+      ],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.05000"
+    },
+    {
+      "invoice_id": "5359fca8-224d-4a20-9ca5-be017a0d7988",
+      "invoice_number": "BP-INV-016",
+      "before_status": "exception",
+      "after_status": "exception",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [
+        "qty_mismatch"
+      ],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "8db4f500-49a9-4da0-b975-78d3e4d7b5eb",
+      "invoice_number": "BP-INV-017",
+      "before_status": "exception",
+      "after_status": "exception",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [
+        "qty_mismatch"
+      ],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "b7588e00-ebcd-4b37-b287-3a586e763983",
+      "invoice_number": "BP-INV-001",
+      "before_status": "exception",
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "duplicate"
+      ],
+      "open_exceptions": [
+        "duplicate_invoice"
+      ],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "05225824-74d6-4fdb-a7a3-15eb7fd7d4f4",
+      "invoice_number": "BP-INV-018",
+      "before_status": "exception",
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.10000"
+    },
+    {
+      "invoice_id": "b31dc347-ccc5-4eb2-89f7-2e64a7bc66a5",
+      "invoice_number": "SCAN-202612-001",
+      "before_status": "awaiting_approval",
+      "after_status": "awaiting_approval",
+      "failed": false,
+      "failed_groups": [],
+      "open_exceptions": [],
+      "new_exception_types": [],
+      "text_source": "saved_ocr_text",
+      "printed_tax_rate": "0.10000"
+    }
+  ],
+  "backup_path": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_recheck_20261223_114238_963036.db",
+  "db_path": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\techbit.db",
+  "ran_at": "2026-12-23T11:42:43.047627+00:00"
+}

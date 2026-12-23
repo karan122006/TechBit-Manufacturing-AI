@@ -33,6 +33,9 @@ ACTION_HOLD_PAYMENT = "hold_payment"
 ACTION_ACCEPT_PARTIAL = "accept_partial"
 ACTION_ESCALATE = "escalate"
 ACTION_REASSIGN = "reassign"
+ACTION_NOT_DUPLICATE = "not_duplicate"
+
+TERMINAL_EXCEPTION_STATUSES = ("resolved", "rejected")
 
 # Invoice statuses
 INV_RECEIVED = "received"
@@ -49,6 +52,43 @@ INV_REJECTED = "rejected"
 INV_OVERDUE = "overdue"
 
 
+def _supplier_field_editor_ids(db: Session, exception: ExceptionRecord) -> set[str]:
+    """Collect user IDs (normalised lowercase strings) of users who edited supplier_name on this invoice."""
+    from sqlalchemy import or_
+    from app.models.audit import AuditLog
+    from app.models.invoice import InvoiceField
+
+    editor_ids: set[str] = set()
+    rows = (
+        db.query(InvoiceField.set_by)
+        .filter(
+            InvoiceField.invoice_id == exception.invoice_id,
+            InvoiceField.field == "supplier_name",
+            InvoiceField.set_by.is_not(None),
+        )
+        .all()
+    )
+    for (sid,) in rows:
+        if sid is not None:
+            editor_ids.add(str(sid).lower())
+
+    audit_rows = (
+        db.query(AuditLog.actor_id)
+        .filter(
+            AuditLog.action == "invoice.field_corrected",
+            AuditLog.entity_id == str(exception.invoice_id),
+            or_(AuditLog.reason.like("%supplier_name%"), AuditLog.after.like("%supplier_name%")),
+            AuditLog.actor_id.is_not(None),
+        )
+        .all()
+    )
+    for (aid,) in audit_rows:
+        if aid:
+            editor_ids.add(str(aid).lower())
+
+    return editor_ids
+
+
 def check_approval_permission(
     db: Session,
     exception: ExceptionRecord,
@@ -62,6 +102,17 @@ def check_approval_permission(
     if actor_role == "viewer":
         return False, "Viewers cannot perform exception actions"
 
+    # Item 3: unknown_supplier / supplier_mismatch resolvable only by controller/admin,
+    # and NEVER by the person who edited the supplier field (applies to every role incl. controller/admin).
+    if exception.type in ("unknown_supplier", "supplier_mismatch"):
+        non_closing_actions = (ACTION_ESCALATE, ACTION_REASSIGN)
+        if action not in non_closing_actions:
+            if actor_role not in ("controller", "admin"):
+                return False, f"{exception.type} exceptions can only be resolved by a controller or admin"
+            editor_ids = _supplier_field_editor_ids(db, exception)
+            if actor_id is not None and str(actor_id).lower() in editor_ids:
+                return False, "Segregation of duties: person who edited the supplier field cannot resolve supplier exceptions on this invoice"
+
     # Segregation of duties: user cannot approve an exception they created/assigned
     if action in (ACTION_APPROVE, ACTION_ACCEPT_PARTIAL):
         if exception.assigned_to == actor_id and actor_role not in ("controller", "admin"):
@@ -71,14 +122,12 @@ def check_approval_permission(
         if amount is not None and amount > limit:
             return False, f"Amount {amount} exceeds {actor_role} approval limit {limit}"
 
-        # Check invoice amount
+        # Manager limit applies to FULL invoice total, never only exception/pay amount
         inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
         if inv and inv.total is not None:
             inv_total = Decimal(str(inv.total))
-            if inv_total > limit and actor_role == "manager":
-                # Manager can approve only if amount is within limit
-                if amount is None or amount > limit:
-                    return False, f"Invoice total {inv_total} exceeds manager limit {limit}"
+            if actor_role == "manager" and inv_total > limit:
+                return False, f"Invoice total {inv_total} exceeds manager limit {limit}"
 
     # Controller/admin can do anything
     if actor_role in ("controller", "admin"):
@@ -108,17 +157,43 @@ def perform_exception_action(
     hold_amount: Optional[Decimal] = None,
 ) -> ExceptionAction:
     """Perform one-click action on an exception with permission checks."""
-    # Validate action
+    # Normalise duplicate-override aliases; on a duplicate_invoice exception, "approve" is treated as
+    # an attempted 'not a duplicate' override (subject to controller/admin role + mandatory comment).
+    if action in ("not_duplicate", "not_a_duplicate"):
+        action = ACTION_NOT_DUPLICATE
+    is_dup = exception.type == "duplicate_invoice"
+    if is_dup and action == ACTION_APPROVE:
+        action = ACTION_NOT_DUPLICATE
+
     valid_actions = [
         ACTION_APPROVE, ACTION_REJECT, ACTION_REQUEST_CLARIFICATION,
         ACTION_HOLD_PAYMENT, ACTION_ACCEPT_PARTIAL, ACTION_ESCALATE, ACTION_REASSIGN,
+        ACTION_NOT_DUPLICATE,
     ]
     if action not in valid_actions:
         raise ValueError(f"Invalid action: {action}. Valid: {valid_actions}")
 
+    # Duplicate-invoice specific restrictions (checked BEFORE permission so rules are explicit)
+    if is_dup:
+        if action == ACTION_NOT_DUPLICATE:
+            if actor_role not in ("controller", "admin"):
+                raise ValueError("Only a controller or admin can mark a duplicate_invoice exception as 'not a duplicate'")
+            if not (comment and comment.strip()):
+                raise ValueError("A non-empty comment is required when marking a duplicate_invoice exception as 'not a duplicate'")
+        elif action not in (ACTION_REJECT, ACTION_ESCALATE, ACTION_REASSIGN):
+            raise ValueError(
+                f"duplicate_invoice exception cannot be resolved with action '{action}'. "
+                "Reject the invoice (action='reject') or have controller/admin mark 'not_duplicate' with a comment."
+            )
+
     # Check if exception already resolved
     if exception.status in ("resolved", "rejected") and action not in (ACTION_REQUEST_CLARIFICATION,):
         raise ValueError(f"Exception is already {exception.status}. Cannot perform '{action}'.")
+
+    # Controller-only control types for resolution
+    if exception.type == "bank_detail_change" and action in (ACTION_APPROVE, ACTION_ACCEPT_PARTIAL, ACTION_HOLD_PAYMENT, ACTION_NOT_DUPLICATE):
+        if actor_role not in ("controller", "admin"):
+            raise ValueError("bank_detail_change exceptions can only be resolved by a controller or admin")
 
     amount = Decimal(str(pay_amount or hold_amount)) if (pay_amount is not None or hold_amount is not None) else None
     allowed, message = check_approval_permission(db, exception, actor_id, actor_role, action, amount)
@@ -137,7 +212,7 @@ def perform_exception_action(
     if action == ACTION_APPROVE:
         exception.status = "resolved"
         exception.resolved_at = now
-        # Update invoice status to approved ONLY if no other open/escalated exceptions remain
+        # Update invoice status to approved ONLY if no unresolved (non-terminal) exceptions remain
         inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
         if inv:
             other_open = (
@@ -145,16 +220,51 @@ def perform_exception_action(
                 .filter(
                     ExceptionRecord.invoice_id == inv.id,
                     ExceptionRecord.id != exception.id,
-                    ExceptionRecord.status.in_(("open", "escalated")),
+                    ExceptionRecord.status.notin_(TERMINAL_EXCEPTION_STATUSES),
                 )
                 .count()
             )
-            if other_open > 0:
+            from app.models.invoice import InvoiceField
+            pending_fields = (
+                db.query(InvoiceField)
+                .filter(InvoiceField.invoice_id == inv.id, InvoiceField.validation_status == "pending_review")
+                .count()
+            )
+            strict_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change", "contract_deviation", "extraction_uncertainty"}
+            if inv.status == INV_REJECTED:
+                inv.status = INV_REJECTED
+            elif inv.supplier_id is None:
                 inv.status = INV_EXCEPTION
-            elif hold_amount is not None and Decimal(str(hold_amount)) > 0:
+            elif other_open > 0 or pending_fields > 0 or inv.duplicate_of is not None:
+                inv.status = INV_EXCEPTION if other_open > 0 else (INV_EXTRACTION_REVIEW if pending_fields > 0 else INV_AWAITING_APPROVAL)
+            elif exception.type in strict_types or hold_amount is not None and Decimal(str(hold_amount)) > 0:
                 inv.status = INV_AWAITING_APPROVAL
             else:
                 inv.status = INV_APPROVED
+            inv.human_touches = (inv.human_touches or 0) + 1
+
+    elif action == ACTION_NOT_DUPLICATE:
+        # Controller/admin explicitly marked not a duplicate with comment — never auto-approves invoice
+        exception.status = "resolved"
+        exception.resolved_at = now
+        inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+        if inv:
+            inv.duplicate_of = None
+            other_open = (
+                db.query(ExceptionRecord)
+                .filter(
+                    ExceptionRecord.invoice_id == inv.id,
+                    ExceptionRecord.id != exception.id,
+                    ExceptionRecord.status.notin_(TERMINAL_EXCEPTION_STATUSES),
+                )
+                .count()
+            )
+            if inv.status == INV_REJECTED:
+                inv.status = INV_REJECTED
+            elif other_open > 0:
+                inv.status = INV_EXCEPTION
+            else:
+                inv.status = INV_AWAITING_APPROVAL
             inv.human_touches = (inv.human_touches or 0) + 1
 
     elif action == ACTION_REJECT:
@@ -214,7 +324,7 @@ def perform_exception_action(
     db.flush()
 
     # Record approval record for approvals/rejections
-    if action in (ACTION_APPROVE, ACTION_REJECT, ACTION_ACCEPT_PARTIAL):
+    if action in (ACTION_APPROVE, ACTION_REJECT, ACTION_ACCEPT_PARTIAL, ACTION_NOT_DUPLICATE):
         approval = Approval(
             org_id=exception.org_id,
             exception_id=exception.id,
@@ -272,6 +382,7 @@ def list_exceptions(
     org_id: UUID,
     status: Optional[str] = None,
     exc_type: Optional[str] = None,
+    invoice_id: Optional[UUID] = None,
 ) -> list[ExceptionRecord]:
     """List exceptions for an organization with optional filters."""
     query = db.query(ExceptionRecord).filter(ExceptionRecord.org_id == org_id)
@@ -279,6 +390,8 @@ def list_exceptions(
         query = query.filter(ExceptionRecord.status == status)
     if exc_type:
         query = query.filter(ExceptionRecord.type == exc_type)
+    if invoice_id is not None:
+        query = query.filter(ExceptionRecord.invoice_id == invoice_id)
     return query.order_by(ExceptionRecord.created_at.desc()).all()
 
 

@@ -9,6 +9,7 @@ from app.models.matching import MatchLineResult, MatchResult
 from app.models.org import Organization
 from app.models.payment import PaymentRecord, TolerancePolicy, UOMConversion
 from app.models.purchase_order import PurchaseOrder, PurchaseOrderLine
+from app.models.revoked_token import RevokedToken
 from app.models.supplier import Supplier
 from app.models.supplier_memory import SupplierLayoutMemory
 from app.models.user import User, UserMembership
@@ -19,6 +20,7 @@ __all__ = [
     "Organization",
     "User",
     "UserMembership",
+    "RevokedToken",
     "Supplier",
     "SupplierLayoutMemory",
     "PurchaseOrder",

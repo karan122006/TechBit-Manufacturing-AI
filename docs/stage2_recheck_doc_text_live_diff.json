@@ -1,0 +1,987 @@
+{
+  "live_db": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\techbit.db",
+  "backup_path_pre_run": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_recheck_20261223_094320_180482.db",
+  "backup_integrity_ok": true,
+  "live_integrity_after": "ok",
+  "migration_added": "documents.ocr_text (nullable TEXT, additive)",
+  "row_counts": {
+    "approvals": {
+      "before": 5,
+      "after": 5,
+      "delta": 0
+    },
+    "audit_log": {
+      "before": 119,
+      "after": 142,
+      "delta": 23
+    },
+    "batch_jobs": {
+      "before": 2,
+      "after": 2,
+      "delta": 0
+    },
+    "documents": {
+      "before": 19,
+      "after": 19,
+      "delta": 0
+    },
+    "exception_actions": {
+      "before": 1,
+      "after": 1,
+      "delta": 0
+    },
+    "exceptions": {
+      "before": 12,
+      "after": 26,
+      "delta": 14
+    },
+    "goods_receipts": {
+      "before": 27,
+      "after": 27,
+      "delta": 0
+    },
+    "grn_lines": {
+      "before": 54,
+      "after": 54,
+      "delta": 0
+    },
+    "invoice_fields": {
+      "before": 53,
+      "after": 68,
+      "delta": 15
+    },
+    "invoice_lines": {
+      "before": 42,
+      "after": 42,
+      "delta": 0
+    },
+    "invoices": {
+      "before": 21,
+      "after": 21,
+      "delta": 0
+    },
+    "match_line_results": {
+      "before": 37,
+      "after": 37,
+      "delta": 0
+    },
+    "match_results": {
+      "before": 19,
+      "after": 19,
+      "delta": 0
+    },
+    "org_memberships": {
+      "before": 2,
+      "after": 2,
+      "delta": 0
+    },
+    "orgs": {
+      "before": 2,
+      "after": 2,
+      "delta": 0
+    },
+    "payment_records": {
+      "before": 5,
+      "after": 5,
+      "delta": 0
+    },
+    "po_lines": {
+      "before": 62,
+      "after": 62,
+      "delta": 0
+    },
+    "purchase_orders": {
+      "before": 30,
+      "after": 30,
+      "delta": 0
+    },
+    "quality_inspections": {
+      "before": 54,
+      "after": 54,
+      "delta": 0
+    },
+    "revoked_tokens": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "supplier_layout_memory": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "suppliers": {
+      "before": 21,
+      "after": 21,
+      "delta": 0
+    },
+    "tolerance_policies": {
+      "before": 1,
+      "after": 1,
+      "delta": 0
+    },
+    "uom_conversions": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "users": {
+      "before": 2,
+      "after": 2,
+      "delta": 0
+    }
+  },
+  "invoices_rows_before_after": [
+    21,
+    21
+  ],
+  "invoices_other_columns_changed_count": 0,
+  "status_changes": [
+    {
+      "invoice_id": "115220ee19d34dcb8fbbb814311171f8",
+      "invoice_number": "BP-INV-007",
+      "from": "approved",
+      "to": "exception",
+      "total": "51875"
+    },
+    {
+      "invoice_id": "ee73e9fdc9f04cf58f32bf25e998f34f",
+      "invoice_number": "BP-INV-008",
+      "from": "approved",
+      "to": "exception",
+      "total": "193600"
+    },
+    {
+      "invoice_id": "3bcd2c1a7caf4a00a96146a2f1cfef05",
+      "invoice_number": "BP-INV-009",
+      "from": "approved",
+      "to": "exception",
+      "total": "90750"
+    },
+    {
+      "invoice_id": "580c536ca6804a76ba0954d2e1ee8e82",
+      "invoice_number": "BP-INV-010",
+      "from": "approved",
+      "to": "exception",
+      "total": "247750"
+    },
+    {
+      "invoice_id": "4e698e8ca57e467997e00bc729b65aa3",
+      "invoice_number": "BP-INV-011",
+      "from": "awaiting_approval",
+      "to": "exception",
+      "total": "65150"
+    },
+    {
+      "invoice_id": "abb5f002b86146d988838b4c6dfcbf29",
+      "invoice_number": "BP-INV-012",
+      "from": "awaiting_approval",
+      "to": "exception",
+      "total": "56400"
+    },
+    {
+      "invoice_id": "bb55ab47d8824523b4ac048d76994852",
+      "invoice_number": "BP-INV-013",
+      "from": "awaiting_approval",
+      "to": "exception",
+      "total": "22125"
+    },
+    {
+      "invoice_id": "9ce73fe05f4749deb419dc0d035d94bb",
+      "invoice_number": "SCAN-202612-001",
+      "from": "awaiting_approval",
+      "to": "exception",
+      "total": "100000"
+    }
+  ],
+  "tax_rate_column_changes": [
+    {
+      "invoice_number": "BP-INV-006",
+      "invoice_id": "ec38366b0c0b4411b23a201dd334f158",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-007",
+      "invoice_id": "115220ee19d34dcb8fbbb814311171f8",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-008",
+      "invoice_id": "ee73e9fdc9f04cf58f32bf25e998f34f",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-009",
+      "invoice_id": "3bcd2c1a7caf4a00a96146a2f1cfef05",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-010",
+      "invoice_id": "580c536ca6804a76ba0954d2e1ee8e82",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-011",
+      "invoice_id": "4e698e8ca57e467997e00bc729b65aa3",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-012",
+      "invoice_id": "abb5f002b86146d988838b4c6dfcbf29",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-013",
+      "invoice_id": "bb55ab47d8824523b4ac048d76994852",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-014",
+      "invoice_id": "0987e04033cd4c438f1fa8bf7ecea2f9",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-015",
+      "invoice_id": "6e70a9190ff948b4824f9b04bf153dcd",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-016",
+      "invoice_id": "cd0e07890b564e4cb5d22773ff7cf128",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-017",
+      "invoice_id": "8bbd7297e20a4511892508d62ffb3e64",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "BP-INV-001",
+      "invoice_id": "4243484a2484461fbe566862d2778702",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "SCAN-202612-001",
+      "invoice_id": "9ce73fe05f4749deb419dc0d035d94bb",
+      "before": null,
+      "after": 0.06
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "invoice_id": "276e9159fbd341d9bd9d8a577d7d9a75",
+      "before": null,
+      "after": 0.1
+    }
+  ],
+  "tax_rate_field_rows_created_count": 15,
+  "tax_rate_field_rows_created": [
+    {
+      "invoice_number": "BP-INV-006",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-007",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-008",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-009",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-010",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-011",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-012",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-013",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-014",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-015",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-016",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-017",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "BP-INV-001",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "SCAN-202612-001",
+      "value": "0.06000",
+      "version": 1
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "value": "0.10000",
+      "version": 1
+    }
+  ],
+  "non_tax_rate_invoice_fields_changed_count": 0,
+  "documents_with_saved_text_count": 15,
+  "documents_core_columns_changed_count": 0,
+  "text_source_counts": {
+    "text_layer": 13,
+    "ocr": 2
+  },
+  "printed_tax_rates_found_from_document_text": [
+    {
+      "invoice_number": "BP-INV-006",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-007",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-008",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-009",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-010",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-011",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-012",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-013",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-014",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-015",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-016",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-017",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "BP-INV-001",
+      "printed_tax_rate": "0.06000",
+      "text_source": "text_layer"
+    },
+    {
+      "invoice_number": "SCAN-202612-001",
+      "printed_tax_rate": "0.06000",
+      "text_source": "ocr"
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "printed_tax_rate": "0.10000",
+      "text_source": "ocr"
+    }
+  ],
+  "new_exceptions_count": 14,
+  "new_exceptions_by_type": {
+    "incorrect_tax": 14
+  },
+  "new_exceptions": [
+    {
+      "exception_id": "0a2256ad24e54497860c7f74dcfaffc7",
+      "invoice_number": "BP-INV-006",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 69500.00 expects RM 4170.00; 6% service tax applied to goods lines (Hydraulic Hose 3/4 inch, M6 Hex Socket Bolts) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "2bf063c72cfb4b33ad9daf720380aa11",
+      "invoice_number": "BP-INV-007",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 51875.00 expects RM 3112.50; 6% service tax applied to goods lines (Ball Bearing 6204-2RS, Silicone Sealant Grey, Brake Pad Set Front) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "21ab7b3bf7bf4bf088a15d1042d7010e",
+      "invoice_number": "BP-INV-008",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 193600.00 expects RM 11616.00; 6% service tax applied to goods lines (Polypropylene Resin PP512, Gearbox Shaft 45mm) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "9aa86427950f494381e163d2aaa6b211",
+      "invoice_number": "BP-INV-009",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 90750.00 expects RM 5445.00; 6% service tax applied to goods lines (Silicone Sealant Grey, Brake Pad Set Front) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "e84d8791093d40f3ae07221137ba6c0c",
+      "invoice_number": "BP-INV-010",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 247750.00 expects RM 14865.00; 6% service tax applied to goods lines (Gearbox Shaft 45mm, Ball Bearing 6204-2RS, Silicone Sealant Grey) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "dc694e6034cf45dfbef1c2806074cbfa",
+      "invoice_number": "BP-INV-011",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 65150.00 expects RM 3909.00; 6% service tax applied to goods lines (Brake Pad Set Front, Aluminium Extrusion 6061) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "fc6359d69d0848cf9f5110c23a91d3b6",
+      "invoice_number": "BP-INV-012",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 56400.00 expects RM 3384.00; 6% service tax applied to goods lines (M6 Hex Socket Bolts, Polypropylene Resin PP512, Gearbox Shaft 45mm) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "50281c63a286427293a144f8b3ff29f3",
+      "invoice_number": "BP-INV-013",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 22125.00 expects RM 1327.50; 6% service tax applied to goods lines (Ball Bearing 6204-2RS) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "751e97b778fe40e5a820af4bedd509a2",
+      "invoice_number": "BP-INV-014",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 209126.00 expects RM 12547.56; 6% service tax applied to goods lines (Polypropylene Resin PP512, Gearbox Shaft 45mm) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "acdf09c2518a4cb0b1638d34a904e6d5",
+      "invoice_number": "BP-INV-015",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 35840.00 expects RM 2150.40; 6% service tax applied to goods lines (Silicone Sealant Grey) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "0d2aaa9bc4e6487aba6c1573a03d80fe",
+      "invoice_number": "BP-INV-016",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 12900.00 expects RM 774.00; 6% service tax applied to goods lines (Polypropylene Resin PP512) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "7022e8aa4edb491581dda02ee0ec91d8",
+      "invoice_number": "BP-INV-017",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 45000.00 expects RM 2700.00; 6% service tax applied to goods lines (Hydraulic Hose 3/4 inch) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "2db1968726fd470fa3adc9f30f3f0b17",
+      "invoice_number": "BP-INV-001",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 76350.00 expects RM 4581.00; 6% service tax applied to goods lines (Brake Pad Set Front, Aluminium Extrusion 6061) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    },
+    {
+      "exception_id": "01083db0abf14462a19fc452272ad868",
+      "invoice_number": "SCAN-202612-001",
+      "type": "incorrect_tax",
+      "status": "open",
+      "assigned_role": "manager",
+      "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 100000.00 expects RM 6000.00; 6% service tax applied to goods lines (Hydraulic Hose 3/4 inch, M6 Hex Socket Bolts) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+    }
+  ],
+  "pre_existing_exceptions_modified_count": 0,
+  "pre_existing_exceptions_modified": [],
+  "po_quantity_changes_count": 18,
+  "po_quantity_changes": [
+    {
+      "po_number": "PO-202610-0011",
+      "line_no": 1,
+      "description": "Ball Bearing 6204-2RS",
+      "before_inv_recv_acc_rej": [
+        "500",
+        "500",
+        "500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "500",
+        "500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "line_no": 2,
+      "description": "Silicone Sealant Grey",
+      "before_inv_recv_acc_rej": [
+        "500",
+        "500",
+        "500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "500",
+        "500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0011",
+      "line_no": 3,
+      "description": "Brake Pad Set Front",
+      "before_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0013",
+      "line_no": 1,
+      "description": "Polypropylene Resin PP512",
+      "before_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0013",
+      "line_no": 2,
+      "description": "Gearbox Shaft 45mm",
+      "before_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202612-0014",
+      "line_no": 1,
+      "description": "Silicone Sealant Grey",
+      "before_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202612-0014",
+      "line_no": 2,
+      "description": "Brake Pad Set Front",
+      "before_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "line_no": 1,
+      "description": "Gearbox Shaft 45mm",
+      "before_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "line_no": 2,
+      "description": "Ball Bearing 6204-2RS",
+      "before_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0016",
+      "line_no": 3,
+      "description": "Silicone Sealant Grey",
+      "before_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0017",
+      "line_no": 1,
+      "description": "Brake Pad Set Front",
+      "before_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202611-0017",
+      "line_no": 2,
+      "description": "Aluminium Extrusion 6061",
+      "before_inv_recv_acc_rej": [
+        "1000",
+        "1000",
+        "1000",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1000",
+        "1000",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 1,
+      "description": "M6 Hex Socket Bolts",
+      "before_inv_recv_acc_rej": [
+        "100",
+        "100",
+        "100",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "100",
+        "100",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 2,
+      "description": "Polypropylene Resin PP512",
+      "before_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 3,
+      "description": "Gearbox Shaft 45mm",
+      "before_inv_recv_acc_rej": [
+        "200",
+        "200",
+        "200",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "200",
+        "200",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202612-0019",
+      "line_no": 1,
+      "description": "Ball Bearing 6204-2RS",
+      "before_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202609-0023",
+      "line_no": 1,
+      "description": "Hydraulic Hose 3/4 inch",
+      "before_inv_recv_acc_rej": [
+        "1500",
+        "1500",
+        "1500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "1500",
+        "1500",
+        "0"
+      ]
+    },
+    {
+      "po_number": "PO-202609-0023",
+      "line_no": 2,
+      "description": "M6 Hex Socket Bolts",
+      "before_inv_recv_acc_rej": [
+        "500",
+        "500",
+        "500",
+        "0"
+      ],
+      "after_inv_recv_acc_rej": [
+        "0",
+        "500",
+        "500",
+        "0"
+      ]
+    }
+  ],
+  "paid_or_rejected_untouched_check": [
+    {
+      "invoice_number": "BP-INV-001",
+      "status_before": "paid",
+      "status_after": "paid",
+      "tax_rate_before": null,
+      "tax_rate_after": null,
+      "exceptions_before": 0,
+      "exceptions_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-002",
+      "status_before": "paid",
+      "status_after": "paid",
+      "tax_rate_before": null,
+      "tax_rate_after": null,
+      "exceptions_before": 0,
+      "exceptions_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-003",
+      "status_before": "paid",
+      "status_after": "paid",
+      "tax_rate_before": null,
+      "tax_rate_after": null,
+      "exceptions_before": 0,
+      "exceptions_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-004",
+      "status_before": "paid",
+      "status_after": "paid",
+      "tax_rate_before": null,
+      "tax_rate_after": null,
+      "exceptions_before": 0,
+      "exceptions_after": 0
+    },
+    {
+      "invoice_number": "BP-INV-005",
+      "status_before": "paid",
+      "status_after": "paid",
+      "tax_rate_before": null,
+      "tax_rate_after": null,
+      "exceptions_before": 0,
+      "exceptions_after": 0
+    },
+    {
+      "invoice_number": "SCAN-202612-003",
+      "status_before": "rejected",
+      "status_after": "rejected",
+      "tax_rate_before": null,
+      "tax_rate_after": null,
+      "exceptions_before": 1,
+      "exceptions_after": 1
+    }
+  ],
+  "scan_202612_001_verification": {
+    "invoice_id": "9ce73fe05f4749deb419dc0d035d94bb",
+    "before": {
+      "status": "awaiting_approval",
+      "tax_rate": null,
+      "subtotal": "100000",
+      "tax": "0",
+      "total": "100000"
+    },
+    "after_recheck": {
+      "status": "exception",
+      "tax_rate": 0.06,
+      "subtotal": "100000",
+      "tax": "0",
+      "total": "100000"
+    },
+    "open_incorrect_tax_exceptions": [
+      {
+        "id": "01083db0abf14462a19fc452272ad868",
+        "type": "incorrect_tax",
+        "status": "open",
+        "assigned_role": "manager",
+        "reason": "Incorrect tax: Printed SST/tax rate (6.00%) and tax amount disagree: tax is RM 0, but 6.00% on subtotal RM 100000.00 expects RM 6000.00; 6% service tax applied to goods lines (Hydraulic Hose 3/4 inch, M6 Hex Socket Bolts) — 6% is service tax rate; physical goods are taxed under sales tax (5%/10%), not 6% service tax"
+      }
+    ],
+    "tax_rate_field": [
+      [
+        "0.06000",
+        "rule",
+        1,
+        "validated"
+      ]
+    ],
+    "approve_http_status": 400,
+    "approve_http_response": {
+      "detail": "Cannot approve invoice with 1 unresolved exception(s) (incorrect_tax). Resolve each exception via /exceptions/{id}/actions first."
+    },
+    "get_invoice_status_after_approve_attempt": "exception",
+    "db_status_after_approve_attempt": "exception",
+    "open_incorrect_tax_status_after_approve_attempt": [
+      "open"
+    ],
+    "invoice_approved_audit_entries_delta": 0
+  },
+  "script_report_summary": {
+    "scanned_count": 15,
+    "paid_or_rejected_skipped_count": 6,
+    "failed_count": 15,
+    "passed_count": 0,
+    "new_exceptions_created_count": 14
+  }
+}

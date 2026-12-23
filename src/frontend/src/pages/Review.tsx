@@ -1,15 +1,18 @@
 import { useEffect, useState, useCallback } from 'react'
 import { api } from '../api'
-import { FieldEvidence, Invoice, PurchaseOrder, fmtMoney } from '../types'
+import { ExceptionItem, FieldEvidence, Invoice, PurchaseOrder, fmtMoney } from '../types'
+import { PageKey } from '../Layout'
 
 interface ReviewProps {
   initialInvoiceId?: string | null
+  onNavigate?: (page: PageKey, filter?: string) => void
 }
 
-export default function Review({ initialInvoiceId }: ReviewProps) {
+export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [selectedId, setSelectedId] = useState(initialInvoiceId || '')
   const [invoice, setInvoice] = useState<Invoice | null>(null)
+  const [exceptions, setExceptions] = useState<ExceptionItem[]>([])
   const [po, setPo] = useState<PurchaseOrder | null>(null)
   const [pageImg, setPageImg] = useState('')
   const [activeField, setActiveField] = useState<string | null>(null)
@@ -55,6 +58,12 @@ export default function Review({ initialInvoiceId }: ReviewProps) {
     try {
       const inv = await api.get<Invoice>(`/invoices/${id}`)
       setInvoice(inv)
+      try {
+        const exList = await api.get<ExceptionItem[]>(`/exceptions?invoice_id=${id}`)
+        setExceptions(exList)
+      } catch {
+        setExceptions(inv.exceptions || [])
+      }
       if (inv.po_id) {
         const poData = await api.get<PurchaseOrder>(`/purchase-orders/${inv.po_id}`)
         setPo(poData)
@@ -201,8 +210,64 @@ export default function Review({ initialInvoiceId }: ReviewProps) {
             </div>
           </div>
 
-          {/* RIGHT: Extracted fields + matching summary */}
+          {/* RIGHT: Exceptions, extracted fields + matching summary */}
           <div className="space-y-4">
+            <div className="bg-white rounded-lg border border-slate-200 p-4" data-testid="review-exceptions-panel">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Exceptions &amp; Control Flags ({exceptions.filter((e) => e.status !== 'resolved' && e.status !== 'rejected').length} open)
+                </h3>
+                {onNavigate && (
+                  <button
+                    onClick={() => onNavigate('exceptions', 'open')}
+                    className="text-xs bg-slate-800 text-white px-2.5 py-1 rounded hover:bg-slate-900"
+                  >
+                    Open Exceptions Screen
+                  </button>
+                )}
+              </div>
+              {exceptions.length === 0 ? (
+                <div className="text-xs text-slate-500">No exceptions recorded on this invoice.</div>
+              ) : (
+                <div className="space-y-2">
+                  {[...exceptions]
+                    .sort((a, b) => {
+                      const aOpen = a.status !== 'resolved' && a.status !== 'rejected' ? 0 : 1
+                      const bOpen = b.status !== 'resolved' && b.status !== 'rejected' ? 0 : 1
+                      return aOpen - bOpen
+                    })
+                    .map((exc) => {
+                      const isSupplierExc = ['unknown_supplier', 'supplier_mismatch', 'bank_detail_change'].includes(exc.type)
+                      const isOpen = exc.status !== 'resolved' && exc.status !== 'rejected'
+                      return (
+                        <div
+                          key={exc.id}
+                          data-testid="review-exception-card"
+                          className={`rounded border p-3 ${isSupplierExc && isOpen ? 'border-red-400 bg-red-50' : isOpen ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'}`}
+                        >
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className={`font-semibold uppercase px-2 py-0.5 rounded ${isSupplierExc ? 'bg-red-600 text-white' : 'bg-slate-700 text-white'}`}>
+                              {exc.type.replace(/_/g, ' ')}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded ${isOpen ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                              {exc.status}
+                            </span>
+                            {exc.assigned_role && (
+                              <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800">assigned: {exc.assigned_role}</span>
+                            )}
+                            <span className="ml-auto font-semibold text-red-700">Risk: {fmtMoney(exc.amount_at_risk)}</span>
+                          </div>
+                          <p className="mt-2 text-sm font-medium text-slate-900 whitespace-pre-wrap">{exc.reason}</p>
+                          {exc.recommended_resolution && (
+                            <p className="mt-1 text-xs text-slate-600">Recommended action: {exc.recommended_resolution}</p>
+                          )}
+                        </div>
+                      )
+                    })}
+                </div>
+              )}
+            </div>
+
             <div className="bg-white rounded-lg border border-slate-200 p-4">
               <h3 className="text-sm font-semibold text-slate-800 mb-3">Extracted Fields</h3>
               <div className="space-y-1.5">

@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Any, List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Body, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user, get_current_user_org
@@ -20,12 +20,14 @@ router = APIRouter(prefix="/exceptions", tags=["exceptions"])
 def list_exceptions_route(
     status: Optional[str] = None,
     exc_type: Optional[str] = None,
+    type: Optional[str] = None,
+    invoice_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_user),
     current_org_id: UUID = Depends(get_current_user_org),
 ):
-    """List exceptions for the organization."""
-    exs = list_exceptions(db, current_org_id, status=status, exc_type=exc_type)
+    """List exceptions for the organization (optional status, type/exc_type, invoice_id filters)."""
+    exs = list_exceptions(db, current_org_id, status=status, exc_type=exc_type or type, invoice_id=invoice_id)
     return [_exception_to_dict(e) for e in exs]
 
 
@@ -79,15 +81,31 @@ def get_exception_history_route(
 @router.post("/{exception_id}/actions", response_model=dict)
 def perform_action_route(
     exception_id: UUID,
-    action: str,
+    action: Optional[str] = None,
     comment: Optional[str] = None,
     pay_amount: Optional[Decimal] = None,
     hold_amount: Optional[Decimal] = None,
+    payload: Optional[dict] = Body(default=None),
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_user),
     current_org_id: UUID = Depends(get_current_user_org),
 ):
-    """Perform one-click action on an exception."""
+    """Perform an action on an exception (accepts query params or JSON body)."""
+    body = payload or {}
+    eff_action = action or body.get("action")
+    if not eff_action:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="action is required")
+    eff_comment = comment if comment is not None else body.get("comment")
+    eff_pay = pay_amount if pay_amount is not None else body.get("pay_amount")
+    eff_hold = hold_amount if hold_amount is not None else body.get("hold_amount")
+    try:
+        if eff_pay is not None and not isinstance(eff_pay, Decimal):
+            eff_pay = Decimal(str(eff_pay))
+        if eff_hold is not None and not isinstance(eff_hold, Decimal):
+            eff_hold = Decimal(str(eff_hold))
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid decimal amount")
+
     ex = get_exception(db, exception_id, current_org_id)
     if not ex:
         raise HTTPException(
@@ -108,10 +126,10 @@ def perform_action_route(
             exception=ex,
             actor_id=current_user.id,
             actor_role=actor_role,
-            action=action,
-            comment=comment,
-            pay_amount=pay_amount,
-            hold_amount=hold_amount,
+            action=eff_action,
+            comment=eff_comment,
+            pay_amount=eff_pay,
+            hold_amount=eff_hold,
         )
     except ValueError as e:
         raise HTTPException(

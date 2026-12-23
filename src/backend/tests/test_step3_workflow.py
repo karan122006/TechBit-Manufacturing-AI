@@ -259,8 +259,11 @@ def test_process_blocks_on_pending_review_fields_then_proceeds_after_review(env)
     c = canvas.Canvas(buf)
     c.drawString(40, 780, "Test Supplier Sdn Bhd")
     c.drawString(40, 760, "Invoice No: INV-REV-GATE-1")
+    c.drawString(40, 745, "Date: 2026-12-03")
+    c.drawString(40, 730, "PO No: PO-REV-1")
     c.drawString(40, 700, "Item A 10 pieces 10.00 100.00")
-    c.drawString(40, 660, "Total: RM 100.00")
+    c.drawString(40, 670, "Subtotal: RM 100.00")
+    c.drawString(40, 655, "Total: RM 100.00")
     c.save()
 
     # Insert low-confidence InvoiceField directly to deterministically exercise review gate

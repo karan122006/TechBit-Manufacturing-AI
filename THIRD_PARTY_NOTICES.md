@@ -30,6 +30,7 @@ Policy: TechBit uses only libraries and models with permissive licences — **MI
 | `opencv-python-headless` (OpenCV) | Apache-2.0 | Verified `importlib.metadata` (Apache 2.0) |
 | `pillow` (Pillow / PIL) | MIT-CMU (permissive BSD-style) | Verified `importlib.metadata` (MIT-CMU) |
 | `pyclipper` | MIT | Verified `importlib.metadata` (MIT) |
+| `rapidfuzz` (4.0.1) — supplier fuzzy name scoring only (never auto-links fuzzy matches) | **MIT** | Verified `importlib.metadata` (`License-Expression: MIT`); installed locally in `.venv` |
 | `shapely` | BSD-3-Clause | Verified `importlib.metadata` |
 | `reportlab` (used for synthetic test invoice generation) | BSD (ReportLab BSD license) | Verified `importlib.metadata` (BSD) |
 

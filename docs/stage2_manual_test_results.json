@@ -1,0 +1,440 @@
+{
+  "individual": {
+    "SCAN-202612-002.pdf": {
+      "file": "SCAN-202612-002.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-002",
+        "supplier_name": "Sinar Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": "Sinar Elektronik Sdn Bhd",
+      "linked_supplier_id": "8e038dee-fd10-455e-8dbe-b13b4cd3742c",
+      "linked_po": "PO-202610-0003",
+      "final_status": "awaiting_approval",
+      "total": "85250.00",
+      "exceptions": [],
+      "exception_types": []
+    },
+    "SCAN-202612-002_scanned.pdf": {
+      "file": "SCAN-202612-002_scanned.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-002",
+        "supplier_name": "Sinar Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": "Sinar Elektronik Sdn Bhd",
+      "linked_supplier_id": "8e038dee-fd10-455e-8dbe-b13b4cd3742c",
+      "linked_po": "PO-202610-0003",
+      "final_status": "awaiting_approval",
+      "total": "85250.00",
+      "exceptions": [],
+      "exception_types": []
+    },
+    "SCAN-202612-002_photo.jpg": {
+      "file": "SCAN-202612-002_photo.jpg",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-002",
+        "supplier_name": "Sinar Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": "Sinar Elektronik Sdn Bhd",
+      "linked_supplier_id": "8e038dee-fd10-455e-8dbe-b13b4cd3742c",
+      "linked_po": "PO-202610-0003",
+      "final_status": "awaiting_approval",
+      "total": "85250.00",
+      "exceptions": [],
+      "exception_types": []
+    },
+    "SCAN-202612-003.pdf": {
+      "file": "SCAN-202612-003.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-003",
+        "supplier_name": "Syner Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": null,
+      "linked_supplier_id": null,
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "supplier_mismatch",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Supplier identifiers disagree: printed name 'Syner Elektronik Sdn Bhd' differs from SST/tax ID holder 'Sinar Elektronik Sdn Bhd' (name/SST score 91.7)"
+        },
+        {
+          "type": "unknown_supplier",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Name resembles existing supplier Sinar Elektronik Sdn Bhd — possible impersonation"
+        },
+        {
+          "type": "extraction_uncertainty",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Extraction review required — failed check(s): PO supplier check failed: PO belongs to a different supplier than the invoice"
+        }
+      ],
+      "exception_types": [
+        "extraction_uncertainty",
+        "supplier_mismatch",
+        "unknown_supplier"
+      ]
+    },
+    "SCAN-202612-003_scanned.pdf": {
+      "file": "SCAN-202612-003_scanned.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-003",
+        "supplier_name": "Syner Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": null,
+      "linked_supplier_id": null,
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "supplier_mismatch",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "PO PO-202610-0003 belongs to Sinar Elektronik Sdn Bhd, but invoice supplier 'Syner Elektronik Sdn Bhd' is not verified/linked"
+        },
+        {
+          "type": "unknown_supplier",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Name resembles existing supplier Sinar Elektronik Sdn Bhd — possible impersonation"
+        },
+        {
+          "type": "extraction_uncertainty",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Extraction review required — failed check(s): PO supplier check failed: PO belongs to a different supplier than the invoice; Core field supplier_name confidence (0.740) below threshold (0.75)"
+        }
+      ],
+      "exception_types": [
+        "extraction_uncertainty",
+        "supplier_mismatch",
+        "unknown_supplier"
+      ]
+    },
+    "SCAN-202612-003_photo.jpg": {
+      "file": "SCAN-202612-003_photo.jpg",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-003",
+        "supplier_name": "Syner Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": null,
+      "linked_supplier_id": null,
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "supplier_mismatch",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "PO PO-202610-0003 belongs to Sinar Elektronik Sdn Bhd, but invoice supplier 'Syner Elektronik Sdn Bhd' is not verified/linked"
+        },
+        {
+          "type": "unknown_supplier",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Name resembles existing supplier Sinar Elektronik Sdn Bhd — possible impersonation"
+        },
+        {
+          "type": "extraction_uncertainty",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Extraction review required — failed check(s): PO supplier check failed: PO belongs to a different supplier than the invoice; Core field supplier_name confidence (0.746) below threshold (0.75)"
+        }
+      ],
+      "exception_types": [
+        "extraction_uncertainty",
+        "supplier_mismatch",
+        "unknown_supplier"
+      ]
+    }
+  },
+  "sequential": [
+    {
+      "file": "SCAN-202612-002.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-002",
+        "supplier_name": "Sinar Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": "Sinar Elektronik Sdn Bhd",
+      "linked_supplier_id": "8e038dee-fd10-455e-8dbe-b13b4cd3742c",
+      "linked_po": "PO-202610-0003",
+      "final_status": "awaiting_approval",
+      "total": "85250.00",
+      "exceptions": [],
+      "exception_types": []
+    },
+    {
+      "file": "SCAN-202612-002_scanned.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-002",
+        "supplier_name": "Sinar Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": "Sinar Elektronik Sdn Bhd",
+      "linked_supplier_id": "8e038dee-fd10-455e-8dbe-b13b4cd3742c",
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "duplicate_invoice",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Duplicate of invoice SCAN-202612-002 (same supplier and invoice number)"
+        }
+      ],
+      "exception_types": [
+        "duplicate_invoice"
+      ]
+    },
+    {
+      "file": "SCAN-202612-002_photo.jpg",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-002",
+        "supplier_name": "Sinar Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": "Sinar Elektronik Sdn Bhd",
+      "linked_supplier_id": "8e038dee-fd10-455e-8dbe-b13b4cd3742c",
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "duplicate_invoice",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Duplicate of invoice SCAN-202612-002 (same supplier and invoice number)"
+        }
+      ],
+      "exception_types": [
+        "duplicate_invoice"
+      ]
+    },
+    {
+      "file": "SCAN-202612-003.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-003",
+        "supplier_name": "Syner Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": null,
+      "linked_supplier_id": null,
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "supplier_mismatch",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Supplier identifiers disagree: printed name 'Syner Elektronik Sdn Bhd' differs from SST/tax ID holder 'Sinar Elektronik Sdn Bhd' (name/SST score 91.7)"
+        },
+        {
+          "type": "unknown_supplier",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Name resembles existing supplier Sinar Elektronik Sdn Bhd — possible impersonation"
+        },
+        {
+          "type": "extraction_uncertainty",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Extraction review required — failed check(s): PO supplier check failed: PO belongs to a different supplier than the invoice"
+        }
+      ],
+      "exception_types": [
+        "extraction_uncertainty",
+        "supplier_mismatch",
+        "unknown_supplier"
+      ]
+    },
+    {
+      "file": "SCAN-202612-003_scanned.pdf",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-003",
+        "supplier_name": "Syner Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": null,
+      "linked_supplier_id": null,
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "duplicate_invoice",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Duplicate of invoice SCAN-202612-003 (same supplier and invoice number)"
+        },
+        {
+          "type": "supplier_mismatch",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "PO PO-202610-0003 belongs to Sinar Elektronik Sdn Bhd, but invoice supplier 'Syner Elektronik Sdn Bhd' is not verified/linked"
+        },
+        {
+          "type": "unknown_supplier",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Name resembles existing supplier Sinar Elektronik Sdn Bhd — possible impersonation"
+        },
+        {
+          "type": "extraction_uncertainty",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Extraction review required — failed check(s): PO supplier check failed: PO belongs to a different supplier than the invoice; Core field supplier_name confidence (0.740) below threshold (0.75)"
+        }
+      ],
+      "exception_types": [
+        "duplicate_invoice",
+        "extraction_uncertainty",
+        "supplier_mismatch",
+        "unknown_supplier"
+      ]
+    },
+    {
+      "file": "SCAN-202612-003_photo.jpg",
+      "read_fields": {
+        "invoice_number": "SCAN-202612-003",
+        "supplier_name": "Syner Elektronik Sdn Bhd",
+        "po_number": "PO-202610-0003",
+        "invoice_date": "2026-12-23",
+        "due_date": "2027-01-22",
+        "payment_terms": "Net 30",
+        "subtotal": "77500.00",
+        "tax": "7750.00",
+        "total": "85250.00"
+      },
+      "lines_count": 3,
+      "linked_supplier": null,
+      "linked_supplier_id": null,
+      "linked_po": "PO-202610-0003",
+      "final_status": "exception",
+      "total": "85250.00",
+      "exceptions": [
+        {
+          "type": "duplicate_invoice",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Duplicate of invoice SCAN-202612-003 (same supplier and invoice number)"
+        },
+        {
+          "type": "supplier_mismatch",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "PO PO-202610-0003 belongs to Sinar Elektronik Sdn Bhd, but invoice supplier 'Syner Elektronik Sdn Bhd' is not verified/linked"
+        },
+        {
+          "type": "unknown_supplier",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Name resembles existing supplier Sinar Elektronik Sdn Bhd — possible impersonation"
+        },
+        {
+          "type": "extraction_uncertainty",
+          "status": "open",
+          "assigned_role": "controller",
+          "reason": "Extraction review required — failed check(s): PO supplier check failed: PO belongs to a different supplier than the invoice; Core field supplier_name confidence (0.746) below threshold (0.75)"
+        }
+      ],
+      "exception_types": [
+        "duplicate_invoice",
+        "extraction_uncertainty",
+        "supplier_mismatch",
+        "unknown_supplier"
+      ]
+    }
+  ]
+}

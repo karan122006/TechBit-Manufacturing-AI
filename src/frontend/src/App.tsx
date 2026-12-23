@@ -52,6 +52,7 @@ export default function App() {
   }
 
   async function handleLogout() {
+    try { await api.post('/auth/logout', {}) } catch { /* still clear local session */ }
     setToken(null)
     setUser(null)
     setOrgs([])
@@ -89,7 +90,7 @@ export default function App() {
       {currentPage === 'invoices' && (
         <Invoices filter={pageFilter} onNavigate={navigate} onOpenReview={(id) => { setReviewInvoiceId(id); navigate('review') }} />
       )}
-      {currentPage === 'review' && <Review initialInvoiceId={reviewInvoiceId} />}
+      {currentPage === 'review' && <Review initialInvoiceId={reviewInvoiceId} onNavigate={navigate} />}
       {currentPage === 'matching' && <Matching />}
       {currentPage === 'exceptions' && <Exceptions user={user} filter={pageFilter} onNavigate={navigate} />}
       {currentPage === 'payments' && <Payments />}

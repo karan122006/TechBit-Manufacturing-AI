@@ -14,12 +14,13 @@ class SupplierBase(BaseModel):
     msme_status: Optional[str] = "standard"
     contact_email: Optional[str] = None
     bank_last4: Optional[str] = None
+    bank_fingerprint: Optional[str] = None
     w9_on_file: bool = False
     is_active: bool = True
 
 
 class SupplierCreate(SupplierBase):
-    pass
+    bank_account: Optional[str] = None
 
 
 class SupplierUpdate(BaseModel):
@@ -31,6 +32,8 @@ class SupplierUpdate(BaseModel):
     msme_status: Optional[str] = None
     contact_email: Optional[str] = None
     bank_last4: Optional[str] = None
+    bank_fingerprint: Optional[str] = None
+    bank_account: Optional[str] = None
     w9_on_file: Optional[bool] = None
     is_active: Optional[bool] = None
 

@@ -19,5 +19,6 @@ reportlab>=4.0.0
 rapidocr>=3.4.0
 onnxruntime>=1.16.0
 pillow>=10.0.0
+rapidfuzz>=3.0.0  # MIT — fuzzy name scoring (never auto-links fuzzy matches)
 pytest>=8.0.0
 pytest-asyncio>=0.21.0

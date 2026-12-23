@@ -46,6 +46,7 @@ HEADER_LABELS: dict[str, list[str]] = {
 COMPANY_SUFFIXES = (
     "sdn bhd", "sdn. bhd", "berhad", "bhd", "enterprise", "industries", "corp", "pte ltd",
     "co., ltd", "ltd", "manufacturing", "parts", "precision", "moulding", "engineering",
+    "trading", "resources", "services", "supplies",
 )
 
 
@@ -437,6 +438,17 @@ def parse_header_fields_deterministic(
             best_d, best_b = max(cand_vals, key=lambda x: x[0])
             out["total"] = ParsedField("total", money2(best_d), Decimal("0"), src_label, best_b)
 
+    # Payment terms (Net 30, 30 days, COD, etc.) — canonical string
+    from app.services.payment_terms import extract_payment_terms
+    pt_text = "\n".join(b.text for b in blocks)
+    pt_val = extract_payment_terms(pt_text)
+    if pt_val:
+        tb = next(
+            (b for b in blocks if re.search(r"\b(?:payment\s*terms?|terms?)\b", b.text, re.I) and extract_payment_terms(b.text)),
+            blocks[0] if blocks else None,
+        )
+        out["payment_terms"] = ParsedField("payment_terms", pt_val, Decimal("0"), src_label, tb)
+
     required = ["invoice_number", "invoice_date", "total"]
     missing = [k for k in required if k not in out]
     return out, missing
@@ -465,14 +477,7 @@ def parse_supplier_name(
             # Remove 'Customer:' trailing part if merged
             val = re.split(r"\s+(?:customer|bill\s*to|to)\s*[:#]", val, flags=re.I)[0].strip()
             if len(val) >= 3:
-                # If known supplier matches alnum, prefer its exact DB spelling ONLY if alnum matches text
-                if known_suppliers:
-                    val_norm = _alnum(val)
-                    for sid, sname in known_suppliers:
-                        sn_norm = _alnum(sname)
-                        if sn_norm and (sn_norm in val_norm or val_norm in sn_norm):
-                            if sn_norm in _alnum(doc.full_text):
-                                return ParsedField("supplier_name", sname, Decimal("0"), src_label, b)
+                # Never autocorrect supplier name to a DB supplier spelling — return printed text verbatim
                 return ParsedField("supplier_name", val, Decimal("0"), src_label, b)
 
     # 2. Identify blocks belonging to Bill To section (spatially below Bill To label on left side)
@@ -508,14 +513,7 @@ def parse_supplier_name(
             t = re.sub(r"\s*\|\s*.*$", "", t).strip()
             # Strip leading "From:" or "Supplier:" if present
             t = re.sub(r"^(?:from|supplier)\s*[:#\-]?\s*", "", t, flags=re.I).strip()
-            # For spaceless OCR names, map to known supplier canonical name if matches alnum
-            if known_suppliers:
-                tn = _alnum(t)
-                for sid, sname in known_suppliers:
-                    sn = _alnum(sname)
-                    if sn and (sn == tn or (len(sn) >= 8 and (sn in tn or tn in sn))):
-                        t = sname
-                        break
+            # Keep exact printed text (no DB autocorrect) — downstream matcher compares alnum keys
             if len(t) >= 5:
                 candidates.append((t, b))
 
@@ -525,14 +523,7 @@ def parse_supplier_name(
         candidates = [(t, b) for t, b in candidates if own_n[:8] not in _alnum(t) and _alnum(t)[:8] not in own_n]
 
     if candidates:
-        # Prefer candidate matching a known supplier if available
-        if known_suppliers:
-            for t, b in candidates:
-                tn = _alnum(t)
-                for sid, sname in known_suppliers:
-                    if _alnum(sname) and (_alnum(sname) in tn or tn in _alnum(sname)):
-                        val = sname if _alnum(sname) in _alnum(doc.full_text) else t
-                        return ParsedField("supplier_name", val, Decimal("0"), src_label, b)
+        # Return the first letterhead candidate verbatim (no known-supplier name substitution)
         t, b = candidates[0]
         return ParsedField("supplier_name", t[:120], Decimal("0"), src_label, b)
 
@@ -556,7 +547,7 @@ def parse_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
 
     # Pattern: description qty [uom] unit_price amount (currency prefix allowed)
     line_pat = re.compile(
-        r"^(.+?)\s+(\d+(?:\.\d+)?)\s*(pieces|pcs|pc|units|unit|kg|kgs|tonnes|tons|metres|meters|litres|liters|boxes|box|rolls|sets)?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$",
+        r"^(.+?)\s+(\d+(?:\.\d+)?)\s*(pieces|pcs|pc|units|unit|kg|kgs|tonnes|tons|metres|meters|litres|liters|boxes|box|rolls|sets|hours|hour|hrs|hr|services|service|jobs|job|visits|visit|months|month|days|day)?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$",
         re.I,
     )
 
@@ -629,6 +620,10 @@ def _normalize_uom(u: Optional[str]) -> str:
         "litres": "litres", "liters": "litres", "l": "litres", "litre": "litres", "liter": "litres",
         "boxes": "boxes", "box": "boxes",
         "rolls": "rolls", "roll": "rolls", "sets": "sets", "set": "sets",
+        "hours": "hours", "hour": "hours", "hrs": "hours", "hr": "hours",
+        "services": "service", "service": "service", "jobs": "job", "job": "job",
+        "visits": "visit", "visit": "visit", "months": "month", "month": "month",
+        "days": "day", "day": "day",
     }
     return mapping.get(u, u)
 
@@ -678,6 +673,12 @@ def finalize_fields(
         ocr_score = pf.block.conf if pf.block is not None else None
         checks: list[tuple[str, bool]] = []
 
+        # On OCR images, a value with no matching spatial OCR block has no measured OCR evidence —
+        # never treat missing OCR score as 1.0 fidelity on images.
+        if doc.source_type == "image_ocr" and pf.block is None:
+            ocr_score = 0.0
+            checks.append(("spatial_block_evidence", False))
+
         if fname == "invoice_number":
             checks.append(("non_empty_alnum", len(re.sub(r"[^A-Za-z0-9]", "", str(pf.value))) >= 3))
             checks.append(("date_consistent", True))
@@ -709,12 +710,13 @@ def finalize_fields(
         elif fname == "supplier_name":
             checks.append(("reasonable_length", 3 <= len(str(pf.value)) <= 120))
             if known_supplier_names:
-                low_val = str(pf.value).lower()
                 nv = _alnum(str(pf.value))
-                matched = any(_alnum(s) and (_alnum(s) in nv or nv in _alnum(s)) for s in known_supplier_names)
-                checks.append(("known_supplier", matched))
+                checks.append(("known_supplier", any(_alnum(s) == nv for s in known_supplier_names if _alnum(s))))
         elif fname == "myinvois_uid":
             checks.append(("uid_format", 20 <= len(re.sub(r"[^A-Za-z0-9]", "", str(pf.value))) <= 64))
+        elif fname == "payment_terms":
+            from app.services.payment_deadlines import parse_payment_terms_days
+            checks.append(("terms_days_known", parse_payment_terms_days(str(pf.value)) is not None))
 
         src = pf.source if fname != "po_number" else pf.source
         pf.source = "pdf_text" if doc.source_type == "digital_pdf" else ("ocr_glmocr" if "glm" in (doc.ocr_engine or "") else "ocr_rapidocr")
