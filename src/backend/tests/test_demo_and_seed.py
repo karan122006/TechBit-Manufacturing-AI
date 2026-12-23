@@ -75,7 +75,7 @@ def test_demo_generator_full_scenarios_and_preserves_existing_data(demo_db):
     assert info1["status"] == "created"
     assert info1["suppliers"] == 20
     assert info1["purchase_orders"] == 30
-    assert info1["invoices"] == 19  # 5 paid + 5 approved + 3 awaiting + 2 price + 2 qty + 1 dup + 1 scan
+    assert info1["invoices"] == 20  # 5 paid + 5 approved + 3 awaiting + 2 price + 2 qty + 1 dup + 1 wrong_tax + 1 scan
 
     org = db.query(Organization).filter(Organization.slug == DEMO_SLUG).first()
     invs = db.query(Invoice).filter(Invoice.org_id == org.id).all()

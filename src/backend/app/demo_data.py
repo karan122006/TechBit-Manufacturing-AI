@@ -67,16 +67,29 @@ def rm(d: Decimal) -> Decimal:
     return d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def build_demo_pdf_bytes(sup_name: str, inv_no: str, po_no: str, inv_date: str, lines: list, subtotal, tax, total) -> bytes:
-    """Render a realistic text PDF invoice via reportlab (BSD licence)."""
+def sales_tax_rate_for(po_idx: int) -> Decimal:
+    """Deterministic sales tax mix on goods: mostly 10%, some 5% (never 6% service tax on goods)."""
+    return Decimal("0.05") if po_idx % 4 == 1 else Decimal("0.10")
+
+
+def build_demo_pdf_bytes(sup_name: str, inv_no: str, po_no: str, inv_date: str, lines: list, subtotal, tax, total, tax_rate=None, sst_number: str | None = None) -> bytes:
+    """Render a realistic text PDF invoice via reportlab (BSD licence) with matching SST label."""
     from reportlab.pdfgen import canvas
+
+    sub_d = Decimal(str(subtotal).replace(",", ""))
+    tax_d = Decimal(str(tax).replace(",", ""))
+    tot_d = Decimal(str(total).replace(",", ""))
+    rate_d = Decimal(str(tax_rate)) if tax_rate is not None else ((tax_d / sub_d) if sub_d > 0 else Decimal("0"))
+    pct = (rate_d * Decimal("100")).quantize(Decimal("0.01")).normalize()
+    tax_label = f"SST {pct:f}%: RM {tax_d:,.2f}"
 
     buf = io.BytesIO()
     c = canvas.Canvas(buf)
     c.setFont("Helvetica-Bold", 14)
     c.drawString(40, 795, sup_name)
     c.setFont("Helvetica", 9)
-    c.drawString(40, 780, "Lot 8, Jalan Perindustrian, Selangor  SST No: W10-1808-87654321")
+    sst_txt = f"SST No: {sst_number}" if sst_number else "SST No: W10-1808-87654321"
+    c.drawString(40, 780, f"Lot 8, Jalan Perindustrian, Selangor  {sst_txt}")
     c.setFont("Helvetica-Bold", 15)
     c.drawRightString(550, 795, "TAX INVOICE")
     c.setFont("Helvetica", 10)
@@ -102,10 +115,10 @@ def build_demo_pdf_bytes(sup_name: str, inv_no: str, po_no: str, inv_date: str, 
         c.drawRightString(550, y, f"{amt}")
         y -= 20
 
-    c.drawRightString(550, y - 12, f"Subtotal: RM {subtotal}")
-    c.drawRightString(550, y - 30, f"SST 6%: RM {tax}")
+    c.drawRightString(550, y - 12, f"Subtotal: RM {sub_d:,.2f}")
+    c.drawRightString(550, y - 30, tax_label)
     c.setFont("Helvetica-Bold", 11)
-    c.drawRightString(550, y - 50, f"Grand Total: RM {total}")
+    c.drawRightString(550, y - 50, f"Grand Total: RM {tot_d:,.2f}")
     c.showPage()
     c.save()
     return buf.getvalue()
@@ -177,7 +190,7 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
         has_data = (
             db.query(Supplier).filter(Supplier.org_id == org.id).count() >= 20
             and db.query(PurchaseOrder).filter(PurchaseOrder.org_id == org.id).count() >= 30
-            and db.query(Invoice).filter(Invoice.org_id == org.id).count() >= 19
+            and db.query(Invoice).filter(Invoice.org_id == org.id).count() >= 20
         )
         if has_data:
             return {
@@ -292,24 +305,29 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
         po.status = "partially_fulfilled" if any(a < Decimal(str(l.qty_ordered)) for a, l in zip(acc_list, lines)) else "fulfilled"
     db.commit()
 
-    summary = {"clean_paid": 0, "clean_approved": 0, "awaiting_approval": 0, "price_exception": 0, "qty_exception": 0, "duplicate": 0, "scanned": 0}
+    summary = {"clean_paid": 0, "clean_approved": 0, "awaiting_approval": 0, "price_exception": 0, "qty_exception": 0, "duplicate": 0, "wrong_tax": 0, "scanned": 0}
     inv_counter = 0
 
-    def make_db_invoice(po, lines, line_specs, inv_num, inv_date, due_offset_from_today):
+    def make_db_invoice(po, lines, line_specs, inv_num, inv_date, due_date=None, tax_rate=None, tax_override=None):
         nonlocal inv_counter
         inv_counter += 1
+        rate = Decimal(str(tax_rate)) if tax_rate is not None else Decimal("0.10")
         subtotal = rm(sum((Decimal(str(a)) for *_, a in line_specs), Decimal("0")))
+        tax = rm(Decimal(str(tax_override))) if tax_override is not None else rm(subtotal * rate)
+        total = rm(subtotal + tax)
+        dd = due_date if due_date is not None else (inv_date + timedelta(days=30))
+        sup_obj = next(s for s in suppliers if s.id == po.supplier_id)
         pdf_bytes = build_demo_pdf_bytes(
-            next(s.display_name for s in suppliers if s.id == po.supplier_id),
-            inv_num, po.po_number, inv_date.isoformat(), line_specs, f"{subtotal:,.2f}", "0.00", f"{subtotal:,.2f}",
+            sup_obj.display_name, inv_num, po.po_number, inv_date.isoformat(), line_specs,
+            f"{subtotal:,.2f}", f"{tax:,.2f}", f"{total:,.2f}", tax_rate=rate, sst_number=sup_obj.sst_number,
         )
         doc = save_uploaded_file(db=db, org_id=org.id, filename=f"{inv_num}.pdf", content_type="application/pdf", file_bytes=pdf_bytes, actor_id=user.id)
         inv = Invoice(
             org_id=org.id, document_id=doc.id, supplier_id=po.supplier_id, po_id=po.id,
             invoice_number=inv_num, invoice_number_norm=normalize_invoice_number(inv_num),
-            invoice_date=inv_date, due_date=today + timedelta(days=due_offset_from_today),
-            payment_terms="Net 30", currency="MYR", subtotal=subtotal, tax=Decimal("0"), freight=Decimal("0"),
-            total=subtotal, status="received", gate_passed=False, human_touches=0,
+            invoice_date=inv_date, due_date=dd,
+            payment_terms="Net 30", currency="MYR", subtotal=subtotal, tax=tax, tax_rate=rate, freight=Decimal("0"),
+            total=total, status="received", gate_passed=False, human_touches=0,
         )
         db.add(inv)
         db.flush()
@@ -319,6 +337,7 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
                 unit_price=Decimal(str(price)), amount=Decimal(str(amt)),
                 po_line_id=lines[idx_l - 1].id if idx_l - 1 < len(lines) else lines[0].id,
             ))
+        db.add(InvoiceField(invoice_id=inv.id, field="tax_rate", value=str(rate), confidence=Decimal("1.000"), raw_confidence=Decimal("1.000"), source="rule", version=1, validation_status="validated"))
         db.commit()
         return inv
 
@@ -339,7 +358,7 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
     for i in (0, 1, 3, 5, 8):
         po, lines = pos[i]
         inv_d = today - timedelta(days=rng.randint(35, 75))
-        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", inv_d, 25)
+        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", inv_d, due_date=inv_d + timedelta(days=30), tax_rate=sales_tax_rate_for(i))
         run_match_and_set_status(inv)
         inv.status = "approved"
         db.add(PaymentRecord(
@@ -350,11 +369,12 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
         db.commit()
         summary["clean_paid"] += 1
 
-    # 2. Approved clean invoices with varied due dates (overdue, due 5d, due 15d, due 40d)
-    for po_idx, due_off, ago_off in [(6, -45, 65), (10, -20, 50), (12, 5, 25), (13, 15, 20), (15, 40, 5)]:
+    # 2. Approved clean invoices with varied due dates (Net 30 from invoice date so no contract_deviation)
+    for po_idx, due_off in [(6, -20), (10, -5), (12, 5), (13, 15), (15, 25)]:
         po, lines = pos[po_idx]
-        inv_d = today - timedelta(days=ago_off)
-        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", inv_d, due_off)
+        dd = today + timedelta(days=due_off)
+        inv_d = dd - timedelta(days=30)
+        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", inv_d, due_date=dd, tax_rate=sales_tax_rate_for(po_idx))
         st = run_match_and_set_status(inv)
         if st == "awaiting_approval":
             inv.status = "approved"
@@ -366,25 +386,28 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
     # 3. Awaiting approval (clean match, waiting for human click) — POs 16, 17, 18
     for po_idx in (16, 17, 18):
         po, lines = pos[po_idx]
-        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", today - timedelta(days=4), 26)
+        inv_d = today - timedelta(days=4)
+        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", inv_d, due_date=inv_d + timedelta(days=30), tax_rate=sales_tax_rate_for(po_idx))
         st = run_match_and_set_status(inv)
         summary["awaiting_approval" if st == "awaiting_approval" else "qty_exception"] += 1
 
-    # 4. Price increase exceptions (+12% billed vs PO) — POs 20, 21
+    # 4. Price increase exceptions (+12% billed vs PO) — POs 20, 21 (correct sales tax on billed amount)
     for po_idx in (20, 21):
         po, lines = pos[po_idx]
         spec = []
         for desc, qty, uom, price, _ in full_order_specs(lines):
             p_up = rm(price * Decimal("1.12"))
             spec.append((desc, qty, uom, p_up, rm(qty * p_up)))
-        inv = make_db_invoice(po, lines, spec, f"BP-INV-{inv_counter + 1:03d}", today - timedelta(days=6), 24)
+        inv_d = today - timedelta(days=6)
+        inv = make_db_invoice(po, lines, spec, f"BP-INV-{inv_counter + 1:03d}", inv_d, due_date=inv_d + timedelta(days=30), tax_rate=sales_tax_rate_for(po_idx))
         run_match_and_set_status(inv)
         summary["price_exception"] += 1
 
-    # 5. Short-delivery quantity mismatch — POs 4, 14 received 70%, supplier bills 100%
+    # 5. Short-delivery quantity mismatch — POs 4, 14 received 70%, supplier bills 100% (correct sales tax)
     for po_idx in (4, 14):
         po, lines = pos[po_idx]
-        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", today - timedelta(days=8), 22)
+        inv_d = today - timedelta(days=8)
+        inv = make_db_invoice(po, lines, full_order_specs(lines), f"BP-INV-{inv_counter + 1:03d}", inv_d, due_date=inv_d + timedelta(days=30), tax_rate=sales_tax_rate_for(po_idx))
         run_match_and_set_status(inv)
         summary["qty_exception"] += 1
 
@@ -393,8 +416,8 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
     dup_inv = Invoice(
         org_id=org.id, document_id=first_inv.document_id, supplier_id=first_inv.supplier_id, po_id=first_inv.po_id,
         invoice_number=first_inv.invoice_number, invoice_number_norm=first_inv.invoice_number_norm,
-        invoice_date=today - timedelta(days=2), due_date=today + timedelta(days=28),
-        currency="MYR", subtotal=first_inv.subtotal, tax=first_inv.tax, total=first_inv.total,
+        invoice_date=today - timedelta(days=2), due_date=today + timedelta(days=28), payment_terms="Net 30",
+        currency="MYR", subtotal=first_inv.subtotal, tax=first_inv.tax, tax_rate=first_inv.tax_rate, total=first_inv.total,
         status="exception", duplicate_of=first_inv.id, gate_passed=False,
     )
     db.add(dup_inv)
@@ -414,14 +437,30 @@ def generate_demo_data(db: Session, force: bool = False) -> dict:
     db.commit()
     summary["duplicate"] += 1
 
-    # 7. Real SCANNED invoice PDF (image-only) processed through the actual OCR extraction pipeline
+    # 7. Exactly ONE deliberate wrong-tax invoice — clean PO/receipt/price/qty/terms, but PDF prints "SST 10%" with a 5% tax amount
+    po_w, lines_w = pos[23]
+    spec_w = full_order_specs(lines_w)
+    sub_w = rm(sum(x[4] for x in spec_w))
+    inv_w = make_db_invoice(
+        po_w, lines_w, spec_w, f"BP-INV-{inv_counter + 1:03d}", today - timedelta(days=3),
+        due_date=today + timedelta(days=27), tax_rate=Decimal("0.10"), tax_override=rm(sub_w * Decimal("0.05")),
+    )
+    run_match_and_set_status(inv_w)
+    summary["wrong_tax"] += 1
+
+    # 8. Real SCANNED invoice PDF (image-only) processed through the actual OCR extraction pipeline (clean 10% sales tax)
     po_s, lines_s = pos[22]
-    sup_s = next(s.display_name for s in suppliers if s.id == po_s.supplier_id)
+    sup_obj_s = next(s for s in suppliers if s.id == po_s.supplier_id)
+    sup_s = sup_obj_s.display_name
     inv_no_s = f"SCAN-{today.strftime('%Y%m')}-001"
     spec_s = full_order_specs(lines_s)
     sub_s = rm(sum(x[4] for x in spec_s))
+    rate_s = Decimal("0.10")
+    tax_s = rm(sub_s * rate_s)
+    tot_s = rm(sub_s + tax_s)
     scan_pdf = build_scanned_pdf_bytes(build_demo_pdf_bytes(
-        sup_s, inv_no_s, po_s.po_number, today.isoformat(), spec_s, f"{sub_s:,.2f}", "0.00", f"{sub_s:,.2f}",
+        sup_s, inv_no_s, po_s.po_number, today.isoformat(), spec_s, f"{sub_s:,.2f}", f"{tax_s:,.2f}", f"{tot_s:,.2f}",
+        tax_rate=rate_s, sst_number=sup_obj_s.sst_number,
     ))
     doc_scan = save_uploaded_file(db=db, org_id=org.id, filename=f"{inv_no_s}_scan.pdf", content_type="application/pdf", file_bytes=scan_pdf, actor_id=user.id)
     inv_scan = create_invoice_from_document(
