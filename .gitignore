@@ -27,3 +27,4 @@ src/data/manual_tests/
 .e2e_ui_tmp/
 rendered_pages/
 .manual_verify/
+.pytest_cache/
