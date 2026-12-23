@@ -75,7 +75,7 @@ Prerequisite: run `start_app.bat` (or manual commands above) and open `http://12
 - **Digital PDFs** (have an embedded text layer): read with `pypdfium2` + `pdfplumber` — **no OCR called** (~0.03–0.06 s/invoice).
 - **Scans / phone photos / image-only PDFs**:
   - **RapidOCR 3.x** (`rapidocr`) with **PP-OCRv5 English mobile ONNX models** (`ch_PP-OCRv5_det_mobile.onnx` + `en_PP-OCRv5_rec_mobile.onnx`, Apache-2.0) on ONNX Runtime CPU, 4 threads, `limit_type=max` at 960px. Provides text, measured OCR scores, and bounding boxes; row grouping is tilt-aware for angled phone photos.
-  - **GLM-OCR 0.9B** (`glm-ocr:q8_0`, MIT weights) via local Ollama on GPU supplements hard string codes (`invoice_number`, `myinvois_uid`) or fills missing fields depending on `OCR_PROVIDER` (`glm_ocr` default, `rapidocr`, or `hybrid`).
+  - **GLM-OCR 0.9B** (`glm-ocr:q8_0`, MIT weights) via local Ollama on GPU supplements hard string codes (`invoice_number`, `myinvois_uid`) or fills missing fields depending on `OCR_PROVIDER` (**`hybrid` default** — RapidOCR layout + GLM-OCR on photos/missing fields, benchmarked at 0 false accepts with Stage 2 review gate; also `glm_ocr` or `rapidocr`).
   - **Deterministic field & line parser** first (`field_parser.py`). A small local LLM (`qwen2.5:1.5b` via Ollama, structured JSON) is called **only** for missing fields when `use_llm_fallback=True`.
   - **Grounding gate**: every value must literally appear in the document's extracted text — LLM hallucinations are rejected (`value_appears_in_text`).
   - **Confidence**: `0.5 × OCR score + 0.5 × (rule checks passed / checks total)` — never invented. Fields below the review floor (`0.75`) are marked `pending_review` and route the invoice to `extraction_review`, which blocks matching until a human reviews them.
@@ -84,7 +84,7 @@ Prerequisite: run `start_app.bat` (or manual commands above) and open `http://12
 ## Configuration (`src/backend/.env`)
 
 See `src/backend/.env.example`:
-- `OCR_PROVIDER=glm_ocr` (`glm_ocr`, `rapidocr`, or `hybrid`)
+- `OCR_PROVIDER=hybrid` (`hybrid` default — benchmarked 0 false accepts on 40-invoice gate benchmark; also `glm_ocr` or `rapidocr`)
 - `OLLAMA_URL=http://127.0.0.1:11434`
 - `GLM_OCR_MODEL=glm-ocr:q8_0` (MIT)
 - `OLLAMA_MODEL=qwen2.5:1.5b` (Apache-2.0, used only for missing-field JSON fallback)

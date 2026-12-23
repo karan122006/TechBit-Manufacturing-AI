@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_model: str = ""
     ai_base_url: str = ""
-    ocr_provider: str = "glm_ocr"
+    ocr_provider: str = "hybrid"
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:1.5b"
     glm_ocr_model: str = "glm-ocr:q8_0"
