@@ -298,10 +298,35 @@ def create_invoice_from_document(
     due_date_str = field_records.get("due_date", {}).get("value")
     due_date = date.fromisoformat(due_date_str) if due_date_str else None
 
+    # Stage 2 Task 4: extract terms & derive missing terms or due_date from the other
+    from app.services.payment_terms import check_contract_deviation, resolve_terms_and_due_date
+
+    terms_in = field_records.get("payment_terms", {}).get("value")
+    payment_terms_val, due_date = resolve_terms_and_due_date(
+        str(terms_in) if terms_in is not None else None, due_date, inv_date,
+    )
+    if payment_terms_val:
+        if "payment_terms" in field_records:
+            field_records["payment_terms"]["value"] = payment_terms_val
+        else:
+            field_records["payment_terms"] = {
+                "value": payment_terms_val, "confidence": Decimal("1.000"), "source": "rule",
+                "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": f"Derived from due date {due_date}"},
+                "validation_status": "validated",
+            }
+    if due_date is not None and "due_date" not in field_records:
+        field_records["due_date"] = {
+            "value": due_date.isoformat(), "confidence": Decimal("1.000"), "source": "rule",
+            "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": f"Derived from invoice date {inv_date} + terms {payment_terms_val}"},
+            "validation_status": "validated",
+        }
+
     subtotal = Decimal(str(field_records["subtotal"]["value"])) if "subtotal" in field_records else None
     tax = Decimal(str(field_records["tax"]["value"])) if "tax" in field_records else Decimal("0")
     total = Decimal(str(field_records["total"]["value"])) if "total" in field_records else None
     myinvois_uid = field_records.get("myinvois_uid", {}).get("value")
+    confidences = [f["confidence"] for f in field_records.values()]
+    doc_confidence = (sum(confidences) / len(confidences)).quantize(Decimal("0.001")) if confidences else Decimal("0")
 
     # Determine review queue: low-confidence fields -> extraction review
     review_fields = [
@@ -354,6 +379,14 @@ def create_invoice_from_document(
     blocking_supplier_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change"}
     has_blocking_supplier = any(i["type"] in blocking_supplier_types for i in identity_issues)
 
+    # Task 4: contract terms deviation vs PO payment terms
+    has_contract_dev = False
+    if po_obj is not None:
+        cd_issue = check_contract_deviation(payment_terms_val, due_date, inv_date, po_obj.payment_terms)
+        if cd_issue:
+            has_contract_dev = True
+            identity_issues.append(cd_issue)
+
     # Stage 2 Task 3: shared extraction gate (applied to merged field_records after human overrides)
     from app.services.extraction_gate import evaluate_extraction_gate
 
@@ -385,7 +418,7 @@ def create_invoice_from_document(
         if fdata["validation_status"] != "validated" or Decimal(str(fdata["confidence"])) < CONFIDENCE_FIELD_FLOOR
     ]
     needs_review = len(review_fields) > 0 or gate_failed
-    inv_status_init = "exception" if has_blocking_supplier else ("extraction_review" if needs_review else "received")
+    inv_status_init = "exception" if (has_blocking_supplier or has_contract_dev) else ("extraction_review" if needs_review else "received")
 
     invoice = Invoice(
         org_id=org_id,
@@ -396,7 +429,7 @@ def create_invoice_from_document(
         invoice_number_norm=normalize_invoice_number(str(inv_number)),
         invoice_date=inv_date,
         due_date=due_date,
-        payment_terms=None,
+        payment_terms=payment_terms_val,
         myinvois_uid=myinvois_uid,
         currency="MYR",
         subtotal=subtotal,
@@ -575,16 +608,27 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == invoice.po_id, PurchaseOrder.org_id == invoice.org_id).first() if invoice.po_id else None
     sup = db.query(Supplier).filter(Supplier.id == invoice.supplier_id, Supplier.org_id == invoice.org_id).first() if invoice.supplier_id else None
 
-    if not include_missing:
-        if po is not None and sup is not None and po.supplier_id != sup.id:
-            po_sup = db.query(Supplier).filter(Supplier.id == po.supplier_id).first()
-            po_sname = po_sup.display_name if po_sup else str(po.supplier_id)
+    # Active PO-supplier mismatch & terms contract deviation apply on both process and approve paths
+    if po is not None and sup is not None and po.supplier_id != sup.id:
+        po_sup = db.query(Supplier).filter(Supplier.id == po.supplier_id).first()
+        po_sname = po_sup.display_name if po_sup else str(po.supplier_id)
+        upsert_open_exception(
+            db, invoice.org_id, invoice.id, "supplier_mismatch",
+            f"PO {po.po_number} belongs to a different supplier ({po_sname}) than the invoice supplier ({sup.display_name})",
+            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
+            recommended_resolution="Correct PO link or verify invoice with supplier",
+        )
+    if po is not None:
+        from app.services.payment_terms import check_contract_deviation
+        cd = check_contract_deviation(invoice.payment_terms, invoice.due_date, invoice.invoice_date, po.payment_terms)
+        if cd:
             upsert_open_exception(
-                db, invoice.org_id, invoice.id, "supplier_mismatch",
-                f"PO {po.po_number} belongs to a different supplier ({po_sname}) than the invoice supplier ({sup.display_name})",
-                amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-                recommended_resolution="Correct PO link or verify invoice with supplier",
+                db, invoice.org_id, invoice.id, cd["type"], cd["reason"],
+                amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role=cd["assigned_role"],
+                recommended_resolution=cd["recommended_resolution"],
             )
+
+    if not include_missing:
         db.flush()
         return
 

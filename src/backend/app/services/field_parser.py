@@ -438,6 +438,17 @@ def parse_header_fields_deterministic(
             best_d, best_b = max(cand_vals, key=lambda x: x[0])
             out["total"] = ParsedField("total", money2(best_d), Decimal("0"), src_label, best_b)
 
+    # Payment terms (Net 30, 30 days, COD, etc.) — canonical string
+    from app.services.payment_terms import extract_payment_terms
+    pt_text = "\n".join(b.text for b in blocks)
+    pt_val = extract_payment_terms(pt_text)
+    if pt_val:
+        tb = next(
+            (b for b in blocks if re.search(r"\b(?:payment\s*terms?|terms?)\b", b.text, re.I) and extract_payment_terms(b.text)),
+            blocks[0] if blocks else None,
+        )
+        out["payment_terms"] = ParsedField("payment_terms", pt_val, Decimal("0"), src_label, tb)
+
     required = ["invoice_number", "invoice_date", "total"]
     missing = [k for k in required if k not in out]
     return out, missing
@@ -699,6 +710,9 @@ def finalize_fields(
                 checks.append(("known_supplier", any(_alnum(s) == nv for s in known_supplier_names if _alnum(s))))
         elif fname == "myinvois_uid":
             checks.append(("uid_format", 20 <= len(re.sub(r"[^A-Za-z0-9]", "", str(pf.value))) <= 64))
+        elif fname == "payment_terms":
+            from app.services.payment_deadlines import parse_payment_terms_days
+            checks.append(("terms_days_known", parse_payment_terms_days(str(pf.value)) is not None))
 
         src = pf.source if fname != "po_number" else pf.source
         pf.source = "pdf_text" if doc.source_type == "digital_pdf" else ("ocr_glmocr" if "glm" in (doc.ocr_engine or "") else "ocr_rapidocr")
