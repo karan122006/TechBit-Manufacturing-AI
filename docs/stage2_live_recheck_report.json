@@ -1,19 +1,55 @@
 {
   "scanned_count": 15,
   "paid_or_rejected_skipped_count": 6,
-  "failed_count": 3,
-  "passed_count": 12,
-  "new_exceptions_created_count": 4,
+  "failed_count": 15,
+  "passed_count": 0,
+  "new_exceptions_created_count": 14,
   "status_changes": [
     {
-      "invoice_id": "ec38366b-0c0b-4411-b23a-201dd334f158",
-      "invoice_number": "BP-INV-006",
+      "invoice_id": "115220ee-19d3-4dcb-8fbb-b814311171f8",
+      "invoice_number": "BP-INV-007",
       "from": "approved",
       "to": "exception"
     },
     {
-      "invoice_id": "276e9159-fbd3-41d9-bd9d-8a577d7d9a75",
-      "invoice_number": "SCAN-202612-003",
+      "invoice_id": "ee73e9fd-c9f0-4cf5-8f32-bf25e998f34f",
+      "invoice_number": "BP-INV-008",
+      "from": "approved",
+      "to": "exception"
+    },
+    {
+      "invoice_id": "3bcd2c1a-7caf-4a00-a961-46a2f1cfef05",
+      "invoice_number": "BP-INV-009",
+      "from": "approved",
+      "to": "exception"
+    },
+    {
+      "invoice_id": "580c536c-a680-4a76-ba09-54d2e1ee8e82",
+      "invoice_number": "BP-INV-010",
+      "from": "approved",
+      "to": "exception"
+    },
+    {
+      "invoice_id": "4e698e8c-a57e-4679-97e0-0bc729b65aa3",
+      "invoice_number": "BP-INV-011",
+      "from": "awaiting_approval",
+      "to": "exception"
+    },
+    {
+      "invoice_id": "abb5f002-b861-46d9-8883-8b4c6dfcbf29",
+      "invoice_number": "BP-INV-012",
+      "from": "awaiting_approval",
+      "to": "exception"
+    },
+    {
+      "invoice_id": "bb55ab47-d882-4523-b4ac-048d76994852",
+      "invoice_number": "BP-INV-013",
+      "from": "awaiting_approval",
+      "to": "exception"
+    },
+    {
+      "invoice_id": "9ce73fe0-5f47-49de-b419-dc0d035d94bb",
+      "invoice_number": "SCAN-202612-001",
       "from": "awaiting_approval",
       "to": "exception"
     }
@@ -25,8 +61,8 @@
       "po_line_id": "4a4aa5e9-bbdd-4072-b7dc-843ff20e9e5a",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "1500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202611-0017",
@@ -34,8 +70,8 @@
       "po_line_id": "450c57af-a25b-480d-b476-a5f63262e586",
       "line_no": 2,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1000.000"
+      "before": "1000.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202609-0023",
@@ -43,8 +79,8 @@
       "po_line_id": "491e5b45-68a8-4031-88de-5de3fda9a1ef",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "1500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0011",
@@ -52,8 +88,8 @@
       "po_line_id": "12de6e30-177f-409b-bc42-3ce41641b6ad",
       "line_no": 2,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "500.000"
+      "before": "500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0018",
@@ -61,17 +97,8 @@
       "po_line_id": "5475d942-77e3-4aa7-a5b5-cf9e5f03d73b",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "100.000"
-    },
-    {
-      "po_number": "PO-202612-0001",
-      "po_id": "a15c5b9c-c50f-409b-b176-156b952b7bc3",
-      "po_line_id": "c7a0e60c-c393-483e-a586-2a0aea442471",
-      "line_no": 1,
-      "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "100.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202612-0014",
@@ -79,8 +106,8 @@
       "po_line_id": "7fe35ea0-5077-4395-868c-aa7029d054d2",
       "line_no": 2,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "1500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0011",
@@ -88,8 +115,8 @@
       "po_line_id": "9b96f20d-e6b9-4243-82d3-213b23343ee0",
       "line_no": 3,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1000.000"
+      "before": "1000.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0018",
@@ -97,8 +124,8 @@
       "po_line_id": "9ebe00ea-617b-47f9-9fe5-0fc3060e0c32",
       "line_no": 3,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "200.000"
+      "before": "200.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202612-0014",
@@ -106,8 +133,8 @@
       "po_line_id": "b8652717-c978-47dc-bfd0-1a988f20f593",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "1500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202611-0017",
@@ -115,8 +142,8 @@
       "po_line_id": "52ef5d7d-8b3f-41af-beb9-98973e9bd31c",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "1500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202609-0023",
@@ -124,8 +151,8 @@
       "po_line_id": "7a602bbf-80a4-406f-91df-6a345a66ce1d",
       "line_no": 2,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "500.000"
+      "before": "500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202611-0013",
@@ -133,8 +160,8 @@
       "po_line_id": "37334842-d2e0-46ce-abf3-4b37b95adcb9",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1000.000"
+      "before": "1000.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0018",
@@ -142,8 +169,8 @@
       "po_line_id": "3fa24dbe-f2e4-4d8e-a1e2-ca5167fcaab9",
       "line_no": 2,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "1500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0016",
@@ -151,8 +178,8 @@
       "po_line_id": "154b407d-f5ef-4cf6-bc81-6e6365c7e305",
       "line_no": 2,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1000.000"
+      "before": "1000.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0011",
@@ -160,8 +187,8 @@
       "po_line_id": "b0e70e47-5f8d-4860-bf50-ac88a0172b0f",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "500.000"
+      "before": "500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0016",
@@ -169,8 +196,8 @@
       "po_line_id": "4716f8df-5288-4faa-ba51-3cea6f6932da",
       "line_no": 1,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1000.000"
+      "before": "1000.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202610-0016",
@@ -178,17 +205,8 @@
       "po_line_id": "bb90fc90-daae-471c-a043-f8b49a1168b2",
       "line_no": 3,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
-    },
-    {
-      "po_number": "PO-202612-0001",
-      "po_id": "a15c5b9c-c50f-409b-b176-156b952b7bc3",
-      "po_line_id": "0a538fdf-0540-4186-9bd6-eec51534962c",
-      "line_no": 2,
-      "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1500.000"
+      "before": "1500.000",
+      "after": "0.000"
     },
     {
       "po_number": "PO-202611-0013",
@@ -196,15 +214,15 @@
       "po_line_id": "337ac2f0-128d-4b89-8cf3-2a79117dd325",
       "line_no": 2,
       "field": "qty_invoiced_cumulative",
-      "before": "0.000",
-      "after": "1000.000"
+      "before": "1000.000",
+      "after": "0.000"
     }
   ],
   "details": [
     {
       "invoice_id": "ec38366b-0c0b-4411-b23a-201dd334f158",
       "invoice_number": "BP-INV-006",
-      "before_status": "approved",
+      "before_status": "exception",
       "after_status": "exception",
       "failed": true,
       "failed_groups": [
@@ -212,131 +230,217 @@
       ],
       "open_exceptions": [
         "contract_deviation",
+        "incorrect_tax",
         "overdue_invoice"
       ],
       "new_exception_types": [
-        "contract_deviation"
-      ]
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "115220ee-19d3-4dcb-8fbb-b814311171f8",
       "invoice_number": "BP-INV-007",
       "before_status": "approved",
-      "after_status": "approved",
-      "failed": false,
-      "failed_groups": [],
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
       "open_exceptions": [
+        "incorrect_tax",
         "overdue_invoice"
       ],
-      "new_exception_types": []
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "ee73e9fd-c9f0-4cf5-8f32-bf25e998f34f",
       "invoice_number": "BP-INV-008",
       "before_status": "approved",
-      "after_status": "approved",
-      "failed": false,
-      "failed_groups": [],
-      "open_exceptions": [],
-      "new_exception_types": []
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "3bcd2c1a-7caf-4a00-a961-46a2f1cfef05",
       "invoice_number": "BP-INV-009",
       "before_status": "approved",
-      "after_status": "approved",
-      "failed": false,
-      "failed_groups": [],
-      "open_exceptions": [],
-      "new_exception_types": []
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "580c536c-a680-4a76-ba09-54d2e1ee8e82",
       "invoice_number": "BP-INV-010",
       "before_status": "approved",
-      "after_status": "approved",
-      "failed": false,
-      "failed_groups": [],
-      "open_exceptions": [],
-      "new_exception_types": []
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "4e698e8c-a57e-4679-97e0-0bc729b65aa3",
       "invoice_number": "BP-INV-011",
       "before_status": "awaiting_approval",
-      "after_status": "awaiting_approval",
-      "failed": false,
-      "failed_groups": [],
-      "open_exceptions": [],
-      "new_exception_types": []
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "abb5f002-b861-46d9-8883-8b4c6dfcbf29",
       "invoice_number": "BP-INV-012",
       "before_status": "awaiting_approval",
-      "after_status": "awaiting_approval",
-      "failed": false,
-      "failed_groups": [],
-      "open_exceptions": [],
-      "new_exception_types": []
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "bb55ab47-d882-4523-b4ac-048d76994852",
       "invoice_number": "BP-INV-013",
       "before_status": "awaiting_approval",
-      "after_status": "awaiting_approval",
-      "failed": false,
-      "failed_groups": [],
-      "open_exceptions": [],
-      "new_exception_types": []
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "0987e040-33cd-4c43-8f1f-a8bf7ecea2f9",
       "invoice_number": "BP-INV-014",
       "before_status": "exception",
       "after_status": "exception",
-      "failed": false,
-      "failed_groups": [],
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
       "open_exceptions": [
+        "incorrect_tax",
         "price_mismatch"
       ],
-      "new_exception_types": []
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "6e70a919-0ff9-48b4-824f-9b04bf153dcd",
       "invoice_number": "BP-INV-015",
       "before_status": "exception",
       "after_status": "exception",
-      "failed": false,
-      "failed_groups": [],
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
       "open_exceptions": [
+        "incorrect_tax",
         "price_mismatch"
       ],
-      "new_exception_types": []
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "cd0e0789-0b56-4e4c-b5d2-2773ff7cf128",
       "invoice_number": "BP-INV-016",
       "before_status": "exception",
       "after_status": "exception",
-      "failed": false,
-      "failed_groups": [],
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
       "open_exceptions": [
+        "incorrect_tax",
         "qty_mismatch"
       ],
-      "new_exception_types": []
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "8bbd7297-e20a-4511-8925-08d62ffb3e64",
       "invoice_number": "BP-INV-017",
       "before_status": "exception",
       "after_status": "exception",
-      "failed": false,
-      "failed_groups": [],
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
       "open_exceptions": [
+        "incorrect_tax",
         "qty_mismatch"
       ],
-      "new_exception_types": []
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "4243484a-2484-461f-be56-6862d2778702",
@@ -345,27 +449,41 @@
       "after_status": "exception",
       "failed": true,
       "failed_groups": [
+        "tax",
         "duplicate"
       ],
       "open_exceptions": [
-        "duplicate_invoice"
+        "duplicate_invoice",
+        "incorrect_tax"
       ],
-      "new_exception_types": []
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "text_layer",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "9ce73fe0-5f47-49de-b419-dc0d035d94bb",
       "invoice_number": "SCAN-202612-001",
       "before_status": "awaiting_approval",
-      "after_status": "awaiting_approval",
-      "failed": false,
-      "failed_groups": [],
-      "open_exceptions": [],
-      "new_exception_types": []
+      "after_status": "exception",
+      "failed": true,
+      "failed_groups": [
+        "tax"
+      ],
+      "open_exceptions": [
+        "incorrect_tax"
+      ],
+      "new_exception_types": [
+        "incorrect_tax"
+      ],
+      "text_source": "ocr",
+      "printed_tax_rate": "0.06000"
     },
     {
       "invoice_id": "276e9159-fbd3-41d9-bd9d-8a577d7d9a75",
       "invoice_number": "SCAN-202612-003",
-      "before_status": "awaiting_approval",
+      "before_status": "exception",
       "after_status": "exception",
       "failed": true,
       "failed_groups": [
@@ -378,14 +496,12 @@
         "extraction_uncertainty",
         "unknown_supplier"
       ],
-      "new_exception_types": [
-        "duplicate_invoice",
-        "extraction_uncertainty",
-        "unknown_supplier"
-      ]
+      "new_exception_types": [],
+      "text_source": "ocr",
+      "printed_tax_rate": "0.10000"
     }
   ],
-  "backup_path": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_recheck_20261223_091641_040471.db",
+  "backup_path": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_recheck_20261223_094320_180482.db",
   "db_path": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\techbit.db",
-  "ran_at": "2026-12-23T09:16:42.064395+00:00"
+  "ran_at": "2026-12-23T09:43:30.358387+00:00"
 }
