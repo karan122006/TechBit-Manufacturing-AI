@@ -1,0 +1,359 @@
+{
+  "backup_before_demo_regen": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_demo_regen_20261223_114222_075654.db",
+  "backup_before_recheck_script": "C:\\Users\\karan\\Desktop\\TechBit-Manufacturing-AI\\src\\backend\\backups\\techbit_pre_recheck_20261223_114238_963036.db",
+  "live_integrity_after_all": "ok",
+  "precision_auto_untouched_vs_pre_regen_backup": true,
+  "precision_auto_untouched_by_recheck": true,
+  "precision_auto_snapshot_contents": {
+    "org": 1,
+    "suppliers": 1,
+    "purchase_orders": 0,
+    "invoices": 0,
+    "exceptions": 0,
+    "documents": 0,
+    "tolerance_policies": 0,
+    "org_memberships": 1,
+    "users": 1,
+    "audit_log": 0
+  },
+  "demo_status_counts": {
+    "paid": 5,
+    "approved": 5,
+    "awaiting_approval": 4,
+    "exception": 6
+  },
+  "demo_status_counts_before_recheck": {
+    "paid": 5,
+    "approved": 5,
+    "awaiting_approval": 4,
+    "exception": 6
+  },
+  "total_demo_invoices": 20,
+  "demo_exception_row_status_counts": {
+    "open": 6
+  },
+  "nonterminal_exception_statuses": [
+    "open"
+  ],
+  "open_exceptions_total_demo": 6,
+  "open_exceptions_by_type": {
+    "price_mismatch": 2,
+    "qty_mismatch": 2,
+    "duplicate_invoice": 1,
+    "incorrect_tax": 1
+  },
+  "invoices_with_open_exceptions_count": 6,
+  "invoices_in_exception_status_count": 6,
+  "clean_invoices_pdf_label_and_tax_all_ok": true,
+  "clean_invoices_checked_count": 14,
+  "clean_invoice_rates": {
+    "0.1": 10,
+    "0.05": 4
+  },
+  "paid_payment_records_count": 5,
+  "paid_payment_amounts_match_invoice_total": true,
+  "po_qty_invoiced_changes_by_recheck_count": 22,
+  "po_recv_acc_rej_changed_count": 0,
+  "po_qty_invoiced_changes_sample": [
+    {
+      "po_number": "PO-202611-0017",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0",
+      "after": "1500"
+    },
+    {
+      "po_number": "PO-202611-0017",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0",
+      "after": "1000"
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0",
+      "after": "100"
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 2,
+      "field": "qty_invoiced_cumulative",
+      "before": "0",
+      "after": "1500"
+    },
+    {
+      "po_number": "PO-202610-0018",
+      "line_no": 3,
+      "field": "qty_invoiced_cumulative",
+      "before": "0",
+      "after": "200"
+    },
+    {
+      "po_number": "PO-202612-0007",
+      "line_no": 1,
+      "field": "qty_invoiced_cumulative",
+      "before": "0",
+      "after": "100"
+    }
+  ],
+  "per_invoice": [
+    {
+      "invoice_number": "BP-INV-001",
+      "status": "paid",
+      "subtotal": "76350.00",
+      "tax": "7635.00",
+      "tax_rate": "0.1",
+      "total": "83985.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-002",
+      "status": "paid",
+      "subtotal": "13000.00",
+      "tax": "650.00",
+      "tax_rate": "0.05",
+      "total": "13650.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-003",
+      "status": "paid",
+      "subtotal": "154900.00",
+      "tax": "15490.00",
+      "tax_rate": "0.1",
+      "total": "170390.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-004",
+      "status": "paid",
+      "subtotal": "16000.00",
+      "tax": "800.00",
+      "tax_rate": "0.05",
+      "total": "16800.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-005",
+      "status": "paid",
+      "subtotal": "36650.00",
+      "tax": "3665.00",
+      "tax_rate": "0.1",
+      "total": "40315.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-006",
+      "status": "approved",
+      "subtotal": "69500.00",
+      "tax": "6950.00",
+      "tax_rate": "0.1",
+      "total": "76450.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-007",
+      "status": "approved",
+      "subtotal": "51875.00",
+      "tax": "5187.50",
+      "tax_rate": "0.1",
+      "total": "57062.50",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-008",
+      "status": "approved",
+      "subtotal": "193600.00",
+      "tax": "19360.00",
+      "tax_rate": "0.1",
+      "total": "212960.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-009",
+      "status": "approved",
+      "subtotal": "90750.00",
+      "tax": "4537.50",
+      "tax_rate": "0.05",
+      "total": "95287.50",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-010",
+      "status": "approved",
+      "subtotal": "247750.00",
+      "tax": "24775.00",
+      "tax_rate": "0.1",
+      "total": "272525.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-011",
+      "status": "awaiting_approval",
+      "subtotal": "65150.00",
+      "tax": "6515.00",
+      "tax_rate": "0.1",
+      "total": "71665.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-012",
+      "status": "awaiting_approval",
+      "subtotal": "56400.00",
+      "tax": "2820.00",
+      "tax_rate": "0.05",
+      "total": "59220.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-013",
+      "status": "awaiting_approval",
+      "subtotal": "22125.00",
+      "tax": "2212.50",
+      "tax_rate": "0.1",
+      "total": "24337.50",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-014",
+      "status": "exception",
+      "subtotal": "209126.00",
+      "tax": "20912.60",
+      "tax_rate": "0.1",
+      "total": "230038.60",
+      "open_exception_types": [
+        "price_mismatch"
+      ],
+      "open_exception_statuses": [
+        "open"
+      ],
+      "open_exception_reasons": [
+        "Price variance on 2 line(s)"
+      ]
+    },
+    {
+      "invoice_number": "BP-INV-015",
+      "status": "exception",
+      "subtotal": "35840.00",
+      "tax": "1792.00",
+      "tax_rate": "0.05",
+      "total": "37632.00",
+      "open_exception_types": [
+        "price_mismatch"
+      ],
+      "open_exception_statuses": [
+        "open"
+      ],
+      "open_exception_reasons": [
+        "Price variance on 1 line(s)"
+      ]
+    },
+    {
+      "invoice_number": "BP-INV-016",
+      "status": "exception",
+      "subtotal": "12900.00",
+      "tax": "1290.00",
+      "tax_rate": "0.1",
+      "total": "14190.00",
+      "open_exception_types": [
+        "qty_mismatch"
+      ],
+      "open_exception_statuses": [
+        "open"
+      ],
+      "open_exception_reasons": [
+        "Quantity mismatch on 1 line(s)"
+      ]
+    },
+    {
+      "invoice_number": "BP-INV-017",
+      "status": "exception",
+      "subtotal": "45000.00",
+      "tax": "4500.00",
+      "tax_rate": "0.1",
+      "total": "49500.00",
+      "open_exception_types": [
+        "qty_mismatch"
+      ],
+      "open_exception_statuses": [
+        "open"
+      ],
+      "open_exception_reasons": [
+        "Quantity mismatch on 1 line(s)"
+      ]
+    },
+    {
+      "invoice_number": "BP-INV-018",
+      "status": "exception",
+      "subtotal": "114625.00",
+      "tax": "5731.25",
+      "tax_rate": "0.1",
+      "total": "120356.25",
+      "open_exception_types": [
+        "incorrect_tax"
+      ],
+      "open_exception_statuses": [
+        "open"
+      ],
+      "open_exception_reasons": [
+        "Incorrect tax: Printed SST/tax rate (10.00%) and tax amount disagree: tax is RM 5731.25, but 10.00% on subtotal RM 114625.00 expects RM 11462.50"
+      ]
+    },
+    {
+      "invoice_number": "SCAN-202612-001",
+      "status": "awaiting_approval",
+      "subtotal": "100000.00",
+      "tax": "10000.00",
+      "tax_rate": "0.1",
+      "total": "110000.00",
+      "open_exception_types": [],
+      "open_exception_statuses": [],
+      "open_exception_reasons": []
+    },
+    {
+      "invoice_number": "BP-INV-001",
+      "status": "exception",
+      "subtotal": "76350.00",
+      "tax": "7635.00",
+      "tax_rate": "0.1",
+      "total": "83985.00",
+      "open_exception_types": [
+        "duplicate_invoice"
+      ],
+      "open_exception_statuses": [
+        "open"
+      ],
+      "open_exception_reasons": [
+        "Duplicate of paid invoice BP-INV-001 (same supplier & invoice number)"
+      ]
+    }
+  ]
+}
