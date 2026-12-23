@@ -32,6 +32,7 @@ def upsert_open_exception(
     amount_at_risk: Decimal | float | int = Decimal("0"),
     assigned_role: str = "manager",
     recommended_resolution: Optional[str] = None,
+    overwrite_reason: bool = True,
 ) -> ExceptionRecord:
     """Create an open exception of exc_type, or update an existing non-terminal one of that type.
 
@@ -50,7 +51,8 @@ def upsert_open_exception(
     risk = Decimal(str(amount_at_risk or 0)).quantize(Decimal("0.01"))
     now = datetime.now(timezone.utc)
     if existing is not None:
-        existing.reason = reason
+        if overwrite_reason:
+            existing.reason = reason
         existing.amount_at_risk = float(risk)
         if assigned_role:
             existing.assigned_role = assigned_role

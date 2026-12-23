@@ -190,6 +190,10 @@ def test_syner_lookalike_with_sinar_sst_and_po_not_linked(env):
     st2, sid2, _ = _inv_state(S, inv_id)
     assert st2 == "exception"
     assert sid2 is None
+    # Specific impersonation reason must not be clobbered by /process generic fallback
+    exs_after = _excs(S, inv_id)
+    unk_after = [e for e in exs_after if e[0] == "unknown_supplier"]
+    assert unk_after and any("impersonation" in e[1] for e in unk_after), f"Impersonation reason lost after /process: {exs_after}"
 
 
 def test_sinar_exact_match_links_cleanly_and_matches_awaiting_approval(env):

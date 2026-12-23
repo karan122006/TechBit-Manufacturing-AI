@@ -77,8 +77,14 @@ def _make_invoice(S, org_id, total=Decimal("2000.00"), status="exception", inv_n
     db.add(doc)
     db.flush()
     num = inv_num or f"INV-{uuid4().hex[:6]}"
+    from app.models.supplier import Supplier
+    sup = db.query(Supplier).filter(Supplier.org_id == oid).first()
+    if sup is None:
+        sup = Supplier(org_id=oid, display_name="Linked Supplier Sdn Bhd", is_active=True)
+        db.add(sup)
+        db.flush()
     inv = Invoice(
-        org_id=oid, document_id=doc.id, invoice_number=num, invoice_number_norm=num.replace("-", ""),
+        org_id=oid, supplier_id=sup.id, document_id=doc.id, invoice_number=num, invoice_number_norm=num.replace("-", ""),
         invoice_date=date.today(), due_date=date.today() + timedelta(days=30), currency="MYR",
         subtotal=total, tax=Decimal("0"), total=total, status=status, gate_passed=False,
     )

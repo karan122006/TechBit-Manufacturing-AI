@@ -20,12 +20,14 @@ router = APIRouter(prefix="/exceptions", tags=["exceptions"])
 def list_exceptions_route(
     status: Optional[str] = None,
     exc_type: Optional[str] = None,
+    type: Optional[str] = None,
+    invoice_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_user),
     current_org_id: UUID = Depends(get_current_user_org),
 ):
-    """List exceptions for the organization."""
-    exs = list_exceptions(db, current_org_id, status=status, exc_type=exc_type)
+    """List exceptions for the organization (optional status, type/exc_type, invoice_id filters)."""
+    exs = list_exceptions(db, current_org_id, status=status, exc_type=exc_type or type, invoice_id=invoice_id)
     return [_exception_to_dict(e) for e in exs]
 
 

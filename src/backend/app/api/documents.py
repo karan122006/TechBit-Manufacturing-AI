@@ -636,6 +636,11 @@ def approve_invoice_human(
     apply_record_control_checks(db, inv, actor_id=current_user.id, include_missing=False)
     if inv.duplicate_of is not None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot approve invoice linked as duplicate_of another invoice")
+    if inv.supplier_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot approve invoice without a verified linked supplier (supplier_id is None). Link a known supplier and resolve supplier exceptions first.",
+        )
 
     # Stage 2 Task 1: NEVER resolve exceptions via invoice approve. Every non-terminal exception
     # must be resolved individually through /exceptions/{id}/actions with role, limit & SoD checks.
@@ -834,10 +839,25 @@ def _invoice_to_dict(invoice: Invoice) -> dict:
         for f in field_rows
     ]
 
+    exc_rows = (
+        db.query(ExceptionRecord).filter(ExceptionRecord.invoice_id == invoice.id).all()
+        if db is not None else []
+    )
+    exc_list = [
+        {
+            "id": str(e.id), "type": e.type, "status": e.status, "reason": e.reason,
+            "amount_at_risk": money_str(e.amount_at_risk or 0), "assigned_role": e.assigned_role,
+            "recommended_resolution": e.recommended_resolution,
+        }
+        for e in sorted(exc_rows, key=lambda e: (0 if e.status not in ("resolved", "rejected") else 1, e.created_at or datetime.min))
+    ]
+
     return {
         "id": str(invoice.id),
         "org_id": str(invoice.org_id),
         "document_id": str(invoice.document_id),
+        "exceptions": exc_list,
+        "payment_terms": invoice.payment_terms,
         "supplier_id": str(invoice.supplier_id) if invoice.supplier_id else None,
         "po_id": str(invoice.po_id) if invoice.po_id else None,
         "invoice_number": invoice.invoice_number,

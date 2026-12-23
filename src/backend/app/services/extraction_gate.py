@@ -174,8 +174,11 @@ def evaluate_extraction_gate(
         if _fsource(pf) == "human":
             continue  # human-verified field
         conf = _fconf(pf)
-        if conf < FIELD_FLOOR or _fstatus(pf) != "validated":
-            failures.append(f"Core field {fname} confidence ({conf}) below threshold {FIELD_FLOOR} or pending review")
+        if conf < FIELD_FLOOR:
+            failures.append(f"Core field {fname} confidence ({conf}) below threshold ({FIELD_FLOOR})")
+            mark(fname)
+        elif _fstatus(pf) != "validated":
+            failures.append(f"Core field {fname} requires review (validation_status={_fstatus(pf)}, confidence={conf})")
             mark(fname)
 
     # --- Non-core MyInvois UID caution on OCR images ---

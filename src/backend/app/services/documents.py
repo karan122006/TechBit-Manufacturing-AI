@@ -376,6 +376,11 @@ def create_invoice_from_document(
             dedup_issues[t] = iss
     identity_issues = list(dedup_issues.values())
 
+    # Pre-gate status baseline (avoid compounding gate marks across extraction -> DB gate passes)
+    for fdata in field_records.values():
+        if fdata.get("source") != "human":
+            fdata["validation_status"] = "validated" if Decimal(str(fdata["confidence"])) >= CONFIDENCE_FIELD_FLOOR else "pending_review"
+
     blocking_supplier_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change"}
     has_blocking_supplier = any(i["type"] in blocking_supplier_types for i in identity_issues)
 
@@ -633,12 +638,13 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
         return
 
     if invoice.supplier_id is None:
-        # If an existing unknown_supplier exception is already open, upsert updates its reason cleanly
+        # Only create unknown_supplier if none exists — never overwrite specific impersonation reason
         upsert_open_exception(
             db, invoice.org_id, invoice.id, "unknown_supplier",
             "Invoice supplier is not linked/verified against supplier master data",
             amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
             recommended_resolution="Confirm supplier identity via supplier master before matching/approving",
+            overwrite_reason=False,
         )
     if po is None:
         upsert_open_exception(

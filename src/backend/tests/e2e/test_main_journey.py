@@ -137,11 +137,11 @@ def _terminate_proc(proc: subprocess.Popen) -> None:
     if proc is None or proc.poll() is not None:
         return
     try:
-        proc.terminate()
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=15)
         proc.wait(timeout=10)
     except Exception:
         try:
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=15)
+            proc.kill()
         except Exception:
             pass
 

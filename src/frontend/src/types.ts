@@ -129,6 +129,8 @@ export interface Invoice {
   paid_amount?: Money
   lines?: InvoiceLine[]
   fields?: InvoiceField[]
+  payment_terms?: string
+  exceptions?: ExceptionItem[]
 }
 
 export interface ExceptionItem {
@@ -137,6 +139,7 @@ export interface ExceptionItem {
   invoice_id: string
   type: string
   status: string
+  assigned_role?: string
   amount_at_risk: Money
   reason: string
   recommended_resolution?: string

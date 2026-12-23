@@ -185,6 +185,8 @@ def perform_exception_action(
             strict_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change", "contract_deviation", "extraction_uncertainty"}
             if inv.status == INV_REJECTED:
                 inv.status = INV_REJECTED
+            elif inv.supplier_id is None:
+                inv.status = INV_EXCEPTION
             elif other_open > 0 or pending_fields > 0 or inv.duplicate_of is not None:
                 inv.status = INV_EXCEPTION if other_open > 0 else (INV_EXTRACTION_REVIEW if pending_fields > 0 else INV_AWAITING_APPROVAL)
             elif exception.type in strict_types or hold_amount is not None and Decimal(str(hold_amount)) > 0:
@@ -332,6 +334,7 @@ def list_exceptions(
     org_id: UUID,
     status: Optional[str] = None,
     exc_type: Optional[str] = None,
+    invoice_id: Optional[UUID] = None,
 ) -> list[ExceptionRecord]:
     """List exceptions for an organization with optional filters."""
     query = db.query(ExceptionRecord).filter(ExceptionRecord.org_id == org_id)
@@ -339,6 +342,8 @@ def list_exceptions(
         query = query.filter(ExceptionRecord.status == status)
     if exc_type:
         query = query.filter(ExceptionRecord.type == exc_type)
+    if invoice_id is not None:
+        query = query.filter(ExceptionRecord.invoice_id == invoice_id)
     return query.order_by(ExceptionRecord.created_at.desc()).all()
 
 

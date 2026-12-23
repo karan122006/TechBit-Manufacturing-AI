@@ -1,25 +1,29 @@
 """Authentication routes: login, logout, register."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user
+from app.api.deps import get_db, get_current_user, oauth2_scheme
 from app.config import settings
+from app.models.revoked_token import RevokedToken
 from app.models.user import User, UserMembership
 from app.schemas.user import Token, TokenData, UserCreate, UserRead
 from app.services.auth import (
-    authenticate_user, create_access_token, get_password_hash,
+    authenticate_user, create_access_token, decode_access_token, get_password_hash, verify_password,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+MAX_FAILED_LOGINS = 5
+LOCK_DURATION_MINUTES = 15
+
 
 @router.post("/login", response_model=Token)
 def login(form_data: dict, db: Session = Depends(get_db)):
-    """Authenticate user and return access token."""
+    """Authenticate user with 15-minute lockout after 5 failed logins; issue jti-bearing JWT."""
     email = form_data.get("email")
     password = form_data.get("password")
     if not email or not password:
@@ -27,12 +31,49 @@ def login(form_data: dict, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email and password required",
         )
-    user = authenticate_user(db, email, password)
-    if not user:
+
+    now = datetime.now(timezone.utc)
+    user = db.query(User).filter(User.email == email).first()
+
+    if user is not None and getattr(user, "locked_until", None) is not None:
+        lu = user.locked_until
+        lu_aware = lu if lu.tzinfo else lu.replace(tzinfo=timezone.utc)
+        if lu_aware > now:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Account is locked for 15 minutes after 5 failed logins (locked until {lu_aware.isoformat()})",
+            )
+        # Lock expired -> reset counter and lock
+        user.locked_until = None
+        user.failed_login_attempts = 0
+        db.add(user)
+
+    if user is None or not verify_password(password, user.hashed_password) or not user.is_active:
+        if user is not None:
+            attempts = (getattr(user, "failed_login_attempts", 0) or 0) + 1
+            user.failed_login_attempts = attempts
+            if attempts >= MAX_FAILED_LOGINS:
+                user.locked_until = now + timedelta(minutes=LOCK_DURATION_MINUTES)
+                db.add(user)
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail=f"Incorrect email or password. Account locked for {LOCK_DURATION_MINUTES} minutes after {MAX_FAILED_LOGINS} failed logins.",
+                )
+            db.add(user)
+            db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
         )
+
+    # Successful login resets failed counters
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    user.last_login = now
+    db.add(user)
+    db.commit()
+
     # Get user's primary org for token
     membership = (
         db.query(UserMembership)
@@ -47,8 +88,26 @@ def login(form_data: dict, db: Session = Depends(get_db)):
 
 
 @router.post("/logout")
-def logout(current_user: User = Depends(get_current_user)):
-    """Logout (client-side token discard)."""
+def logout(
+    token: str = Depends(oauth2_scheme),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Logout: persist token jti in SQLite revoked_tokens so it is rejected on future requests."""
+    payload = decode_access_token(token) or {}
+    jti = payload.get("jti")
+    exp_ts = payload.get("exp")
+    exp_dt = datetime.fromtimestamp(exp_ts, tz=timezone.utc) if exp_ts else None
+    now = datetime.now(timezone.utc)
+
+    if jti:
+        existing = db.query(RevokedToken).filter(RevokedToken.jti == jti).first()
+        if existing is None:
+            db.add(RevokedToken(jti=str(jti), user_id=current_user.id, expires_at=exp_dt))
+        # Opportunistic cleanup of already-expired revocation rows (safe — tokens past exp are invalid anyway)
+        db.query(RevokedToken).filter(RevokedToken.expires_at.is_not(None), RevokedToken.expires_at < now).delete(synchronize_session=False)
+        db.commit()
+
     return {"message": "Logged out"}
 
 

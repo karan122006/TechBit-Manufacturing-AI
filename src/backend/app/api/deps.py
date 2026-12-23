@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import SessionLocal
+from app.models.revoked_token import RevokedToken
 from app.models.user import User, UserMembership
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -40,6 +41,17 @@ async def get_current_user(
             raise credentials_exception
     except JWTError:
         raise credentials_exception
+
+    # Stage 2 Task 6: reject tokens revoked on logout (jti stored in SQLite revoked_tokens)
+    jti = payload.get("jti")
+    if jti:
+        revoked = db.query(RevokedToken).filter(RevokedToken.jti == jti).first()
+        if revoked is not None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been revoked (logged out)",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
 
     try:
         user_uuid = UUID(user_id) if isinstance(user_id, str) else user_id
