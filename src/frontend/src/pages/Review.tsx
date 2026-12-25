@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { api } from '../api'
 import { ExceptionItem, FieldEvidence, Invoice, InvoiceEntity, PurchaseOrder, fmtMoney } from '../types'
 import { PageKey } from '../Layout'
+import DecisionPanel from '../components/DecisionPanel'
 
 interface ReviewProps {
   initialInvoiceId?: string | null
@@ -30,6 +31,8 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   // What the screen is doing right now ('' = idle). Shown as a status bar; disables actions.
   const [busy, setBusy] = useState('')
   const [allDone, setAllDone] = useState(false)
+  // Bumped after any field save so the decision panel recomputes what to pay
+  const [decisionKey, setDecisionKey] = useState(0)
 
   useEffect(() => {
     api.get<any[]>('/custom-fields').then(setCustomFields).catch(() => {})
@@ -159,6 +162,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
       setBusy('Checking the invoice again…')
       const fresh = await loadDetail(invoice.id, { keepMsg: true })
       await refreshInvoices()
+      setDecisionKey((k) => k + 1)
       const what = changed ? `${field} changed ${oldVal} → ${newVal}` : `${field} confirmed (unchanged)`
       const fields = latestFields(fresh)
       const lows = fields.filter((x) => isLowConf(x))
@@ -197,6 +201,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
       setBusy('Checking the invoice again…')
       const fresh = await loadDetail(invoice.id, { keepMsg: true })
       await refreshInvoices()
+      setDecisionKey((k) => k + 1)
       setAllDone(true)
       setMsg(`✓ Confirmed ${lows.length} field(s): ${lows.map((x) => x.field).join(', ')}. Status: ${fresh?.status ?? 'unchanged'}.`)
     } catch (e: any) {
@@ -343,6 +348,18 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
         </div>
       )}
 
+      {selectedId && (
+        <DecisionPanel
+          invoiceId={selectedId}
+          refreshKey={decisionKey}
+          onChanged={() => { refreshInvoices().catch(() => {}); loadDetail(selectedId, { keepMsg: true }) }}
+          onOpenExceptions={onNavigate ? () => onNavigate('exceptions', 'open') : undefined}
+        />
+      )}
+
+      {invoice && (
+        <h3 className="pt-2 text-base font-semibold text-slate-900">Document and extracted fields</h3>
+      )}
       {invoice && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* LEFT: Document image with bbox highlight overlay */}
@@ -483,31 +500,9 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
               )}
             </div>
 
-            {/* Side-by-side financial summary */}
-            <div className="bg-white rounded-lg border border-slate-200 p-4">
-              <h3 className="text-sm font-semibold text-slate-800 mb-2">Invoice vs PO Summary</h3>
-              <div className="text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-slate-500">Invoice Total</span><span className="font-semibold">{fmtMoney(invoice.total)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">PO Total</span><span className="font-semibold">{po ? fmtMoney(po.total_amount) : '-'}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Status</span><span className="font-semibold">{invoice.status}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Lines</span><span>{(invoice.lines || []).length}</span></div>
-              </div>
-              {(invoice.lines || []).map((ln) => (
-                <div key={ln.id} className="mt-2 text-xs text-slate-600 border-t pt-1">
-                  <div>{ln.description} — {ln.qty} {ln.uom} × {fmtMoney(ln.unit_price)} = {fmtMoney(ln.amount)}</div>
-                  <div className="text-[11px] text-slate-500">
-                    {[
-                      ln.sku ? `SKU: ${ln.sku}` : null,
-                      ln.hs_code ? `HS: ${ln.hs_code}` : null,
-                      ln.discount_pct ? `Disc: ${ln.discount_pct}%` : null,
-                      ln.tax_rate ? `Tax rate: ${ln.tax_rate}` : null,
-                      ln.batch ? `Batch: ${ln.batch}` : null,
-                    ].filter(Boolean).join(' · ') || null}
-                  </div>
-                </div>
-              ))}
-            </div>
-
+            <details className="bg-white rounded-lg border border-slate-200 p-4 group">
+              <summary className="cursor-pointer text-sm font-semibold text-slate-800">Captured data &amp; custom fields <span className="font-normal text-slate-500">(search, export, define new fields)</span></summary>
+              <div className="mt-3 space-y-4">
             {/* Capture-everything extra fields, tables & custom fields */}
             <div className="bg-white rounded-lg border border-slate-200 p-4" data-testid="review-extra-entities">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -610,6 +605,8 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                 <button onClick={addCustomField} className="bg-slate-800 text-white text-xs px-3 py-1 rounded hover:bg-slate-900" data-testid="add-custom-field-btn">Add Field</button>
               </div>
             </div>
+              </div>
+            </details>
           </div>
         </div>
       )}

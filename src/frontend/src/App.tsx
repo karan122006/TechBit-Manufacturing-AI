@@ -83,7 +83,7 @@ export default function App() {
       onLogout={handleLogout}
       user={user}
     >
-      {currentPage === 'dashboard' && <Dashboard onNavigate={navigate} />}
+      {currentPage === 'dashboard' && <Dashboard onNavigate={navigate} onOpenReview={(id) => { setReviewInvoiceId(id); navigate('review') }} />}
       {currentPage === 'suppliers' && <Suppliers />}
       {currentPage === 'purchase-orders' && <PurchaseOrders />}
       {currentPage === 'goods-receipts' && <GoodsReceipts />}
