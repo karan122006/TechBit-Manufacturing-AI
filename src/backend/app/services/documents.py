@@ -382,7 +382,7 @@ def create_invoice_from_document(
     myinvois_uid = field_records.get("myinvois_uid", {}).get("value")
 
     # Fix #1: printed SST rate extraction -> invoice.tax_rate column + field record
-    from app.services.tax_validation import extract_printed_tax_rate, parse_tax_rate_value, validate_invoice_tax_and_math
+    from app.services.tax_validation import extract_printed_tax_rate, parse_tax_rate_value
     tax_rate_val = None
     if manual_overrides and manual_overrides.get("tax_rate") is not None:
         tax_rate_val = parse_tax_rate_value(manual_overrides["tax_rate"])
@@ -472,6 +472,12 @@ def create_invoice_from_document(
     # Stage 2 Task 3: shared extraction gate (applied to merged field_records after human overrides)
     from app.services.extraction_gate import evaluate_extraction_gate
 
+    # One tax decision, shared by the gate below and the exception logic further down.
+    from app.services.invoice_assessment import assess_tax
+    tax_assessment = assess_tax(
+        subtotal=subtotal, tax=tax, total=total, line_items=line_items, full_text=full_text,
+        tax_id=sst_val or None, invoice_date=inv_date, printed_tax_rate=tax_rate_val,
+    )
     real_extraction = bool(line_items) or len(full_text.strip()) >= 30
     gate_failed = False
     gate_failures: list[str] = []
@@ -505,7 +511,7 @@ def create_invoice_from_document(
         g_passed, g_failures, g_review_fields = evaluate_extraction_gate(
             field_records, line_items, ext.source_type,
             po_exists=po_exists_flag, po_supplier_match=po_sup_match_flag,
-            allowed_tax_rates=gate_rates, tax_country=gate_country,
+            allowed_tax_rates=gate_rates, tax_country=gate_country, tax_verdict=tax_assessment,
         )
         for fname in g_review_fields:
             if fname in field_records and field_records[fname].get("source") != "human":
@@ -522,7 +528,6 @@ def create_invoice_from_document(
 
     # Stage 3 Part A: detect jurisdiction (stored with confidence & evidence on Invoice) and currency
     from app.services.jurisdiction import detect_jurisdiction as _detect_jurisdiction
-    from app.services.tax_engine import validate_invoice_global
 
     detected_ccy_raw = detect_currency_code_global(full_text)
     currency_val = detected_ccy_raw or "MYR"
@@ -535,11 +540,6 @@ def create_invoice_from_document(
     j_det = _detect_jurisdiction(full_text, currency=currency_val if currency_val != "MYR" else None, tax_id=sst_val or None, invoice_date=inv_date)
 
     # Tax validation — one decision for the app, the re-check, the buyer kit and the benchmarks
-    from app.services.invoice_assessment import assess_tax
-    tax_assessment = assess_tax(
-        subtotal=subtotal, tax=tax, total=total, line_items=line_items, full_text=full_text,
-        tax_id=sst_val or None, invoice_date=inv_date, printed_tax_rate=tax_rate_val,
-    )
     has_incorrect_tax = bool(tax_assessment["tax_issues"])
     incorrect_tax_reason = tax_assessment["reason"]
     non_my_tax_flag = has_incorrect_tax and tax_assessment["engine"] == "global"

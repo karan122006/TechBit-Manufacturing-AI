@@ -71,6 +71,7 @@ def evaluate_extraction_gate(
     po_supplier_match: Optional[bool] = None,
     allowed_tax_rates: Optional[list[Decimal]] = None,
     tax_country: Optional[str] = None,
+    tax_verdict: Optional[dict[str, Any]] = None,
 ) -> tuple[bool, list[str], list[str]]:
     """Evaluate all gate rules. Returns (passed, failures, review_field_names).
 
@@ -138,8 +139,14 @@ def evaluate_extraction_gate(
             failures.append(f"Subtotal + tax ({sub} + {tx} = {sub + tx}) != total ({tot})")
             mark("total", "tax", "subtotal")
 
-    # --- 4. Valid jurisdiction-pack tax rate ---
-    if "tax" in fields and "subtotal" in fields:
+    # --- 4. Tax is valid for the jurisdiction ---
+    # The single-rate rule ("tax / subtotal must equal one valid rate") cannot read invoices with
+    # several rate bands (19% + 7%, 10% + 8%) or split taxes, and used to fail correct invoices.
+    # When the caller has the shared tax decision (invoice_assessment.assess_tax) and it found no
+    # tax issue, the rule is skipped. When the decision did find a tax issue, the rule applies
+    # exactly as before, so an implausible implied rate still sends the invoice to review.
+    tax_verified_ok = tax_verdict is not None and not tax_verdict.get("tax_issues")
+    if not tax_verified_ok and "tax" in fields and "subtotal" in fields:
         sub = Decimal(str(_fval(fields["subtotal"])))
         tx = Decimal(str(_fval(fields["tax"])))
         should_check_rate = allowed_tax_rates is None or bool(allowed_tax_rates)

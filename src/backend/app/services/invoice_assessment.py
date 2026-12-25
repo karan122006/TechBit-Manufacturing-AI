@@ -99,3 +99,37 @@ def assess_tax(
         elif g["verdict"] == "review":
             out["regime_unverified"] = True
     return out
+
+
+def assess_extracted(fields: dict[str, Any], line_items: list[dict[str, Any]], full_text: str) -> dict[str, Any]:
+    """assess_tax with the inputs derived exactly as the upload flow derives them.
+
+    ``fields`` maps field name -> value (or an object with ``.value``). Used by the buyer
+    self-test kit and the benchmarks so they measure the decision the app makes.
+    """
+    from datetime import date
+
+    from app.services.supplier_identity import extract_sst_or_tax_id
+    from app.services.tax_validation import extract_printed_tax_rate
+
+    def val(name):
+        v = fields.get(name)
+        return getattr(v, "value", v)
+
+    def dec(name):
+        v = val(name)
+        return None if v in (None, "") else Decimal(str(v))
+
+    inv_date = None
+    if val("invoice_date"):
+        try:
+            inv_date = date.fromisoformat(str(val("invoice_date")))
+        except ValueError:
+            inv_date = None
+    out = assess_tax(
+        subtotal=dec("subtotal"), tax=dec("tax"), total=dec("total"), line_items=line_items,
+        full_text=full_text, tax_id=extract_sst_or_tax_id(full_text or ""), invoice_date=inv_date,
+        printed_tax_rate=extract_printed_tax_rate(full_text or ""),
+    )
+    out.setdefault("review_reasons", [])
+    return out

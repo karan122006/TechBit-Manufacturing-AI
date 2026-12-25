@@ -24,8 +24,8 @@ BACKEND = ROOT / "src" / "backend"
 sys.path.insert(0, str(BACKEND))
 
 from app.services.invoice_pipeline import run_invoice_extraction
-from app.services.jurisdiction import detect_currency_code, detect_jurisdiction
-from app.services.tax_engine import validate_invoice_global
+from app.config import settings
+from app.services.invoice_assessment import assess_extracted
 from app.services.tax_packs import list_packs, load_pack, primary_rate_for_date, valid_rates_for_date
 
 DATE = "2026-12-20"
@@ -238,15 +238,10 @@ def _render(text: str, directory: Path, stem: str, pages: int = 1) -> dict[str, 
 def _run_one(path: Path, kind: str, expected: str) -> dict:
     mime = "application/pdf" if path.suffix == ".pdf" else "image/jpeg"
     started = time.perf_counter()
-    ext = run_invoice_extraction(str(path), mime, ocr_option="rapidocr", use_llm_fallback=False)
-    fields = {k: v.value for k, v in ext.fields.items()}
-    invoice = {k: fields.get(k) for k in ("subtotal", "tax", "total", "currency")}
-    currency = detect_currency_code(ext.full_text)
-    det = detect_jurisdiction(ext.full_text, currency=currency)
-    tax = validate_invoice_global(
-        invoice, ext.line_items, currency=currency, doc_text=ext.full_text,
-        invoice_date=fields.get("invoice_date"),
-    )
+    ext = run_invoice_extraction(str(path), mime, ocr_option=settings.ocr_provider, use_llm_fallback=False)
+    # Measure the decision the app makes on upload, not a separate validator call.
+    tax = assess_extracted(ext.fields, ext.line_items, ext.full_text)
+    det = tax["jurisdiction"]
     actual = tax["verdict"]
     safe_mismatch_review = expected == "flag" and actual == "review"
     return {
