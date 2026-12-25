@@ -17,6 +17,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 
 from app.services.jurisdiction import detect_jurisdiction, normalize_script_text
+from app.services.label_synonyms import contains_label
 from app.services.tax_packs import (
     effective_rate_entries, load_pack, match_any_wording, valid_rates_for_date, validate_tax_id_format,
 )
@@ -122,6 +123,39 @@ def validate_invoice_global(
     checks_run: list[str] = []
     computed_tax_bands: list[dict[str, Any]] = []
     expected_total_repr: Optional[Decimal] = None
+
+    # Missing values are a readability problem, not evidence of bad tax math.
+    # Stop before arithmetic so an unreadable correct invoice cannot be
+    # misclassified as an incorrect-tax document.
+    missing_fields = []
+    if inv_sub is None:
+        missing_fields.append("subtotal")
+    if inv_total_raw is None or _dec(inv_total_raw) is None:
+        missing_fields.append("total")
+    tax_expected = (
+        _g(invoice, "tax") is not None
+        or printed_tax_rate is not None
+        or tax_bands
+        or contains_label(txt_norm, "tax")
+    )
+    if _g(invoice, "tax") is None and tax_expected:
+        missing_fields.append("tax")
+    if missing_fields:
+        issues = [{
+            "type": "field_unreadable",
+            "field": field,
+            "detail": f"Could not read {field} from the invoice",
+        } for field in missing_fields]
+        review_reasons = [f"could not read {field}" for field in missing_fields]
+        checks_run.append("required_field_readability")
+        return _build_result(
+            verdict="review", issues=issues, tax_issues=[],
+            review_reasons=review_reasons, country=resolved_code,
+            j_conf=j_conf, det=det, tax_regime_verified=False,
+            checks_run=checks_run, line_sum=Decimal("0"),
+            expected_total=None, bands=[], inv_tax=inv_tax,
+            inv_sub=inv_sub, arithmetic_valid=False,
+        )
 
     # ================= 1. UNIVERSAL ARITHMETIC (every jurisdiction incl. unknown) =================
     checks_run.append("line_amount_equals_qty_x_price_minus_discount")
