@@ -182,8 +182,10 @@ def parse_global_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
                     rel = err / max(abs(a), Decimal("1"))
                     if rel < Decimal("0.03") or err <= Decimal("0.10"):
                         score = err + Decimal(str(100 - k)) * Decimal("0.0001")
-                        if best_err is None or err < best_err:
-                            best_err = err
+                        # Rank by score (error, then prefer the rightmost amount = the line total),
+                        # not raw error: "DN50 50 820.00 41,000.00" has two exact triples.
+                        if best_err is None or score < best_err:
+                            best_err = score
                             best = (last[i][0], q, last[j][0], p, last[k][0], a, txt.find(last[i][0]))
         if best is None:
             # 2-number row (qty or price + amount): price + amount -> qty=1
@@ -359,3 +361,29 @@ def extract_table_entities(doc: DocumentRead, line_items: list[dict[str, Any]], 
                     block=li.get("block"), norm=f"line={idx};field={fld}",
                 ))
     return out
+
+
+def _lines_sum_matches(items: list[dict[str, Any]], subtotal: Any) -> bool:
+    if not items or subtotal is None:
+        return False
+    try:
+        total = sum((Decimal(str(i["amount"])) for i in items), Decimal("0"))
+        return abs(total - Decimal(str(subtotal))) <= Decimal("0.05")
+    except Exception:
+        return False
+
+
+def choose_line_items(legacy: list[dict[str, Any]], global_items: list[dict[str, Any]], subtotal: Any) -> list[dict[str, Any]]:
+    """Pick between the legacy and the column-aware line readings.
+
+    Legacy wins whenever it is non-empty and not contradicted; the global reading replaces it only
+    when legacy lines miss the printed subtotal and the global lines hit it exactly.
+    """
+    if not legacy:
+        return global_items
+    if _lines_sum_matches(legacy, subtotal):
+        return legacy
+    if _lines_sum_matches(global_items, subtotal):
+        return global_items
+    return legacy
+
