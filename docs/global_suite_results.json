@@ -1,0 +1,368 @@
+{
+  "suite": "stage-3-global",
+  "run_date": "2026-12-25",
+  "code_version": "working tree at execution time",
+  "external_data_used": false,
+  "benchmarks": [
+    {
+      "name": "C1 pack coverage",
+      "total": 22,
+      "passed": 22,
+      "checks": [
+        {
+          "country": "AE",
+          "currency": "AED",
+          "rates": 2,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "AU",
+          "currency": "AUD",
+          "rates": 2,
+          "sources": 1,
+          "schema_complete": true
+        },
+        {
+          "country": "CA",
+          "currency": "CAD",
+          "rates": 8,
+          "sources": 3,
+          "schema_complete": true
+        },
+        {
+          "country": "CN",
+          "currency": "CNY",
+          "rates": 7,
+          "sources": 3,
+          "schema_complete": true
+        },
+        {
+          "country": "CZ",
+          "currency": "CZK",
+          "rates": 5,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "DE",
+          "currency": "EUR",
+          "rates": 5,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "FR",
+          "currency": "EUR",
+          "rates": 6,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "GB",
+          "currency": "GBP",
+          "rates": 4,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "ID",
+          "currency": "IDR",
+          "rates": 5,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "IN",
+          "currency": "INR",
+          "rates": 6,
+          "sources": 3,
+          "schema_complete": true
+        },
+        {
+          "country": "JP",
+          "currency": "JPY",
+          "rates": 5,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "MY",
+          "currency": "MYR",
+          "rates": 6,
+          "sources": 4,
+          "schema_complete": true
+        },
+        {
+          "country": "NL",
+          "currency": "EUR",
+          "rates": 4,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "NZ",
+          "currency": "NZD",
+          "rates": 3,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "PH",
+          "currency": "PHP",
+          "rates": 2,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "SA",
+          "currency": "SAR",
+          "rates": 3,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "SE",
+          "currency": "SEK",
+          "rates": 4,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "SG",
+          "currency": "SGD",
+          "rates": 4,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "TH",
+          "currency": "THB",
+          "rates": 3,
+          "sources": 3,
+          "schema_complete": true
+        },
+        {
+          "country": "UA",
+          "currency": "UAH",
+          "rates": 4,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "US",
+          "currency": "USD",
+          "rates": 0,
+          "sources": 2,
+          "schema_complete": true
+        },
+        {
+          "country": "VN",
+          "currency": "VND",
+          "rates": 5,
+          "sources": 2,
+          "schema_complete": true
+        }
+      ]
+    },
+    {
+      "name": "C2 generated validation",
+      "total": 330,
+      "passed": 330,
+      "elapsed_seconds": 13.446042,
+      "cases_by_kind": {
+        "clean": 66,
+        "wrong_tax": 66,
+        "line_mismatch": 66,
+        "total_mismatch": 66,
+        "unknown": 66
+      },
+      "sample_rows": [
+        {
+          "country": "AE",
+          "kind": "clean",
+          "repeat": 1,
+          "expected": "pass",
+          "actual": "pass",
+          "correct": true,
+          "issue_types": [],
+          "review_reasons": []
+        },
+        {
+          "country": "AE",
+          "kind": "clean",
+          "repeat": 2,
+          "expected": "pass",
+          "actual": "pass",
+          "correct": true,
+          "issue_types": [],
+          "review_reasons": []
+        },
+        {
+          "country": "AE",
+          "kind": "clean",
+          "repeat": 3,
+          "expected": "pass",
+          "actual": "pass",
+          "correct": true,
+          "issue_types": [],
+          "review_reasons": []
+        },
+        {
+          "country": "AE",
+          "kind": "wrong_tax",
+          "repeat": 1,
+          "expected": "flag",
+          "actual": "flag",
+          "correct": true,
+          "issue_types": [
+            "incorrect_tax"
+          ],
+          "review_reasons": [
+            "tax or arithmetic check failed \u2014 review required"
+          ]
+        },
+        {
+          "country": "AE",
+          "kind": "wrong_tax",
+          "repeat": 2,
+          "expected": "flag",
+          "actual": "flag",
+          "correct": true,
+          "issue_types": [
+            "incorrect_tax"
+          ],
+          "review_reasons": [
+            "tax or arithmetic check failed \u2014 review required"
+          ]
+        },
+        {
+          "country": "AE",
+          "kind": "wrong_tax",
+          "repeat": 3,
+          "expected": "flag",
+          "actual": "flag",
+          "correct": true,
+          "issue_types": [
+            "incorrect_tax"
+          ],
+          "review_reasons": [
+            "tax or arithmetic check failed \u2014 review required"
+          ]
+        },
+        {
+          "country": "AE",
+          "kind": "line_mismatch",
+          "repeat": 1,
+          "expected": "flag",
+          "actual": "flag",
+          "correct": true,
+          "issue_types": [
+            "subtotal_mismatch"
+          ],
+          "review_reasons": [
+            "tax or arithmetic check failed \u2014 review required"
+          ]
+        },
+        {
+          "country": "AE",
+          "kind": "line_mismatch",
+          "repeat": 2,
+          "expected": "flag",
+          "actual": "flag",
+          "correct": true,
+          "issue_types": [
+            "subtotal_mismatch"
+          ],
+          "review_reasons": [
+            "tax or arithmetic check failed \u2014 review required"
+          ]
+        },
+        {
+          "country": "AE",
+          "kind": "line_mismatch",
+          "repeat": 3,
+          "expected": "flag",
+          "actual": "flag",
+          "correct": true,
+          "issue_types": [
+            "subtotal_mismatch"
+          ],
+          "review_reasons": [
+            "tax or arithmetic check failed \u2014 review required"
+          ]
+        },
+        {
+          "country": "AE",
+          "kind": "total_mismatch",
+          "repeat": 1,
+          "expected": "flag",
+          "actual": "flag",
+          "correct": true,
+          "issue_types": [
+            "total_mismatch"
+          ],
+          "review_reasons": [
+            "tax or arithmetic check failed \u2014 review required"
+          ]
+        }
+      ],
+      "correctness_by_kind": {
+        "clean": {
+          "total": 66,
+          "passed": 66
+        },
+        "line_mismatch": {
+          "total": 66,
+          "passed": 66
+        },
+        "total_mismatch": {
+          "total": 66,
+          "passed": 66
+        },
+        "unknown": {
+          "total": 66,
+          "passed": 66
+        },
+        "wrong_tax": {
+          "total": 66,
+          "passed": 66
+        }
+      }
+    },
+    {
+      "name": "C3 capture/volume simulation",
+      "documents": 1000,
+      "captured_fields_and_line_cells": 10000,
+      "review_documents": 0,
+      "review_rate": 0.0,
+      "elapsed_seconds": 40.975908,
+      "documents_per_second": 24.405,
+      "countries": {
+        "AE": 46,
+        "AU": 46,
+        "CA": 46,
+        "CN": 46,
+        "CZ": 46,
+        "DE": 46,
+        "FR": 46,
+        "GB": 46,
+        "ID": 46,
+        "IN": 46,
+        "JP": 45,
+        "MY": 45,
+        "NL": 45,
+        "NZ": 45,
+        "PH": 45,
+        "SA": 45,
+        "SE": 45,
+        "SG": 45,
+        "TH": 45,
+        "UA": 45,
+        "US": 45,
+        "VN": 45
+      },
+      "measurement_scope": "deterministic tax/entity contract; OCR and disk I/O excluded"
+    }
+  ]
+}
