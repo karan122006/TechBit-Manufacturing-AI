@@ -386,4 +386,3 @@ def choose_line_items(legacy: list[dict[str, Any]], global_items: list[dict[str,
     if _lines_sum_matches(global_items, subtotal):
         return global_items
     return legacy
-
