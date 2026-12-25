@@ -313,10 +313,14 @@ def run_invoice_extraction(
     # Global multilingual fallback ONLY for fields still missing (never overwrites legacy values)
     from app.services.tax_text_parse import parse_global_money_fallback
     hdr_fields = parse_global_money_fallback(hdr_fields, doc)
-    # Fallback line items for international tables when legacy parser found none
-    if not line_items:
-        from app.services.table_extraction import parse_global_line_items
-        line_items = parse_global_line_items(doc)
+    # One reading of the totals area for every layout; only used when the values above don't add up.
+    from app.services.summary_amounts import reconcile_summary_fields
+    hdr_fields = reconcile_summary_fields(hdr_fields, doc)
+    # Line items: keep the legacy parser's lines unless they don't add up to the subtotal and the
+    # column-aware global parser's lines do (legacy lines used to win even when clearly wrong).
+    from app.services.table_extraction import parse_global_line_items, choose_line_items
+    sub_pf = hdr_fields.get("subtotal")
+    line_items = choose_line_items(line_items, parse_global_line_items(doc), sub_pf.value if sub_pf else None)
 
     # Grounding + derived confidence
     extra_gt = "\n".join(glm_text_by_page.values()) if glm_text_by_page else ""

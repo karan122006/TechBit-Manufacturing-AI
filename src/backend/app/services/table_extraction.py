@@ -90,8 +90,38 @@ def _segment_to_column(seg: TextBlock, cols: list[dict[str, Any]]) -> Optional[d
     return best
 
 
-def _extract_row_numbers_and_rates(text: str, style: str) -> tuple[list[tuple[str, Decimal]], list[Decimal], list[Decimal]]:
-    """Extract numeric tokens (text, Decimal) plus percent tokens (discount/tax rates)."""
+def row_cells(doc: DocumentRead, row: TextBlock) -> list[TextBlock]:
+    """The column cells (layout segments) that make up one visual row, left to right.
+
+    Rows join every word with a space, which erases column boundaries; reading numbers from
+    the joined text lets a space-tolerant number pattern glue neighbouring columns together
+    ("SB-2 150 8.20 1,230.00" -> one token). Cells keep those boundaries.
+    """
+    h = max(1.0, row.bbox[3] - row.bbox[1])
+    cells = []
+    for b in doc.blocks:
+        if b.page != row.page:
+            continue
+        overlap = min(b.bbox[3], row.bbox[3]) - max(b.bbox[1], row.bbox[1])
+        if overlap >= 0.5 * min(h, max(1.0, b.bbox[3] - b.bbox[1])):
+            cells.append(b)
+    cells.sort(key=lambda b: b.bbox[0])
+    return cells or [row]
+
+
+def _extract_row_numbers_and_rates(text: str, style: str, cells: Optional[list[str]] = None) -> tuple[list[tuple[str, Decimal]], list[Decimal], list[Decimal]]:
+    """Extract numeric tokens (text, Decimal) plus percent tokens (discount/tax rates).
+
+    When ``cells`` is given, numbers are read cell by cell so tokens never span two columns.
+    """
+    if cells:
+        nums_all: list[tuple[str, Decimal]] = []
+        pct_all: list[Decimal] = []
+        for cell in cells:
+            n, pc, _ = _extract_row_numbers_and_rates(cell, style)
+            nums_all.extend(n)
+            pct_all.extend(pc)
+        return nums_all, pct_all, []
     t = text.replace("\u00a0", " ")
     percents: list[Decimal] = []
     for m in re.finditer(r"(\d+(?:[.,]\d+)?)\s*%", t):
@@ -129,7 +159,7 @@ def parse_global_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
                 break
             continue
 
-        nums, percents, _ = _extract_row_numbers_and_rates(txt, style)
+        nums, percents, _ = _extract_row_numbers_and_rates(txt, style, cells=[c.text for c in row_cells(doc, b)])
         if len(nums) < 2:
             # Continuation of previous description (text line without numbers)
             if items and len(txt) > 3 and not re.search(r"\d", txt):
@@ -152,8 +182,10 @@ def parse_global_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
                     rel = err / max(abs(a), Decimal("1"))
                     if rel < Decimal("0.03") or err <= Decimal("0.10"):
                         score = err + Decimal(str(100 - k)) * Decimal("0.0001")
-                        if best_err is None or err < best_err:
-                            best_err = err
+                        # Rank by score (error, then prefer the rightmost amount = the line total),
+                        # not raw error: "DN50 50 820.00 41,000.00" has two exact triples.
+                        if best_err is None or score < best_err:
+                            best_err = score
                             best = (last[i][0], q, last[j][0], p, last[k][0], a, txt.find(last[i][0]))
         if best is None:
             # 2-number row (qty or price + amount): price + amount -> qty=1
@@ -329,3 +361,28 @@ def extract_table_entities(doc: DocumentRead, line_items: list[dict[str, Any]], 
                     block=li.get("block"), norm=f"line={idx};field={fld}",
                 ))
     return out
+
+
+def _lines_sum_matches(items: list[dict[str, Any]], subtotal: Any) -> bool:
+    if not items or subtotal is None:
+        return False
+    try:
+        total = sum((Decimal(str(i["amount"])) for i in items), Decimal("0"))
+        return abs(total - Decimal(str(subtotal))) <= Decimal("0.05")
+    except Exception:
+        return False
+
+
+def choose_line_items(legacy: list[dict[str, Any]], global_items: list[dict[str, Any]], subtotal: Any) -> list[dict[str, Any]]:
+    """Pick between the legacy and the column-aware line readings.
+
+    Legacy wins whenever it is non-empty and not contradicted; the global reading replaces it only
+    when legacy lines miss the printed subtotal and the global lines hit it exactly.
+    """
+    if not legacy:
+        return global_items
+    if _lines_sum_matches(legacy, subtotal):
+        return legacy
+    if _lines_sum_matches(global_items, subtotal):
+        return global_items
+    return legacy

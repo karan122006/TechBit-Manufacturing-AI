@@ -75,7 +75,7 @@ withholding:
 rounding:
   mode: per_total
   decimals: 2
-tax_id_regex: (?:\d{9}[A-Z]|M\d{7}[A-Z])
+tax_id_regex: (?:\d{9}[A-Z]|M\d{7}[A-Z]|M\d-\d{7}-\d)
 requires_label_for_id: false
 arithmetic_only: false
 plausibility_rate_range: null

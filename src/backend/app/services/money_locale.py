@@ -92,8 +92,8 @@ def parse_money_decimal(val: Any, style: str = "standard") -> Optional[Decimal]:
         else:
             after = s.split(",")[1]
             if len(after) == 3:
-                # A three-digit suffix is a thousands group in standard
-                # invoices and in zero-decimal currencies (JPY/KRW/IDR/VND).
+                # A single comma followed by exactly three digits is a thousands separator in
+                # practice ("51,200", "Rp 60,000"); decimal commas carry 1-2 digits ("51,20").
                 s = s.replace(",", "")
             else:
                 s = s.replace(",", ".")

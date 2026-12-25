@@ -37,21 +37,12 @@ SCENARIOS = (
 DEVELOPMENT_TEMPLATES = tuple(range(10))
 HOLDOUT_TEMPLATES = tuple(range(10, 15))
 TEMPLATE_NAMES = {
-    0: "classic",
-    1: "header_block",
-    2: "pipe_columns",
-    3: "tax_percent_column",
-    4: "summary_table",
-    5: "right_labels",
-    6: "net_labels",
-    7: "spaced_columns",
-    8: "seller_buyer_header",
-    9: "compact_footer",
-    10: "holdout_euro_labels",
-    11: "holdout_taxable_value",
-    12: "holdout_amount_due",
-    13: "holdout_localized_header",
-    14: "holdout_currency_first",
+    0: "classic", 1: "header_block", 2: "pipe_columns",
+    3: "tax_percent_column", 4: "summary_table", 5: "right_labels",
+    6: "net_labels", 7: "spaced_columns", 8: "seller_buyer_header",
+    9: "compact_footer", 10: "holdout_euro_labels",
+    11: "holdout_taxable_value", 12: "holdout_amount_due",
+    13: "holdout_localized_header", 14: "holdout_currency_first",
 }
 
 
@@ -62,12 +53,11 @@ def _font(size: int):
     return ImageFont.load_default()
 
 
-def _apply_template(body: str, template: int, code: str) -> str:
+def _apply_template(body: str, template: int) -> str:
     lines = body.splitlines()
     if template == 0:
         return body
     if template == 1:
-        # Header block with seller/buyer metadata before invoice fields.
         return "\n".join(["Seller: Global Supplier Ltd", "Bill to: Buyer Company",
                            "Reference block", *lines])
     if template == 2:
@@ -89,8 +79,7 @@ def _apply_template(body: str, template: int, code: str) -> str:
                 out.append(line)
         return "\n".join(out)
     if template == 6:
-        return "\n".join(line.replace("Subtotal:", "Net amount:")
-                         for line in lines)
+        return "\n".join(line.replace("Subtotal:", "Net amount:") for line in lines)
     if template == 7:
         return "\n".join(line.replace(" ", "   ", 1) if "Widget" in line else line
                          for line in lines)
@@ -98,18 +87,14 @@ def _apply_template(body: str, template: int, code: str) -> str:
         return "\n".join(["Sold by: Global Supplier Ltd", "Customer: Buyer Company", *lines])
     if template == 9:
         return "\n".join(line.replace("Subtotal:", "Net total:")
-                         .replace("Total:", "Amount payable:")
-                         for line in lines)
+                         .replace("Total:", "Amount payable:") for line in lines)
     if template == 10:
         return "\n".join(line.replace("Subtotal:", "Nettobetrag:")
-                         .replace("Total:", "Gesamtbetrag:")
-                         for line in lines)
+                         .replace("Total:", "Gesamtbetrag:") for line in lines)
     if template == 11:
-        return "\n".join(line.replace("Subtotal:", "Taxable value:")
-                         for line in lines)
+        return "\n".join(line.replace("Subtotal:", "Taxable value:") for line in lines)
     if template == 12:
-        return "\n".join(line.replace("Total:", "Amount due:")
-                         for line in lines)
+        return "\n".join(line.replace("Total:", "Amount due:") for line in lines)
     if template == 13:
         return "\n".join(["Invoice summary / Resumen de factura", *lines])
     if template == 14:
@@ -219,7 +204,7 @@ def _case(code: str, scenario: str, number: int, template: int = 0) -> tuple[str
     if scenario == "unknown":
         body = body.replace(country, "Generic Supplier").replace(currency, "ZZZ")
         expected = "review"
-    return _apply_template(body, template, code), expected
+    return _apply_template(body, template), expected
 
 
 def _render(text: str, directory: Path, stem: str, pages: int = 1) -> dict[str, Path]:
@@ -296,7 +281,7 @@ def main() -> int:
             for scenario in SCENARIOS:
                 case_no += 1
                 template = template_set[(case_no - 1) % len(template_set)]
-                text, expected = _case(code, scenario, case_no, template=template)
+                text, expected = _case(code, scenario, case_no, template)
                 renders = _render(text, directory, f"{code}_{scenario}_{case_no}", pages=2 if scenario == "multi_page" else 1)
                 selected = {args.kind: renders[args.kind]} if args.kind else renders
                 for kind, path in selected.items():

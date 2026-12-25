@@ -197,6 +197,21 @@ def detect_jurisdiction(
         except re.error:
             continue
 
+    # Registration numbers are often grouped for readability
+    # ("GB 123 4567 89"). Validate the compact form but retain the original
+    # spaced value in evidence.
+    spaced_id_re = re.compile(
+        r"(?<![A-Za-z0-9])(?:[A-Za-z]{0,3}[\s-]*)?\d(?:[\d\s-]{7,24})\d(?![A-Za-z0-9])"
+    )
+    for line in norm.splitlines():
+        label_match = id_label_re.search(line)
+        if not label_match:
+            continue
+        tail = line[label_match.end():]
+        for match in spaced_id_re.finditer(tail):
+            candidate = match.group(0).strip()
+            _score_tax_id_candidate(candidate, line, "explicit_tax_id")
+
     # 2. Currency channel
     cur_code = detect_currency_code(norm, explicit_currency=currency)
     cur_map = _CURRENCY_CODE_MAP.get(cur_code or "", [])
