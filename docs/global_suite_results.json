@@ -1,7 +1,7 @@
 {
   "suite": "stage-3-global",
   "run_date": "2026-12-25",
-  "code_version": "working tree at execution time",
+  "code_version": "553c88c4e4db4d3a1159c9980daa12dfd85db1cd",
   "external_data_used": false,
   "benchmarks": [
     {
@@ -169,7 +169,7 @@
       "name": "C2 generated validation",
       "total": 330,
       "passed": 330,
-      "elapsed_seconds": 13.446042,
+      "elapsed_seconds": 7.136651,
       "cases_by_kind": {
         "clean": 66,
         "wrong_tax": 66,
@@ -336,8 +336,8 @@
       "captured_fields_and_line_cells": 10000,
       "review_documents": 0,
       "review_rate": 0.0,
-      "elapsed_seconds": 40.975908,
-      "documents_per_second": 24.405,
+      "elapsed_seconds": 39.073203,
+      "documents_per_second": 25.593,
       "countries": {
         "AE": 46,
         "AU": 46,
