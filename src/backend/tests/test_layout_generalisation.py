@@ -69,6 +69,14 @@ CASES = [
      [("Linear guide LG-15", 4, 12800, "10%")],
      [("Subtotal", 51200), ("Consumption tax 10%", 5120), ("Total", 56320)], False, 0,
      ("51200", "5120", "56320"), "pass"),
+    ("jp_two_consumption_tax_bands", "Mikawa Seimitsu KK", "Registration No.: T5555123456789", "JPY",
+     [("Ball screw BS-12", 3, 18000, "10%"), ("Staff canteen meals", 30, 700, "8%")],
+     [("Subtotal", 75000), ("Consumption tax 10%", 5400), ("Consumption tax 8%", 1680), ("Amount due", 82080)], False, 0,
+     ("75000", "7080", "82080"), "pass"),
+    ("in_igst_model_number_in_description", "Narmada Valves Pvt Ltd", "GSTIN: 24AAACN1234F1Z9", "INR",
+     [("Gate valve DN80", 80, 1250.00, "18%")],
+     [("Taxable value", 100000.00), ("IGST 18%", 18000.00), ("Amount due", 118000.00)], False, 2,
+     ("100000.00", "18000.00", "118000.00"), "pass"),
 ]
 
 
