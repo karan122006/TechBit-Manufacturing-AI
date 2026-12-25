@@ -57,7 +57,9 @@ class DocumentRead:
 
     @property
     def full_text(self) -> str:
-        return "\n".join(self.lines)
+        # Reading-order rows, so a label and its amount stay on one line ("IGST @18%  INR 7,380.00").
+        # Column segments split them onto separate lines when the amount is right-aligned.
+        return "\n".join(b.text for b in self.rows)
 
 
 def render_pdf_pages_png(pdf_path: str, dpi: int = 150, out_dir: Optional[str] = None) -> list[tuple[bytes, tuple[int, int]]]:
@@ -84,7 +86,7 @@ def render_pdf_pages_png(pdf_path: str, dpi: int = 150, out_dir: Optional[str] =
     return results
 
 
-def _group_rows_and_segments(raw_items: list[TextBlock]) -> tuple[list[TextBlock], list[TextBlock]]:
+def _group_rows_and_segments(raw_items: list[TextBlock], estimate_tilt: bool = True) -> tuple[list[TextBlock], list[TextBlock]]:
     """Group detected text boxes into visual rows and column-aware segments.
 
     - rows: full horizontal row joined with spaces (for line items and left+label merges)
@@ -121,6 +123,10 @@ def _group_rows_and_segments(raw_items: list[TextBlock]) -> tuple[list[TextBlock
                     if abs(dy / dx) < 0.12:
                         pair_slopes.append(dy / dx)
         slope = statistics.median(pair_slopes) if len(pair_slopes) >= 3 else 0.0
+        # Text-layer (digital) PDFs carry upright coordinates: there is no tilt to correct.
+        # Estimating one from word pairs picks up pairs from adjacent rows and shears the rows.
+        if not estimate_tilt:
+            slope = 0.0
         # Clamp tiny slopes to 0 for straight PDFs
         if abs(slope) < 0.002:
             slope = 0.0
@@ -222,7 +228,7 @@ def read_digital_pdf_blocks(pdf_path: str) -> DocumentRead:
                     page_size=[pw, ph], conf=None,
                 ))
 
-    segs, rows = _group_rows_and_segments(raw)
+    segs, rows = _group_rows_and_segments(raw, estimate_tilt=False)
     return DocumentRead(
         blocks=segs, row_blocks=rows, source_type="digital_pdf", page_count=len(page_sizes)
     )

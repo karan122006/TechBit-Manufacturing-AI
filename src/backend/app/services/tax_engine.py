@@ -17,6 +17,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 
 from app.services.jurisdiction import detect_jurisdiction, normalize_script_text
+from app.services.label_synonyms import contains_label
 from app.services.tax_packs import (
     effective_rate_entries, load_pack, match_any_wording, valid_rates_for_date, validate_tax_id_format,
 )
@@ -24,7 +25,6 @@ from app.services.tax_text_parse import (
     is_credit_note_text, is_explicit_tax_inclusive, parse_amounts_by_labels,
     parse_labelled_tax_id, parse_tax_lines, _CHARGE_RE, _FREIGHT_RE, _WHT_RE,
 )
-from app.services.label_synonyms import contains_label
 from app.services.tax_components import (
     check_compound_or_alternative, check_split_tax, check_withholding_lines, rate_subtype, round_dec,
 )
@@ -124,20 +124,21 @@ def validate_invoice_global(
     computed_tax_bands: list[dict[str, Any]] = []
     expected_total_repr: Optional[Decimal] = None
 
-    # Readability is a safety boundary. Do not reinterpret missing values as
-    # zero and then report arithmetic/tax fraud on an otherwise valid invoice.
+    # Missing values are a readability problem, not evidence of bad tax math.
+    # Stop before arithmetic so an unreadable correct invoice cannot be
+    # misclassified as an incorrect-tax document.
     missing_fields = []
     if inv_sub is None:
         missing_fields.append("subtotal")
     if inv_total_raw is None or _dec(inv_total_raw) is None:
         missing_fields.append("total")
-    tax_printed = (
+    tax_expected = (
         _g(invoice, "tax") is not None
         or printed_tax_rate is not None
         or tax_bands
         or contains_label(txt_norm, "tax")
     )
-    if _g(invoice, "tax") is None and tax_printed:
+    if _g(invoice, "tax") is None and tax_expected:
         missing_fields.append("tax")
     if missing_fields:
         issues = [{
