@@ -1,0 +1,102 @@
+country: UA
+country_name: Ukraine
+currency: UAH
+currencies:
+- UAH
+tax_names:
+- ПДВ
+- VAT
+- податок на додану вартість
+tax_labels:
+- ПДВ
+- VAT
+- податку на додану вартість
+standard_rate: '0.20'
+rates:
+- rate: '0.20'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2008-01-01'
+  effective_to: null
+  notes: 20% base VAT rate (ПКУ ст. 194)
+- rate: '0.14'
+  kind: reduced_agri
+  applies_to:
+  - goods
+  effective_from: '2021-03-01'
+  effective_to: null
+  notes: 14% reduced rate on specified agricultural products (milk etc. from 1 Mar 2021)
+- rate: '0.07'
+  kind: reduced_med
+  applies_to:
+  - goods
+  - services
+  effective_from: '2015-01-01'
+  effective_to: null
+  notes: 7% on medical goods and certain medical services
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '2011-01-01'
+  effective_to: null
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- ставка 0%
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- звільнено від пдв
+- не підлягає оподаткуванню
+reverse_charge_wording:
+- податок на додану вартість сплачує одержувач
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: (?:\d{8}|\d{10}|\d{12})
+requires_label_for_id: true
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- грн
+- UAH
+- ₴
+decimal_style: european
+address_keywords:
+- ukraine
+- україна
+- київ
+- kyiv
+- харків
+- львів
+- одеса
+sources:
+- authority: Державна податкова служба України (ДПС) — ПДВ ставки ПКУ ст. 194
+  url: https://zp.tax.gov.ua/media-ark/news-ark/952569.html
+  accessed: '2026-12-25'
+  note: 'Official DPS explanation citing Art. 194.1.1 Tax Code: ''ПДВ становить 20 відсотків, 7 і 14 відсотків бази оподаткування'';
+    0% export; base 20%'
+- authority: ДПС України — Формування індивідуального податкового номера платників ПДВ (п. 1.6 Порядку № 1130)
+  url: https://dp.tax.gov.ua/media-ark/news-ark/print-417830.html
+  accessed: '2026-12-25'
+  note: 'Individual taxpayer numbers for VAT: 12-digit (also 10-digit prior algorithm); legal entities use 8-digit ЄДРПОУ
+    / 10-digit tax number'

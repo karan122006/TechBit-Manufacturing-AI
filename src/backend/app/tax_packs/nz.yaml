@@ -1,0 +1,91 @@
+country: NZ
+country_name: New Zealand
+currency: NZD
+currencies:
+- NZD
+tax_names:
+- GST
+- Goods and Services Tax
+tax_labels:
+- GST
+- Goods and Services Tax
+standard_rate: '0.15'
+rates:
+- rate: '0.15'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2010-10-01'
+  effective_to: null
+  notes: GST increased from 12.5% to 15% on 1 October 2010
+- rate: '0.125'
+  kind: standard_old
+  applies_to:
+  - goods
+  - services
+  effective_from: '1989-07-01'
+  effective_to: '2010-09-30'
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '1986-10-01'
+  effective_to: null
+price_inclusive_normal: true
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- exempt supplies
+reverse_charge_wording:
+- reverse charge
+- reverse-charge
+- customer to account for vat
+- tax to be accounted for by recipient
+- recipient liable for tax
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: \d{8,9}
+requires_label_for_id: true
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- NZ$
+- NZD
+- $
+decimal_style: standard
+address_keywords:
+- new zealand
+- auckland
+- wellington
+- christchurch
+- hamilton
+- nzbn
+sources:
+- authority: Inland Revenue (IRD) New Zealand — GST
+  url: https://ird.govt.nz/gst
+  accessed: '2026-12-25'
+  note: GST is charged at a rate of 15% (current rate; 15% since 1 October 2010)
+- authority: Inland Revenue (IRD) — IRD numbers
+  url: https://ird.govt.nz/contact-us/contact-us-index.html
+  accessed: '2026-12-25'
+  note: IRD number is an eight or nine digit number

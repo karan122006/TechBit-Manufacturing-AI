@@ -33,6 +33,9 @@ Policy: TechBit uses only libraries and models with permissive licences — **MI
 | `rapidfuzz` (4.0.1) — supplier fuzzy name scoring only (never auto-links fuzzy matches) | **MIT** | Verified `importlib.metadata` (`License-Expression: MIT`); installed locally in `.venv` |
 | `shapely` | BSD-3-Clause | Verified `importlib.metadata` |
 | `reportlab` (used for synthetic test invoice generation) | BSD (ReportLab BSD license) | Verified `importlib.metadata` (BSD) |
+| **PP-OCRv5 multilingual mobile recognition models** used via RapidOCR (`latin_PP-OCRv5_rec_mobile`, `eslav_PP-OCRv5_rec_mobile`, `arabic_PP-OCRv5_rec_mobile`, `th_PP-OCRv5_rec_mobile`, `ch_PP-OCRv5_rec_mobile`) — downloaded into gitignored `src/data/external/ocr_models/` from RapidOCR's official ModelScope model repository | **Apache-2.0** | Verified RapidOCR `default_models.yaml` (`v3.10.0`) — all models registered there are Apache-2.0 (same policy as line above); upstream copyright PaddlePaddle Authors (Baidu). Detection continues to use bundled `ch_PP-OCRv5_det_mobile.onnx` |
+| `arabic-reshaper` (3.1.0) — test-only Arabic text shaping for Stage 3 C2 generated PDFs (not imported by `app/`) | **MIT** | Verified `importlib.metadata` `License: MIT` (installed locally in `.venv`, recorded in `requirements-dev.txt`) |
+| **Explicitly excluded (licence policy)**: `python-bidi` (optional `rapidocr[rtl]` dependency for visual RTL display reordering) | **LGPL** (classifier `License :: OSI Approved :: GNU Library or Lesser General Public License (LGPL)`) | **NOT installed, NOT imported, NOT used.** Verified via PyPI JSON metadata (`python-bidi` 0.6.12 classifiers). Arabic CTC recognition uses RapidOCR's Apache-2.0 ONNX model directly in logical character order (`Rec.lang_type` set so bidi display hook is skipped) and reverses per-segment for text matching — no LGPL dependency introduced |
 
 ### PaddleOCR-VL — Licence verified, runtime approach decision recorded
 
@@ -65,6 +68,7 @@ Policy: TechBit uses only libraries and models with permissive licences — **MI
 | `bcrypt` | Apache-2.0 | |
 | `cryptography` | Apache-2.0 OR BSD-3-Clause | |
 | `openpyxl`, `et_xmlfile` | MIT | |
+| `pyarrow` 27.0.0 (Parquet reader for Stage 3 benchmark datasets — test/benchmark tooling only in `requirements-dev.txt`, never imported by `app/`) | **Apache-2.0** (`License-Expression: Apache-2.0` in `importlib.metadata`; Apache Arrow wheel also bundles third-party dependency notices inside wheel LICENSE files) | Verified `importlib.metadata.metadata("pyarrow")["License-Expression"]` |
 | `httpx2`, `httpcore2` | BSD-3-Clause | |
 | `pytest` | MIT | |
 | `pytest-asyncio` | Apache-2.0 | |

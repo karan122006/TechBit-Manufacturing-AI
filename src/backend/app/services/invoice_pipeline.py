@@ -49,6 +49,7 @@ class InvoiceExtractionResult:
     duration_seconds: float = 0.0
     full_text: str = ""
     gate_failures: list[str] = field(default_factory=list)
+    document_read: Optional[Any] = None
 
     def all_review_fields(self) -> list[str]:
         out = []
@@ -301,6 +302,10 @@ def run_invoice_extraction(
     # Line items deterministic
     line_items = parse_line_items(doc)
 
+    # Global multilingual fallback ONLY for fields still missing (never overwrites legacy values)
+    from app.services.tax_text_parse import parse_global_money_fallback
+    hdr_fields = parse_global_money_fallback(hdr_fields, doc)
+
     # Grounding + derived confidence
     extra_gt = "\n".join(glm_text_by_page.values()) if glm_text_by_page else ""
     hdr_fields = finalize_fields(hdr_fields, line_items, doc, ctx, extra_grounding_text=extra_gt)
@@ -377,4 +382,5 @@ def run_invoice_extraction(
         duration_seconds=duration,
         full_text=doc.full_text,
         gate_failures=gate_failures if not gate_passed else [],
+        document_read=doc,
     )

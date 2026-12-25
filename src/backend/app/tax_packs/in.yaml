@@ -1,0 +1,145 @@
+country: IN
+country_name: India
+currency: INR
+currencies:
+- INR
+tax_names:
+- GST
+- CGST
+- SGST
+- IGST
+- UTGST
+tax_labels:
+- GST
+- CGST
+- SGST
+- IGST
+- UTGST
+- GSTIN
+standard_rate: '0.18'
+rates:
+- rate: '0.18'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2017-07-01'
+  effective_to: null
+- rate: '0.05'
+  kind: merit
+  applies_to:
+  - goods
+  - services
+  effective_from: '2017-07-01'
+  effective_to: null
+  supplemental: true
+  notes: Merit rate 5% on notified goods/services (primary standard 18% after 22 Sep 2025)
+- rate: '0.12'
+  kind: standard_old
+  applies_to:
+  - goods
+  - services
+  effective_from: '2017-07-01'
+  effective_to: '2025-09-21'
+  notes: 12% slab superseded by Notification No. 9/2025-CT(R) rate rationalisation effective 22 Sep 2025
+- rate: '0.28'
+  kind: demerit_old
+  applies_to:
+  - goods
+  effective_from: '2017-07-01'
+  effective_to: '2025-09-21'
+  notes: 28% slab largely superseded on 22 Sep 2025 (40% select demerit rate applies to select items)
+- rate: '0.40'
+  kind: demerit_special
+  applies_to:
+  - goods
+  effective_from: '2025-09-22'
+  effective_to: null
+  requires_keyword: demerit
+  notes: 40% special demerit rate on select goods (pan masala/tobacco/luxury sin goods)
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '2017-07-01'
+  effective_to: null
+primary_rate_from_2025_09_22: '0.18'
+price_inclusive_normal: true
+split_components:
+  mode: cgst_sgst_or_igst
+  central_label: CGST
+  state_label: SGST
+  inter_state_label: IGST
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- zero rated supply under lut
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- nil rated
+- exempted from gst
+reverse_charge_wording:
+- reverse charge mechanism
+- rcm applicable
+- reverse charge
+withholding:
+  supported: true
+  label_names:
+  - GST TDS
+  - TDS
+  - Withholding Tax
+  - TDS under GST
+  valid_rates:
+  - '0.01'
+  - '0.02'
+  - '0.10'
+  default_rate: '0.02'
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: \d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]
+requires_label_for_id: false
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- ₹
+- INR
+- Rs.
+decimal_style: standard
+address_keywords:
+- india
+- mumbai
+- delhi
+- new delhi
+- bengaluru
+- bangalore
+- chennai
+- hyderabad
+- kolkata
+- pune
+- gujarat
+- maharashtra
+sources:
+- authority: GST Council — PIB Press Release (GST 2.0 rate rationalisation, effective 22 Sep 2025, Notification No. 9/2025-CT(R))
+  url: https://gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf
+  accessed: '2026-12-25'
+  note: '2 main slabs: Standard rate 18% and Merit rate 5%, special demerit rate 40% for select goods, effective 22 September
+    2025 (replacing 12%/28% slabs); 5%/18% AAR examples cite Notification No. 9/2025-CT(R)'
+- authority: CBIC — GST Rates
+  url: https://cbic-gst.gov.in/gst-goods-services-rates.html
+  accessed: '2026-12-25'
+  note: GST rates table listing CGST, SGST/UTGST and IGST components
+- authority: CBIC — CGST Rules 2017 Rule 10 GSTIN format
+  url: https://cbic-gst.gov.in/gst-registration-rules.html
+  accessed: '2026-12-25'
+  note: 'GSTIN 15 characters: 2 state code + 10 PAN + entity + Z + checksum'

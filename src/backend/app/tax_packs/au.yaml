@@ -1,0 +1,78 @@
+country: AU
+country_name: Australia
+currency: AUD
+currencies:
+- AUD
+tax_names:
+- GST
+- Goods and Services Tax
+tax_labels:
+- GST
+- Goods and Services Tax
+standard_rate: '0.10'
+rates:
+- rate: '0.10'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2000-07-01'
+  effective_to: null
+- rate: '0.0'
+  kind: gst_free
+  applies_to:
+  - goods
+  - services
+  effective_from: '2000-07-01'
+  effective_to: null
+price_inclusive_normal: true
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- gst-free
+- gst free
+exempt_wording:
+- input taxed
+- gst exempt
+- exempt from gst
+reverse_charge_wording:
+- reverse charge
+- rc notional
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: (?:\d{11}|\d{2}\s\d{3}\s\d{3}\s\d{3})
+requires_label_for_id: true
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- A$
+- AUD
+- $
+decimal_style: standard
+address_keywords:
+- australia
+- sydney
+- melbourne
+- brisbane
+- perth
+- adelaide
+- nsw
+- victoria
+- queensland
+sources:
+- authority: Australian Taxation Office (ATO) — How GST works
+  url: https://ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/how-gst-works
+  accessed: '2026-12-25'
+  note: GST is a broad-based tax of 10% on most goods and services (commenced July 2000); GST-free 0%; inclusive price GST
+    = 1/11th

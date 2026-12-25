@@ -52,6 +52,11 @@ def compute_sha256(file_bytes: bytes) -> str:
     return hashlib.sha256(file_bytes).hexdigest()
 
 
+def detect_currency_code_global(text: str) -> Optional[str]:
+    from app.services.jurisdiction import detect_currency_code
+    return detect_currency_code(text or "")
+
+
 def validate_file(filename: str, content_type: str, size_bytes: int) -> None:
     """Validate file type and size. Raises ValueError on invalid."""
     ext = os.path.splitext(filename.lower())[1]
@@ -446,32 +451,88 @@ def create_invoice_from_document(
         if fdata["validation_status"] != "validated" or Decimal(str(fdata["confidence"])) < CONFIDENCE_FIELD_FLOOR
     ]
     needs_review = len(review_fields) > 0 or gate_failed
-    # Fix #1: tax validation (printed SST rate vs tax amount, 6% service tax on goods, implied SST rate)
+
+    # Stage 3 Part A: detect jurisdiction (stored with confidence & evidence on Invoice) and currency
+    from app.services.jurisdiction import detect_jurisdiction
+    from app.services.tax_engine import validate_invoice_global
+
+    detected_ccy_raw = detect_currency_code_global(full_text)
+    currency_val = detected_ccy_raw or "MYR"
+    if currency_val != "MYR":
+        field_records.setdefault("currency", {
+            "value": currency_val, "confidence": Decimal("1.000"), "source": "rule",
+            "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": currency_val},
+            "validation_status": "validated",
+        })
+    j_det = detect_jurisdiction(full_text, currency=currency_val if currency_val != "MYR" else None, tax_id=sst_val or None, invoice_date=inv_date)
+
+    # Tax validation — MY goes through MY pack-backed Stage 2 rules unchanged; non-MY uses global pack engine
     has_incorrect_tax = False
     incorrect_tax_reason = ""
-    if line_items and subtotal is not None and total is not None:
-        li_dicts = [
-            {"line_no": i + 1, "description": l.get("description"), "qty": l.get("qty"), "uom": l.get("uom"), "unit_price": l.get("unit_price"), "amount": l.get("amount")}
-            for i, l in enumerate(line_items)
-        ]
-        tv = validate_invoice_tax_and_math(
-            {"subtotal": subtotal, "tax": tax, "total": total, "freight": Decimal("0"), "tax_rate": tax_rate_val},
-            li_dicts, printed_tax_rate=tax_rate_val, doc_text=full_text,
+    tax_regime_review_needed = False
+    non_my_tax_flag = False
+    is_my_invoice_tax = (
+        j_det["country"] == "MY"
+        or (
+            j_det["country"] is None
+            and (
+                detected_ccy_raw == "MYR"
+                or bool(re.search(r"\bRM\s*[\d.]", full_text or "", re.I))
+                or bool(sst_val)
+            )
         )
-        tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
-        if tax_issues:
-            has_incorrect_tax = True
-            incorrect_tax_reason = "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues)
-            identity_issues.append({
-                "type": "incorrect_tax",
-                "reason": incorrect_tax_reason,
-                "assigned_role": "manager",
-                "recommended_resolution": "Verify printed SST rate and tax amount with supplier; obtain corrected invoice before matching",
-            })
+    )
+
+    li_dicts = [
+        {"line_no": i + 1, "description": l.get("description"), "qty": l.get("qty"), "uom": l.get("uom"), "unit_price": l.get("unit_price"), "amount": l.get("amount")}
+        for i, l in enumerate(line_items)
+    ]
+
+    if is_my_invoice_tax:
+        if line_items and subtotal is not None and total is not None:
+            tv = validate_invoice_tax_and_math(
+                {"subtotal": subtotal, "tax": tax, "total": total, "freight": Decimal("0"), "tax_rate": tax_rate_val},
+                li_dicts, printed_tax_rate=tax_rate_val, doc_text=full_text,
+            )
+            tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
+            if tax_issues:
+                has_incorrect_tax = True
+                incorrect_tax_reason = "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues)
+                identity_issues.append({
+                    "type": "incorrect_tax",
+                    "reason": incorrect_tax_reason,
+                    "assigned_role": "manager",
+                    "recommended_resolution": "Verify printed SST rate and tax amount with supplier; obtain corrected invoice before matching",
+                })
+    else:
+        if real_extraction and (subtotal is not None or tax or total is not None):
+            g_res = validate_invoice_global(
+                {"subtotal": subtotal, "tax": tax, "total": total, "freight": Decimal("0"), "tax_rate": tax_rate_val, "currency": currency_val},
+                li_dicts, currency=currency_val, tax_id=sst_val or None, invoice_date=inv_date,
+                doc_text=full_text, printed_tax_rate=tax_rate_val,
+            )
+            if g_res["verdict"] == "flag":
+                tax_bad = [i for i in g_res["issues"] if i["type"] in ("incorrect_tax", "tax_id_format_invalid")]
+                if tax_bad:
+                    has_incorrect_tax = True
+                    non_my_tax_flag = True
+                    incorrect_tax_reason = f"Incorrect tax ({g_res['country']} / {currency_val}): " + "; ".join(i["detail"] for i in tax_bad[:6])
+                    identity_issues.append({
+                        "type": "incorrect_tax",
+                        "reason": incorrect_tax_reason,
+                        "assigned_role": "manager",
+                        "recommended_resolution": f"Verify {g_res['country']} tax rate/regime and tax amount with supplier",
+                    })
+            elif g_res["verdict"] == "review":
+                tax_regime_review_needed = True
+                gate_failures.append(f"tax regime not verified (jurisdiction unknown or low confidence, score {j_det.get('confidence')})")
+                gate_failed = True
 
     if has_blocking_supplier or has_contract_dev:
         inv_status_init = "exception"
-    elif needs_review or gate_failed:
+    elif non_my_tax_flag:
+        inv_status_init = "exception"
+    elif needs_review or gate_failed or tax_regime_review_needed:
         inv_status_init = "extraction_review"
     elif has_incorrect_tax:
         inv_status_init = "exception"
@@ -489,7 +550,7 @@ def create_invoice_from_document(
         due_date=due_date,
         payment_terms=payment_terms_val,
         myinvois_uid=myinvois_uid,
-        currency="MYR",
+        currency=currency_val,
         subtotal=subtotal,
         tax=tax,
         tax_rate=tax_rate_val,
@@ -501,6 +562,9 @@ def create_invoice_from_document(
         duplicate_of=None,
         touchless=False,
         human_touches=0,
+        tax_country=j_det.get("country"),
+        jurisdiction_confidence=j_det.get("confidence_decimal"),
+        jurisdiction_evidence=json.dumps(j_det.get("evidence", []), ensure_ascii=False),
     )
     db.add(invoice)
     db.flush()
@@ -689,13 +753,21 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
 
     # Tax check (incorrect_tax) on both /process and /approve when structured lines & subtotal exist
     db_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice.id).all()
-    if db_lines and invoice.subtotal is not None and invoice.total is not None:
+    is_my_inv = (invoice.currency in (None, "MYR") and (getattr(invoice, "tax_country", None) in (None, "MY"))) or (getattr(invoice, "tax_country", None) == "MY" and invoice.currency == "MYR")
+    tax_issues: list = []
+    if is_my_inv and db_lines and invoice.subtotal is not None and invoice.total is not None:
         from app.services.tax_validation import validate_invoice_tax_and_math
         doc_text_saved = None
         if invoice.tax_rate is None:
             doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar()
         tv = validate_invoice_tax_and_math(invoice, db_lines, doc_text=doc_text_saved or None)
         tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
+    elif not is_my_inv and (invoice.subtotal is not None or invoice.tax):
+        from app.services.tax_engine import validate_invoice_global
+        doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar()
+        g_res = validate_invoice_global(invoice, db_lines, doc_text=doc_text_saved or None, currency=invoice.currency, invoice_date=invoice.invoice_date)
+        tax_issues = [i for i in g_res["issues"] if i["type"] in ("incorrect_tax", "tax_id_format_invalid")] if g_res["verdict"] == "flag" else []
+    if tax_issues:
         if tax_issues:
             upsert_open_exception(
                 db, invoice.org_id, invoice.id, "incorrect_tax",

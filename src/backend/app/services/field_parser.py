@@ -124,7 +124,7 @@ def parse_date_str(val: Any) -> Optional[str]:
         except ValueError:
             return None
 
-    m = re.match(r"^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$", s)
+    m = re.match(r"^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})$", s)
     if m:
         d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
         if y < 100:
@@ -190,6 +190,7 @@ def value_appears_in_text(value: Any, field_name: str, full_text: str) -> bool:
             f"{int(d):02d}-{int(m):02d}-{y}", f"{int(d)}-{int(m)}-{y}",
             f"{y}-{m}-{d}", f"{y}/{m}/{d}",
             f"{int(d)} {_month_name(int(m), 3)} {y}", f"{int(d)} {_month_name(int(m), 0)} {y}",
+            f"{int(d):02d}.{int(m):02d}.{y}", f"{int(d)}.{int(m)}.{y}",
         ]
         for c in candidates:
             if re.sub(r"\s+", "", c).upper() in compact_text:
@@ -200,12 +201,13 @@ def value_appears_in_text(value: Any, field_name: str, full_text: str) -> bool:
         d = parse_decimal(vs)
         if d is None:
             return False
-        # Look for numeric token whose digits-only form matches
-        for tok in re.findall(r"\(?-?[\d,]+\.\d+\)?|-?\d+", full_text):
-            clean = tok.replace(",", "").replace("(", "-").replace(")", "")
-            dd = parse_decimal(clean)
-            if dd is not None and abs(money2(dd) - money2(d)) < Decimal("0.005"):
-                return True
+        # Look for numeric token whose value matches (try standard & European separators)
+        for tok in re.findall(r"\(?-?[\d.,\s]+\d\)?|\(?-?\d+\)?", full_text):
+            for style in ("standard", "european"):
+                from app.services.money_locale import parse_money_decimal
+                dd = parse_money_decimal(tok, style=style)
+                if dd is not None and abs(money2(dd) - money2(d)) < Decimal("0.005"):
+                    return True
         return False
 
     # String fields (invoice_number, po_number, supplier_name, myinvois_uid)

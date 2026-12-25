@@ -21,11 +21,16 @@ from app.models.invoice import Invoice, InvoiceLine
 from app.services.audit import create_audit_entry, get_last_audit_hash
 
 CENT = Decimal("0.01")
-ROUND_TOLERANCE = Decimal("0.05")  # Allow up to RM0.05 rounding variance
+# Malaysia tax rules loaded from jurisdiction pack app/tax_packs/my.yaml (data, not hard-coded rates).
+from app.services.tax_packs import load_pack as _load_tax_pack
+_MY_PACK = _load_tax_pack("MY")
+ROUND_TOLERANCE = Decimal(str(_MY_PACK.get("tolerances", {}).get("arithmetic", "0.05")))  # Allow up to RM0.05 rounding variance
 
-# Malaysia SST configuration (configurable — NOT claimed as legal compliance certification)
-# Reference rates: Service tax 6%/8% (configurable), Sales tax 5%/10%, 0% exempt
-DEFAULT_TAX_RATES = [Decimal("0"), Decimal("0.05"), Decimal("0.06"), Decimal("0.08"), Decimal("0.10")]
+# Malaysia SST configuration from MY jurisdiction pack (preserves Stage 2 exact values)
+DEFAULT_TAX_RATES = [Decimal(str(x)) for x in _MY_PACK.get("implied_valid_rates", ["0", "0.05", "0.06", "0.08", "0.10"])]
+SERVICE_TAX_ON_GOODS_RATES = {Decimal(str(x)) for x in _MY_PACK.get("service_tax_on_goods_rates", ["0.06"])}
+_MY_PRINTED_ABS = Decimal(str(_MY_PACK.get("tolerances", {}).get("printed_rate_abs", "1.00")))
+_MY_PRINTED_REL = Decimal(str(_MY_PACK.get("tolerances", {}).get("printed_rate_rel", "0.01")))
 
 
 def cents(v: Decimal) -> Decimal:
@@ -68,7 +73,9 @@ def extract_printed_tax_rate(text: str) -> Optional[Decimal]:
             return parse_tax_rate_value(f"{m.group(1)}%")
     if re.search(r"(?:sst|service\s*tax|sales\s*tax)\s*(?:exempt|0%)\b", text, re.I):
         return Decimal("0")
-    return None
+    # Multilingual jurisdiction-pack tax labels fallback (VAT, TVA, BTW, MwSt, DPH, Moms, PPN, ПДВ, 增值税, 消費税, ภาษี..., Arabic)
+    from app.services.tax_text_parse import extract_global_printed_rate
+    return extract_global_printed_rate(text)
 
 
 _SERVICE_UOMS = {
@@ -192,7 +199,7 @@ def validate_invoice_tax_and_math(
 
     if p_rate is not None and subtotal is not None and subtotal > Decimal("0") and not is_credit_note:
         expected_for_printed = cents(subtotal * p_rate)
-        tol = max(Decimal("1.00"), cents(expected_for_printed * Decimal("0.01")))
+        tol = max(_MY_PRINTED_ABS, cents(expected_for_printed * _MY_PRINTED_REL))
         if abs(tax - expected_for_printed) > tol:
             rate_pct = (p_rate * Decimal("100")).quantize(Decimal("0.01"))
             issues.append({
@@ -206,8 +213,8 @@ def validate_invoice_tax_and_math(
                 "expected_tax": expected_for_printed,
             })
 
-    # 3c. 6% service tax on goods lines -> incorrect_tax (6% is service tax, goods take sales tax)
-    if p_rate is not None and p_rate == Decimal("0.06") and lines:
+    # 3c. Service-tax-only rates on goods lines -> incorrect_tax (MY pack service_tax_on_goods_rates = 6%)
+    if p_rate is not None and p_rate in SERVICE_TAX_ON_GOODS_RATES and lines:
         svc_flags = [is_service_line(_g(ln, "description"), _g(ln, "uom")) for ln in lines]
         goods_lines = [ln for ln, is_svc in zip(lines, svc_flags) if not is_svc]
         explicit_service_label = bool(doc_text and re.search(r"\bservice\s*tax\b", doc_text, re.I))

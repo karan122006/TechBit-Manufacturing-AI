@@ -12,6 +12,7 @@ Stage 2 fix #4:
 """
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Optional
@@ -212,20 +213,32 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
         printed_rate = extract_printed_tax_rate(doc_text) if doc_text else None
         if printed_rate is not None:
             _store_printed_tax_rate(db, inv, latest_fields, printed_rate)
-        if inv.subtotal is not None and (db_lines or inv.total is not None or doc_text):
+        is_my_inv = (inv.currency in (None, "MYR") and (inv.tax_country in (None, "MY"))) or (inv.tax_country == "MY" and inv.currency == "MYR")
+        if is_my_inv and inv.subtotal is not None and (db_lines or inv.total is not None or doc_text):
             tv = validate_invoice_tax_and_math(
                 inv, db_lines,
                 printed_tax_rate=printed_rate if printed_rate is not None else inv.tax_rate,
                 doc_text=doc_text or None,
             )
             tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
-            if tax_issues:
-                upsert_open_exception(
-                    db, inv.org_id, inv.id, "incorrect_tax",
-                    "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
-                    amount_at_risk=total_dec, assigned_role="manager",
-                    recommended_resolution="Verify printed SST rate, service tax applicability and tax amount with supplier",
-                )
+        elif not is_my_inv and (inv.subtotal is not None or inv.tax):
+            from app.services.tax_engine import validate_invoice_global
+            g_res = validate_invoice_global(
+                inv, db_lines, doc_text=doc_text or None, currency=inv.currency,
+                invoice_date=inv.invoice_date, printed_tax_rate=printed_rate if printed_rate is not None else inv.tax_rate,
+            )
+            tax_issues = [i for i in g_res["issues"] if i["type"] in ("incorrect_tax", "tax_id_format_invalid")] if g_res["verdict"] == "flag" else []
+            if inv.tax_country is None and g_res.get("country"):
+                inv.tax_country = g_res["country"]
+                inv.jurisdiction_confidence = Decimal(str(g_res["jurisdiction_confidence"])).quantize(Decimal("0.0001"))
+                inv.jurisdiction_evidence = json.dumps(g_res.get("jurisdiction_evidence", []), ensure_ascii=False)
+        if tax_issues:
+            upsert_open_exception(
+                db, inv.org_id, inv.id, "incorrect_tax",
+                "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
+                amount_at_risk=total_dec, assigned_role="manager",
+                recommended_resolution="Verify printed SST rate, service tax applicability and tax amount with supplier",
+            )
         if po is not None:
             cd = check_contract_deviation(inv.payment_terms, inv.due_date, inv.invoice_date, po.payment_terms)
             if cd:
@@ -328,6 +341,8 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
         new_types_here = sorted({e.type for e in db.query(ExceptionRecord).filter(ExceptionRecord.id.in_(new_ids_here)).all()}) if new_ids_here else []
 
         details.append({
+            "jurisdiction_country": inv.tax_country,
+            "jurisdiction_confidence": str(inv.jurisdiction_confidence) if inv.jurisdiction_confidence is not None else None,
             "invoice_id": str(inv.id),
             "invoice_number": inv.invoice_number,
             "before_status": before_status,

@@ -1,0 +1,100 @@
+country: TH
+country_name: Thailand
+currency: THB
+currencies:
+- THB
+tax_names:
+- VAT
+- ภาษีมูลค่าเพิ่ม
+tax_labels:
+- VAT
+- ภาษีมูลค่าเพิ่ม
+standard_rate: '0.07'
+rates:
+- rate: '0.07'
+  kind: reduced_window
+  applies_to:
+  - goods
+  - services
+  effective_from: '2017-10-01'
+  effective_to: '2027-09-30'
+  window_override: true
+  notes: Royal Decree No. 807 extends reduced 7% VAT (6.3% national + local tax) to 30 September 2027 (B.E. 2570)
+- rate: '0.10'
+  kind: statutory
+  applies_to:
+  - goods
+  - services
+  effective_from: '1999-01-01'
+  effective_to: null
+  notes: Statutory VAT 10% when reduced 7% window not in force
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '1992-01-01'
+  effective_to: null
+  notes: 0% VAT for exports
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- อัตราศูนย์
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- ยกเว้นภาษี
+reverse_charge_wording: []
+withholding:
+  supported: true
+  label_names:
+  - Withholding Tax
+  - ภาษีหัก ณ ที่จ่าย
+  - WHT
+  valid_rates:
+  - '0.01'
+  - '0.02'
+  - '0.03'
+  - '0.05'
+  default_rate: '0.03'
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: \d{13}
+requires_label_for_id: true
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- ฿
+- THB
+- บาท
+decimal_style: standard
+address_keywords:
+- thailand
+- bangkok
+- กรุงเทพ
+- ประเทศไทย
+sources:
+- authority: The Revenue Department of Thailand — Royal Decree No. 807 (consolidated Royal Decree No. 646 text, §4)
+  url: https://www.rd.go.th/fileadmin/user_upload/kormor/newlaw/dc646.pdf
+  accessed: '2026-12-25'
+  note: Consolidated text as amended by Royal Decree No. 807 B.E. 2569 extends VAT reduction rate (6.3% -> 7% incl. local
+    tax) from 1 Oct 2026 to 30 Sep 2027 (30 Sep B.E. 2570)
+- authority: The Revenue Department — Royal Decree announcements listing
+  url: https://www.rd.go.th/1603.html
+  accessed: '2026-12-25'
+  note: 'Listing: Decree No. 807 B.E. 2569 extending VAT reduction until 30 Sep B.E. 2570 (2027)'
+- authority: The Revenue Department — Cross border VAT FAQ (TIN digits)
+  url: https://eservice.rd.go.th/rd-ves-web/assets/pdf/eService-FAQs_oct_19_2021.pdf
+  accessed: '2026-12-25'
+  note: Tax identification number must contain exactly 13 digits

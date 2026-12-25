@@ -22,6 +22,7 @@ references/
 
 # Local manual test inputs and test caches
 src/data/manual_tests/
+src/data/external/
 .pytest_tmp/
 .e2e_tmp/
 .e2e_ui_tmp/
