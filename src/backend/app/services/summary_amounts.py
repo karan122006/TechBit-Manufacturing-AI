@@ -54,6 +54,12 @@ def _cells(doc: DocumentRead, row: TextBlock) -> list[TextBlock]:
 
 def _row_amount(doc: DocumentRead, row: TextBlock, style: str) -> Optional[Decimal]:
     """Rightmost money amount in the row, read per cell; percentages and digits glued to letters ignored."""
+    found = _row_amounts(doc, row, style)
+    return found[-1] if found else None
+
+
+def _row_amounts(doc: DocumentRead, row: TextBlock, style: str) -> list[Decimal]:
+    """Every money amount in the row, left to right (same reading rules as ``_row_amount``)."""
     found: list[Decimal] = []
     for cell in _cells(doc, row):
         t = re.sub(r"\d+(?:[.,]\d+)?\s*%", " ", cell.text)
@@ -64,7 +70,7 @@ def _row_amount(doc: DocumentRead, row: TextBlock, style: str) -> Optional[Decim
             d = parse_money_decimal(m.group(0), style=style)
             if d is not None:
                 found.append(d)
-    return found[-1] if found else None
+    return found
 
 
 def _role(label_text: str) -> Optional[str]:
@@ -118,6 +124,14 @@ def read_summary_amounts(doc: DocumentRead) -> dict[str, Any]:
         total = net_total
     tax_total = last("tax_total")
     tax_rows = [(a, b) for r, a, b in cands if r == "tax"]
+    # One "Total" row printing net, tax and gross side by side ("Total  889,20  88,92  978,12"):
+    # read it as subtotal / tax / total only when the arithmetic proves it (net + tax = gross).
+    if total is not None and subtotal is None and tax_total is None and not tax_rows:
+        amts = _row_amounts(doc, total[1], style)
+        if len(amts) >= 3 and amts[-3] > 0 and amts[-2] >= 0 and abs(amts[-3] + amts[-2] - amts[-1]) <= Decimal("0.02"):
+            subtotal = (amts[-3], total[1])
+            tax_total = (amts[-2], total[1])
+            total = (amts[-1], total[1])
     if tax_total is not None:
         tax = tax_total
     elif tax_rows:
