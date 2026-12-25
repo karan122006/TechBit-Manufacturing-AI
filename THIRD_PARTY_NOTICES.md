@@ -27,6 +27,7 @@ Policy: TechBit uses only libraries and models with permissive licences — **MI
 | **RapidOCR** (`rapidocr` 3.10.1) — code | **Apache-2.0** | Verified `importlib.metadata` (`License-Expression: Apache-2.0`) & RapidAI GitHub `LICENSE` |
 | **PP-OCRv5 mobile models** used via RapidOCR: `ch_PP-OCRv5_det_mobile.onnx` (text detection) + `en_PP-OCRv5_rec_mobile.onnx` (English recognition), stored inside `.venv` | **Apache-2.0** | Verified RapidOCR official model licence policy ("All models registered in `rapidocr/default_models.yaml` are licensed under Apache License, Version 2.0... includes PP-OCRv5"). Upstream copyright Baidu / PaddlePaddle Authors. |
 | **ONNX Runtime** (`onnxruntime`) | MIT | Verified `importlib.metadata` (MIT License) |
+| **ONNX Runtime DirectML** (`onnxruntime-directml` 1.24.4 — replaces CPU-only `onnxruntime` distribution in `.venv` for benchmark GPU runs; RapidOCR runs `DmlExecutionProvider` on NVIDIA GPU, CPU fallback automatic when `OCR_USE_DML=0` or DML absent) | **MIT** | Verified `pip show onnxruntime-directml` (`License: MIT License`) and `pip check` ("No broken requirements found") |
 | `opencv-python-headless` (OpenCV) | Apache-2.0 | Verified `importlib.metadata` (Apache 2.0) |
 | `pillow` (Pillow / PIL) | MIT-CMU (permissive BSD-style) | Verified `importlib.metadata` (MIT-CMU) |
 | `pyclipper` | MIT | Verified `importlib.metadata` (MIT) |

@@ -107,6 +107,23 @@ export interface InvoiceLine {
   unit_price?: Money
   amount?: Money
   po_line_id?: string | null
+  hs_code?: string | null
+  discount_pct?: string | null
+  tax_rate?: string | null
+  batch?: string | null
+}
+
+export interface InvoiceEntity {
+  id: string
+  label?: string | null
+  value: string
+  normalized_value?: string | null
+  entity_type: string
+  type?: string
+  page?: number
+  bbox?: string | null
+  confidence?: number | null
+  source_engine?: string
 }
 
 export interface Invoice {
@@ -118,6 +135,11 @@ export interface Invoice {
   invoice_number: string
   invoice_date?: string
   due_date?: string
+  tax_rate?: string | null
+  tax_country?: string | null
+  jurisdiction_confidence?: string | null
+  entities?: InvoiceEntity[]
+  extra_fields?: InvoiceEntity[]
   total?: Money
   subtotal?: Money
   tax: Money

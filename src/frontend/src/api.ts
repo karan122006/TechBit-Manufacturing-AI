@@ -58,4 +58,6 @@ export const api = {
   get: <T = any>(path: string) => request<T>(path, { method: 'GET' }),
   put: <T = any>(path: string, body?: any) =>
     request<T>(path, { method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
+  del: <T = any>(path: string) =>
+    request<T>(path, { method: 'DELETE' }),
 }

@@ -79,9 +79,13 @@ _RAPID_ENGINE = None
 def _get_rapid_engine():
     global _RAPID_ENGINE
     if _RAPID_ENGINE is None:
+        import os
+        import onnxruntime as _ort
         from rapidocr import EngineType, LangDet, LangRec, ModelType, OCRVersion, RapidOCR
+        use_dml = os.environ.get("OCR_USE_DML", "0") == "1" and "DmlExecutionProvider" in _ort.get_available_providers()
         _RAPID_ENGINE = RapidOCR(params={
-            "EngineConfig.onnxruntime.intra_op_num_threads": 4,
+            "EngineConfig.onnxruntime.use_dml": use_dml,
+            "EngineConfig.onnxruntime.intra_op_num_threads": 1 if use_dml else 4,
             "EngineConfig.onnxruntime.inter_op_num_threads": 1,
             "Global.use_cls": False,
             "Global.text_score": 0.5,
@@ -202,7 +206,11 @@ def run_invoice_extraction(
 
     if doc.source_type == "image_ocr":
         try:
-            if ocr_option == "rapidocr":
+            if ocr_option == "multilingual":
+                from app.services.multilingual_ocr import read_multiscript_blocks
+                doc = read_multiscript_blocks(file_path, mime, threads=1)
+                ocr_engine_label = doc.ocr_engine or "multilingual_rapidocr"
+            elif ocr_option == "rapidocr":
                 doc = read_ocr_blocks_rapidocr(file_path, mime, engine=_get_rapid_engine())
                 ocr_engine_label = doc.ocr_engine or "rapidocr_ppocrv5"
             elif ocr_option == "glm_ocr":
@@ -305,6 +313,10 @@ def run_invoice_extraction(
     # Global multilingual fallback ONLY for fields still missing (never overwrites legacy values)
     from app.services.tax_text_parse import parse_global_money_fallback
     hdr_fields = parse_global_money_fallback(hdr_fields, doc)
+    # Fallback line items for international tables when legacy parser found none
+    if not line_items:
+        from app.services.table_extraction import parse_global_line_items
+        line_items = parse_global_line_items(doc)
 
     # Grounding + derived confidence
     extra_gt = "\n".join(glm_text_by_page.values()) if glm_text_by_page else ""

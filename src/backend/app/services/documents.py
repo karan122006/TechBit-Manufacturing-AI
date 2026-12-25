@@ -52,9 +52,57 @@ def compute_sha256(file_bytes: bytes) -> str:
     return hashlib.sha256(file_bytes).hexdigest()
 
 
+def _optional_decimal(v: Any) -> Optional[Decimal]:
+    if v is None or v == "":
+        return None
+    try:
+        return Decimal(str(v))
+    except Exception:
+        return None
+
+
 def detect_currency_code_global(text: str) -> Optional[str]:
     from app.services.jurisdiction import detect_currency_code
     return detect_currency_code(text or "")
+
+
+def persist_invoice_entities(db: Session, org_id: UUID, invoice_id: UUID, document: Document, ext: Any, field_records: dict, line_items: list) -> list:
+    """Extract all entities from DocumentRead and persist them to extracted_entities table."""
+    from app.models.extraction import ExtractedEntity
+    from app.services.entity_extraction import extract_entities, load_custom_fields
+    from app.services.document_blocks import DocumentRead, TextBlock
+
+    doc_read = getattr(ext, "document_read", None)
+    if doc_read is None:
+        doc_read = DocumentRead(blocks=[], row_blocks=[], source_type="digital_pdf")
+        if getattr(ext, "full_text", ""):
+            for i, ln in enumerate(str(ext.full_text).splitlines()):
+                if ln.strip():
+                    tb = TextBlock(text=ln.strip(), page=1, bbox=[40, 40 + i * 18, 550, 56 + i * 18], page_size=[595, 842])
+                    doc_read.blocks.append(tb)
+                    doc_read.row_blocks.append(tb)
+
+    cfs = load_custom_fields(db, org_id)
+    ents = extract_entities(
+        doc_read, core_fields=field_records, custom_fields=cfs,
+        source_engine=getattr(ext, "ocr_engine", None) or "pipeline",
+        file_path=document.storage_path if document else None,
+        mime=document.mime if document else None,
+        line_items=line_items,
+    )
+    rows = []
+    for e in ents:
+        rows.append(ExtractedEntity(
+            org_id=org_id, invoice_id=invoice_id, document_id=document.id if document else None,
+            label=e["label"][:300] if e["label"] else None,
+            value=e["value"], normalized_value=e.get("normalized_value"),
+            entity_type=e["entity_type"], page=e.get("page") or 1,
+            bbox=e.get("bbox"), confidence=e.get("confidence") or Decimal("0.99"),
+            source_engine=str(e.get("source_engine") or "unknown")[:120],
+        ))
+    db.add_all(rows)
+    db.flush()
+    return rows
 
 
 def validate_file(filename: str, content_type: str, size_bytes: int) -> None:
@@ -180,6 +228,7 @@ def create_invoice_from_document(
         "glm_ocr": "glm_ocr",
         "glm-ocr": "glm_ocr",
         "hybrid": "hybrid",
+        "multilingual": "multilingual",
         "none": "rapidocr",
     }
     ocr_opt = opt_map.get((ocr_provider or settings.ocr_provider or "hybrid").lower(), "hybrid")
@@ -575,6 +624,10 @@ def create_invoice_from_document(
     if po_id:
         po_lines_for_auto = db.query(PurchaseOrderLine).filter(PurchaseOrderLine.po_id == po_id).order_by(PurchaseOrderLine.line_no).all()
 
+    from app.services.table_extraction import enrich_line_items_columns
+    if getattr(ext, "document_read", None) is not None:
+        line_items = enrich_line_items_columns(ext.document_read, line_items)
+
     for line_no, line_data in enumerate(line_items, start=1):
         linked_po_line_id = None
         desc = (line_data.get("description") or "").lower()
@@ -612,6 +665,10 @@ def create_invoice_from_document(
             unit_price=Decimal(str(line_data["unit_price"])),
             amount=Decimal(str(line_data["amount"])),
             po_line_id=linked_po_line_id,
+            hs_code=line_data.get("hs_code"),
+            discount_pct=_optional_decimal(line_data.get("discount_pct")),
+            tax_rate=_optional_decimal(line_data.get("tax_rate")),
+            batch=line_data.get("batch"),
         )
         db.add(line)
 
@@ -636,6 +693,9 @@ def create_invoice_from_document(
     # Persist supplier/PO/bank control exceptions (idempotent per type)
     from app.services.exception_helpers import upsert_open_exception
     from app.services.matching import check_duplicate_invoice
+
+    # Stage 3 Part B: capture-everything entities persisted alongside core fields
+    persist_invoice_entities(db, org_id=org_id, invoice_id=invoice.id, document=doc, ext=ext, field_records=field_records, line_items=line_items)
 
     if gate_failed and gate_failures:
         upsert_open_exception(

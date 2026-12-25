@@ -2,6 +2,7 @@
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.batch_job import BatchJob
+from app.models.extraction import CustomFieldDefinition, ExtractedEntity
 from app.models.exceptions import Approval, ExceptionAction, ExceptionRecord
 from app.models.goods_receipt import GoodsReceipt, GoodsReceiptLine, QualityInspection
 from app.models.invoice import Document, Invoice, InvoiceField, InvoiceLine
@@ -17,6 +18,8 @@ from app.models.user import User, UserMembership
 __all__ = [
     "Base",
     "BatchJob",
+    "ExtractedEntity",
+    "CustomFieldDefinition",
     "Organization",
     "User",
     "UserMembership",

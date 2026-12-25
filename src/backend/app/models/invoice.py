@@ -102,6 +102,10 @@ class InvoiceLine(Base):
     po_line_id: Mapped[Optional[Any]] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True
     )
+    hs_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    discount_pct: Mapped[Optional[float]] = mapped_column(Numeric(8, 3), nullable=True)
+    tax_rate: Mapped[Optional[float]] = mapped_column(Numeric(8, 5), nullable=True)
+    batch: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
 
 class InvoiceField(Base):

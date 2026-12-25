@@ -708,7 +708,26 @@ def get_invoice(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Invoice not found",
         )
-    return _invoice_to_dict(invoice)
+    d = _invoice_to_dict(invoice)
+    from app.models.extraction import ExtractedEntity
+    ent_rows = (
+        db.query(ExtractedEntity)
+        .filter(ExtractedEntity.invoice_id == invoice.id)
+        .order_by(ExtractedEntity.entity_type, ExtractedEntity.label, ExtractedEntity.page)
+        .all()
+    )
+    entities = [
+        {
+            "id": str(e.id), "label": e.label, "value": e.value, "normalized_value": e.normalized_value,
+            "entity_type": e.entity_type, "type": e.entity_type, "page": e.page, "bbox": e.bbox,
+            "confidence": float(e.confidence) if e.confidence is not None else None,
+            "source_engine": e.source_engine,
+        }
+        for e in ent_rows
+    ]
+    d["entities"] = entities
+    d["extra_fields"] = [e for e in entities if not str(e["entity_type"]).startswith("core_")]
+    return d
 
 
 @invoice_router.put("/{invoice_id}/fields/{field_name}", response_model=dict)
@@ -835,6 +854,10 @@ def _invoice_to_dict(invoice: Invoice) -> dict:
             "amount": money_str(ln.amount),
             "unit_price_str": money_str(ln.unit_price),
             "po_line_id": str(ln.po_line_id) if ln.po_line_id else None,
+            "hs_code": getattr(ln, "hs_code", None),
+            "discount_pct": str(ln.discount_pct) if getattr(ln, "discount_pct", None) is not None else None,
+            "tax_rate": str(ln.tax_rate) if getattr(ln, "tax_rate", None) is not None else None,
+            "batch": getattr(ln, "batch", None),
         }
         for ln in line_rows
     ]
