@@ -14,6 +14,7 @@ from app.models.invoice import Invoice
 from app.models.payment import PaymentRecord
 from app.services.audit import create_audit_entry, get_last_audit_hash
 from app.services.exceptions import INV_PARTIALLY_PAID, INV_PAID
+from app.services.invoice_status import INV_PAID, INV_PARTIALLY_PAID, set_invoice_status  # noqa: F401
 
 
 def record_payment(
@@ -113,9 +114,9 @@ def record_payment(
     total_paid = get_invoice_payments_total(db, invoice_id)
     if status == "paid":
         if total_paid >= inv_total - Decimal("0.01"):
-            invoice.status = INV_PAID
+            set_invoice_status(invoice, INV_PAID)
         elif total_paid > Decimal("0"):
-            invoice.status = INV_PARTIALLY_PAID
+            set_invoice_status(invoice, INV_PARTIALLY_PAID)
 
     # Audit
     prev_hash = get_last_audit_hash(db, org_id)

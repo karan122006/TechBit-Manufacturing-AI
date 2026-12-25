@@ -27,6 +27,7 @@ from app.models.purchase_order import PurchaseOrder, PurchaseOrderLine
 from app.models.supplier import Supplier
 from app.services.audit import create_audit_entry, get_last_audit_hash
 from app.services.matching import normalize_invoice_number
+from app.services.invoice_status import INV_EXCEPTION, INV_EXTRACTION_REVIEW, INV_RECEIVED, set_invoice_status  # noqa: F401
 
 # Configuration
 ALLOWED_MIME_TYPES = {
@@ -686,7 +687,7 @@ def create_invoice_from_document(
             recommended_resolution="Review highlighted fields against source document; confirm or correct each before matching",
         )
         if invoice.status != "exception":
-            invoice.status = "extraction_review"
+            set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
 
     for iss in identity_issues:
         upsert_open_exception(
@@ -708,7 +709,7 @@ def create_invoice_from_document(
             recommended_resolution="Reject duplicate or have controller/admin mark 'not_duplicate' with comment",
         )
         if invoice.status not in ("paid", "rejected"):
-            invoice.status = "exception"
+            set_invoice_status(invoice, INV_EXCEPTION)
 
     db.flush()
 
@@ -881,11 +882,11 @@ def sync_control_status_before_match(db: Session, invoice: Invoice) -> Optional[
     )
 
     if non_extraction_open:
-        invoice.status = "exception"
+        set_invoice_status(invoice, INV_EXCEPTION)
         db.commit()
         return "exception"
     if extraction_open or has_pending:
-        invoice.status = "extraction_review"
+        set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
         db.commit()
         return "extraction_review"
     return None
@@ -1048,7 +1049,7 @@ def correct_invoice_field(
                 e.resolved_at = now_utc
                 db.add(e)
             remaining_open = [e for e in get_unresolved_exceptions(db, invoice.id) if e.type != "extraction_uncertainty"]
-            invoice.status = "exception" if remaining_open else "received"
+            set_invoice_status(invoice, INV_EXCEPTION if remaining_open else INV_RECEIVED)
         else:
             if not has_pending or not g_passed:
                 reason_txt = (
@@ -1063,14 +1064,14 @@ def correct_invoice_field(
                     recommended_resolution="Continue reviewing highlighted fields until all checks pass",
                 )
             if invoice.status != "exception":
-                invoice.status = "extraction_review"
+                set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
 
     # Item 2: keep invoice in exception while any non-extraction supplier/control exception remains open
     from app.services.exception_helpers import get_unresolved_exceptions as _get_unres
     unresolved_now = _get_unres(db, invoice.id)
     non_extraction_now = [e for e in unresolved_now if e.type != "extraction_uncertainty"]
     if non_extraction_now and invoice.status not in ("paid", "rejected"):
-        invoice.status = "exception"
+        set_invoice_status(invoice, INV_EXCEPTION)
 
     # Audit — always include printed value verbatim in structured after + reason
     prev_hash = get_last_audit_hash(db, invoice.org_id)

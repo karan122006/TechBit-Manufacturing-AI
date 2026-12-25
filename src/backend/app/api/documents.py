@@ -20,6 +20,7 @@ from app.services.documents import (
     apply_record_control_checks, correct_invoice_field, create_invoice_from_document,
     save_uploaded_file, sync_control_status_before_match,
 )
+from app.services.invoice_status import INV_APPROVED, INV_AWAITING_APPROVAL, INV_EXCEPTION, INV_MATCHING, set_invoice_status  # noqa: F401
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -106,7 +107,7 @@ def _run_batch_job(job_id: UUID, org_id: UUID, items: list[dict], actor_id: UUID
                 # Re-check after match exceptions are persisted — only clean & zero-open-exception invoices go to awaiting_approval
                 still_blocked = sync_control_status_before_match(db, invoice)
                 if still_blocked is None:
-                    invoice.status = "awaiting_approval"
+                    set_invoice_status(invoice, INV_AWAITING_APPROVAL)
                     db.commit()
             else:
                 match_result = None
@@ -456,7 +457,7 @@ async def upload_and_process(
         po_line_id=po_line_id,
     )
     db.add(line)
-    invoice.status = "matching"
+    set_invoice_status(invoice, INV_MATCHING)
     db.commit()
 
     # Run deterministic matching
@@ -465,13 +466,13 @@ async def upload_and_process(
     # Generate exceptions (never auto-approve)
     exceptions = []
     if match_result.verdict != "clean":
-        invoice.status = "exception"
+        set_invoice_status(invoice, INV_EXCEPTION)
         exceptions = generate_exceptions_from_match(
             db=db, invoice=invoice, match_result=match_result, actor_id=current_user.id
         )
     else:
         # Clean match still goes to awaiting approval (never auto-approves RM10k without human)
-        invoice.status = "awaiting_approval"
+        set_invoice_status(invoice, INV_AWAITING_APPROVAL)
 
     db.commit()
 
@@ -582,7 +583,7 @@ def process_invoice_flow(
     if match_result.verdict != "clean" or (match_result.amount_at_risk and Decimal(str(match_result.amount_at_risk)) > Decimal("0")):
         exceptions_created = generate_exceptions_from_match(db=db, invoice=inv, match_result=match_result, actor_id=current_user.id)
     post_blocked = sync_control_status_before_match(db, inv)
-    inv.status = post_blocked or "awaiting_approval"
+    set_invoice_status(inv, post_blocked or INV_AWAITING_APPROVAL)
     db.commit()
 
     return {
@@ -674,7 +675,7 @@ def approve_invoice_human(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot approve invoice in status '{inv.status}'")
 
     before_status = inv.status
-    inv.status = INV_APPROVED
+    set_invoice_status(inv, INV_APPROVED)
     inv.human_touches = (inv.human_touches or 0) + 1
 
     prev_hash = get_last_audit_hash(db, current_org_id)

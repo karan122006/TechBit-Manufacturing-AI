@@ -31,6 +31,7 @@ from app.services.exception_helpers import get_unresolved_exceptions, upsert_ope
 from app.services.extraction_gate import evaluate_extraction_gate
 from app.services.supplier_identity import resolve_supplier_identity
 from app.services.tax_validation import extract_printed_tax_rate, validate_invoice_tax_and_math
+from app.services.invoice_status import set_invoice_status  # noqa: F401
 
 GROUP_SUPPLIER = "supplier"
 GROUP_TAX = "tax"
@@ -333,7 +334,7 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
             failed_invoice_ids.append(inv.id)
             inv.gate_passed = False
             target_st = "extraction_review" if failed_groups == [GROUP_GATE] else "exception"
-            inv.status = target_st
+            set_invoice_status(inv, target_st)
             after_status = target_st
 
         after_exc_ids = {r[0] for r in db.query(ExceptionRecord.id).filter(ExceptionRecord.invoice_id == inv.id).all()}
