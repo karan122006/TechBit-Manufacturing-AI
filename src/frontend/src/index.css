@@ -38,7 +38,7 @@
 }
 
 @layer components {
-  .card { @apply bg-white border border-slate-200 rounded-xl shadow-card; }
+  .card { @apply bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(16,16,20,0.04)]; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium min-h-[2.5rem] disabled:opacity-50; }
   .btn-primary { @apply btn bg-slate-900 text-white hover:bg-slate-800; }
   .btn-accent { @apply btn bg-blue-600 text-white hover:bg-blue-700; }
