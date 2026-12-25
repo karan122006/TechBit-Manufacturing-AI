@@ -892,6 +892,24 @@ def sync_control_status_before_match(db: Session, invoice: Invoice) -> Optional[
     return None
 
 
+def _human_confirmation_evidence(existing, new_value) -> str:
+    """Evidence JSON for a human-set field value.
+
+    Confirming a value without changing it keeps the original evidence (page, box, source text)
+    so the Review screen can still highlight where it was read; it is marked confirmed_by=human.
+    A changed value has no document location, so it gets a plain human-entered record.
+    """
+    if existing is not None and str(existing.value).strip() == str(new_value).strip() and existing.bbox:
+        try:
+            ev = json.loads(existing.bbox)
+        except Exception:
+            ev = None
+        if isinstance(ev, dict):
+            ev["confirmed_by"] = "human"
+            return json.dumps(ev)
+    return json.dumps({"page": 1, "norm_bbox": None, "bbox": None, "text": str(new_value), "source": "human"})
+
+
 def correct_invoice_field(
     db: Session,
     invoice_id: UUID,
@@ -931,7 +949,7 @@ def correct_invoice_field(
         value=str(new_value),
         confidence=Decimal("1.000"),
         raw_confidence=existing.confidence if existing else None,
-        bbox=json.dumps({"page": 1, "norm_bbox": None, "bbox": None, "text": str(new_value), "source": "human"}),
+        bbox=_human_confirmation_evidence(existing, new_value),
         source="human",
         version=version,
         set_by=actor_id,

@@ -27,6 +27,9 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   const [cfSynonyms, setCfSynonyms] = useState('')
   const [cfType, setCfType] = useState('text')
   const [showAllEntities, setShowAllEntities] = useState(false)
+  // What the screen is doing right now ('' = idle). Shown as a status bar; disables actions.
+  const [busy, setBusy] = useState('')
+  const [allDone, setAllDone] = useState(false)
 
   useEffect(() => {
     api.get<any[]>('/custom-fields').then(setCustomFields).catch(() => {})
@@ -36,11 +39,20 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
     if (initialInvoiceId) setSelectedId(initialInvoiceId)
   }, [initialInvoiceId])
 
+  async function refreshInvoices(): Promise<Invoice[]> {
+    const list = await api.get<Invoice[]>('/invoices')
+    setInvoices(list)
+    return list
+  }
+
   useEffect(() => {
-    api.get<Invoice[]>('/invoices').then((list) => {
-      setInvoices(list)
-      if (!selectedId && list.length) setSelectedId(list[0].id)
-    }).catch((e) => setErr(e.message))
+    setBusy('Loading invoices…')
+    refreshInvoices().then((list) => {
+      if (!selectedId && list.length) {
+        const firstNeedsReview = list.find((i) => i.status === 'extraction_review')
+        setSelectedId((firstNeedsReview || list[0]).id)
+      }
+    }).catch((e) => setErr(e.message)).finally(() => setBusy(''))
   }, [])
 
   useEffect(() => {
@@ -64,9 +76,26 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
     return f.validation_status !== 'validated' || Number(f.confidence) < 0.75
   }
 
-  async function loadDetail(id: string) {
+  function latestFields(inv: Invoice | null): any[] {
+    const latest: Record<string, any> = {}
+    for (const f of inv?.fields || []) {
+      if (!latest[f.field] || f.version > latest[f.field].version) latest[f.field] = f
+    }
+    return Object.values(latest).sort((a: any, b: any) => a.field.localeCompare(b.field))
+  }
+
+  const needsReview = invoices.filter((i) => i.status === 'extraction_review')
+  const otherInvoices = invoices.filter((i) => i.status !== 'extraction_review')
+  const nextNeedingReview = needsReview.find((i) => i.id !== selectedId)
+
+  function goToNextNeedingReview() {
+    if (nextNeedingReview) setSelectedId(nextNeedingReview.id)
+  }
+
+  async function loadDetail(id: string, opts: { keepMsg?: boolean } = {}): Promise<Invoice | null> {
     setErr('')
-    setMsg('')
+    if (!opts.keepMsg) { setMsg(''); setAllDone(false) }
+    setBusy((b) => b || 'Loading invoice…')
     try {
       const inv = await api.get<Invoice>(`/invoices/${id}`)
       setInvoice(inv)
@@ -101,8 +130,12 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
       const firstLow = flist.find((f) => isLowConf(f))
       setActiveField(firstLow ? firstLow.field : (flist[0]?.field || null))
       setEditVal(firstLow ? firstLow.value : (flist[0]?.value || ''))
+      return inv
     } catch (e: any) {
       setErr(e.message)
+      return null
+    } finally {
+      setBusy('')
     }
   }
 
@@ -113,43 +146,70 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   }
 
   const acceptCurrentAndNext = useCallback(async () => {
-    if (!invoice || !activeField) return
+    if (!invoice || !activeField || busy) return
     const f = fieldList.find((x) => x.field === activeField)
     if (!f) return
+    const oldVal = String(f.value ?? '')
+    const newVal = String(editVal || f.value || '')
+    const changed = newVal.trim() !== oldVal.trim()
+    const field = activeField
     try {
-      await api.put(`/invoices/${invoice.id}/fields/${activeField}?value=${encodeURIComponent(editVal || f.value)}`, {})
-      // Move to next low-confidence field
-      const idx = fieldList.findIndex((x) => x.field === activeField)
-      const nextLow = fieldList.slice(idx + 1).find((x) => isLowConf(x)) || fieldList.find((x) => isLowConf(x))
+      setBusy(`Saving ${field}…`)
+      await api.put(`/invoices/${invoice.id}/fields/${field}?value=${encodeURIComponent(newVal)}`, {})
+      setBusy('Checking the invoice again…')
+      const fresh = await loadDetail(invoice.id, { keepMsg: true })
+      await refreshInvoices()
+      const what = changed ? `${field} changed ${oldVal} → ${newVal}` : `${field} confirmed (unchanged)`
+      const fields = latestFields(fresh)
+      const lows = fields.filter((x) => isLowConf(x))
+      const idx = fields.findIndex((x) => x.field === field)
+      const nextLow = fields.slice(idx + 1).find((x) => isLowConf(x)) || lows[0]
       if (nextLow) {
         setActiveField(nextLow.field)
         setEditVal(nextLow.value)
+        setAllDone(false)
+        setMsg(`✓ ${what}. Next to review: ${nextLow.field} (${lows.length} left on this invoice).`)
+      } else {
+        setActiveField(field)
+        setAllDone(true)
+        setMsg(`✓ ${what}. All fields on this invoice are confirmed — status: ${fresh?.status ?? 'unchanged'}.`)
       }
-      await loadDetail(invoice.id)
-      setMsg('Field confirmed.')
     } catch (e: any) {
       setErr(e.message)
+    } finally {
+      setBusy('')
     }
-  }, [invoice, activeField, editVal, fieldList])
+  }, [invoice, activeField, editVal, fieldList, busy])
 
   const acceptAll = useCallback(async () => {
-    if (!invoice) return
+    if (!invoice || busy) return
     const lows = fieldList.filter((x) => isLowConf(x))
+    if (!lows.length) {
+      setAllDone(true)
+      setMsg('Nothing to accept — every field on this invoice is already confirmed.')
+      return
+    }
     try {
-      for (const f of lows) {
-        await api.put(`/invoices/${invoice.id}/fields/${f.field}?value=${encodeURIComponent(f.value)}`, {})
+      for (let n = 0; n < lows.length; n++) {
+        setBusy(`Confirming ${n + 1} of ${lows.length} fields (${lows[n].field})…`)
+        await api.put(`/invoices/${invoice.id}/fields/${lows[n].field}?value=${encodeURIComponent(lows[n].value)}`, {})
       }
-      await loadDetail(invoice.id)
-      setMsg(`Confirmed ${lows.length} review field(s).`)
+      setBusy('Checking the invoice again…')
+      const fresh = await loadDetail(invoice.id, { keepMsg: true })
+      await refreshInvoices()
+      setAllDone(true)
+      setMsg(`✓ Confirmed ${lows.length} field(s): ${lows.map((x) => x.field).join(', ')}. Status: ${fresh?.status ?? 'unchanged'}.`)
     } catch (e: any) {
       setErr(e.message)
+    } finally {
+      setBusy('')
     }
-  }, [invoice, fieldList])
+  }, [invoice, fieldList, busy])
 
   // Keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (!invoice) return
+      if (!invoice || busy) return
       const tag = (e.target as HTMLElement)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') {
         if (e.key === 'Enter' && e.altKey) { e.preventDefault(); acceptCurrentAndNext() }
@@ -172,7 +232,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [invoice, activeField, fieldList, editVal, acceptCurrentAndNext])
+  }, [invoice, activeField, fieldList, editVal, acceptCurrentAndNext, busy])
 
   const activeF = fieldList.find((x) => x.field === activeField)
   const activeEv = activeF ? getEvidence(activeF) : null
@@ -243,18 +303,45 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="border border-slate-300 rounded px-3 py-1.5 text-sm">
+        <select value={selectedId} disabled={!!busy} onChange={(e) => setSelectedId(e.target.value)} className="border border-slate-300 rounded px-3 py-1.5 text-sm disabled:opacity-60">
           <option value="">Select invoice...</option>
-          {invoices.map((inv) => (
-            <option key={inv.id} value={inv.id}>{inv.invoice_number} — {fmtMoney(inv.total)} ({inv.status})</option>
-          ))}
+          <optgroup label={`Needs review (${needsReview.length})`}>
+            {needsReview.map((inv) => (
+              <option key={inv.id} value={inv.id}>{inv.invoice_number} — {fmtMoney(inv.total)} (needs review)</option>
+            ))}
+          </optgroup>
+          <optgroup label={`Other invoices (${otherInvoices.length})`}>
+            {otherInvoices.map((inv) => (
+              <option key={inv.id} value={inv.id}>{inv.invoice_number} — {fmtMoney(inv.total)} ({inv.status})</option>
+            ))}
+          </optgroup>
         </select>
-        <button onClick={acceptAll} className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700">Accept All Review Fields</button>
+        <span className={`text-xs px-2 py-1 rounded ${needsReview.length ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>
+          {needsReview.length ? `${needsReview.length} invoice(s) need review` : 'No invoices need review'}
+        </span>
+        <button onClick={acceptAll} disabled={!!busy} className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 disabled:opacity-60 disabled:cursor-wait">Accept All Review Fields</button>
         <span className="text-xs text-slate-500">Shortcuts: ↑/↓ select · Enter accept & next · Alt+Enter in input save & next</span>
       </div>
 
+      {busy && (
+        <div role="status" aria-live="polite" className="p-3 bg-indigo-50 text-indigo-800 rounded text-sm flex items-center gap-2 border border-indigo-200">
+          <span className="inline-block h-4 w-4 rounded-full border-2 border-indigo-300 border-t-indigo-700 animate-spin" />
+          {busy}
+        </div>
+      )}
       {err && <div className="p-3 bg-red-50 text-red-700 rounded text-sm">{err}</div>}
-      {msg && <div className="p-3 bg-blue-50 text-blue-800 rounded text-sm">{msg}</div>}
+      {msg && !busy && (
+        <div className="p-3 bg-blue-50 text-blue-800 rounded text-sm flex flex-wrap items-center gap-3">
+          <span>{msg}</span>
+          {allDone && (nextNeedingReview ? (
+            <button onClick={goToNextNeedingReview} className="ml-auto text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
+              Next invoice needing review → {nextNeedingReview.invoice_number}
+            </button>
+          ) : (
+            <span className="ml-auto text-xs text-green-700">No other invoices need review.</span>
+          ))}
+        </div>
+      )}
 
       {invoice && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -281,7 +368,11 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
               <div className="text-xs text-slate-500 p-8 text-center border border-dashed rounded">No document image preview available</div>
             )}
             <div className="mt-2 text-xs text-slate-500">
-              {activeEv?.text ? `Source text: "${activeEv.text}"` : (activeEv?.source === 'human' ? 'Confirmed manually by user' : 'Click a field on the right to highlight its source')}
+              {(activeEv as any)?.confirmed_by === 'human' && activeEv?.text
+                ? `Confirmed by you · Source text: "${activeEv.text}"`
+                : activeEv?.text && activeEv?.source !== 'human'
+                  ? `Source text: "${activeEv.text}"`
+                  : activeEv?.source === 'human' ? 'Value entered manually by user (no location on the document)' : 'Click a field on the right to highlight its source'}
             </div>
           </div>
 
@@ -371,15 +462,22 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
               </div>
 
               {activeField && (
-                <div className="mt-4 flex gap-2 border-t pt-3">
+                <div className="mt-4 border-t pt-3 text-[11px] text-slate-500">
+                  Editing <span className="font-semibold text-slate-700">{activeField}</span>. Change the value to correct it, or press Save &amp; Next to confirm it as is.
+                </div>
+              )}
+              {activeField && (
+                <div className="mt-2 flex gap-2">
                   <input
                     value={editVal}
+                    disabled={!!busy}
                     onChange={(e) => setEditVal(e.target.value)}
-                    className="flex-1 border border-slate-300 rounded px-3 py-1.5 text-sm"
+                    className="flex-1 border border-slate-300 rounded px-3 py-1.5 text-sm disabled:bg-slate-100"
                     placeholder="Correct value..."
+                    aria-label={`Value for ${activeField}`}
                   />
-                  <button onClick={acceptCurrentAndNext} className="bg-slate-800 text-white text-xs px-3 py-1.5 rounded hover:bg-slate-900">
-                    Save & Next (Enter)
+                  <button onClick={acceptCurrentAndNext} disabled={!!busy} className="bg-slate-800 text-white text-xs px-3 py-1.5 rounded hover:bg-slate-900 disabled:opacity-60 disabled:cursor-wait">
+                    {busy.startsWith('Saving') ? 'Saving…' : 'Save & Next (Enter)'}
                   </button>
                 </div>
               )}
