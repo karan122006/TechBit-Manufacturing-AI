@@ -777,7 +777,7 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
     if invoice.status in ("paid", "rejected"):
         return
 
-    # Duplicate check (idempotent via upsert)
+    # Duplicate check (idempotent via upsert) — only later-received invoices can be duplicates of earlier ones
     dup = check_duplicate_invoice(db=db, invoice=invoice, actor_id=actor_id)
     if dup["hard_block"]:
         invoice.duplicate_of = UUID(dup["best_match_id"])
@@ -787,6 +787,20 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
             amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
             recommended_resolution="Reject duplicate or have controller/admin mark 'not_duplicate' with comment",
         )
+    elif invoice.duplicate_of is not None:
+        # Clear stale duplicate_of pointer (e.g. stamped against a later copy that was since rejected),
+        # unless an unresolved duplicate_invoice exception is still open on this invoice.
+        has_open_dup_exc = (
+            db.query(ExceptionRecord)
+            .filter(
+                ExceptionRecord.invoice_id == invoice.id,
+                ExceptionRecord.type == "duplicate_invoice",
+                ExceptionRecord.status.notin_(("resolved", "rejected")),
+            )
+            .count() > 0
+        )
+        if not has_open_dup_exc:
+            invoice.duplicate_of = None
 
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == invoice.po_id, PurchaseOrder.org_id == invoice.org_id).first() if invoice.po_id else None
     sup = db.query(Supplier).filter(Supplier.id == invoice.supplier_id, Supplier.org_id == invoice.org_id).first() if invoice.supplier_id else None
