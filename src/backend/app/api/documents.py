@@ -457,8 +457,10 @@ async def upload_and_process(
             db=db, invoice=invoice, match_result=match_result, actor_id=current_user.id
         )
     else:
-        # Clean match still goes to awaiting approval (never auto-approves RM10k without human)
-        set_invoice_status(invoice, INV_AWAITING_APPROVAL)
+        # Clean match goes to awaiting approval (never auto-approves) — unless a control exception
+        # from upload (supplier, tax, extraction, duplicate) is still open.
+        from app.services.documents import sync_control_status_before_match
+        set_invoice_status(invoice, sync_control_status_before_match(db, invoice) or INV_AWAITING_APPROVAL)
 
     db.commit()
 

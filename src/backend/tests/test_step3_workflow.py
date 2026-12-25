@@ -440,3 +440,48 @@ def test_upload_and_process_does_not_duplicate_extracted_lines(env):
     assert len(det["lines"]) == 1, f"Expected exactly 1 invoice line, got {len(det['lines'])}"
     assert Decimal(str(det["lines"][0]["amount"])) == Decimal("10000.00")
     assert Decimal(str(det["subtotal"])) == Decimal(str(det["total"]))
+
+
+def test_upload_and_process_clean_match_stays_blocked_by_open_control_exception(env):
+    """A clean 3-way match must not report awaiting_approval while a control exception is open
+    (here: the printed supplier is not in supplier master, so upload opens unknown_supplier)."""
+    from reportlab.pdfgen import canvas
+    import io
+
+    client, S, _ = env
+    headers, org_id, _ = _admin_setup(client, S)
+    sup_id = client.post("/api/v1/suppliers/", json={"display_name": "Berjaya Parts Sdn Bhd"}, headers=headers).json()["id"]
+    po = client.post("/api/v1/purchase-orders/", json={
+        "supplier_id": sup_id, "po_number": "PO-UP-2", "ordered_at": "2026-12-01",
+        "total_amount": 1000, "lines": [{"line_no": 1, "description": "Brake pads", "qty_ordered": 100, "uom": "pieces", "unit_price": 10, "amount": 1000}],
+    }, headers=headers).json()
+    client.post(f"/api/v1/purchase-orders/{po['id']}/issue", headers=headers)
+    grn = client.post("/api/v1/goods-receipts/", json={
+        "po_id": po["id"], "grn_number": "GRN-UP-2", "received_at": "2026-12-02T08:00:00",
+        "lines": [{"po_line_id": po["lines"][0]["id"], "qty_received": 100, "uom": "pieces"}],
+    }, headers=headers).json()
+    client.post(f"/api/v1/goods-receipts/{grn['id']}/quality-inspections", json={
+        "grn_line_id": grn["lines"][0]["id"], "qty_inspected": 100, "qty_accepted": 100, "qty_rejected": 0, "qty_pending": 0,
+    }, headers=headers)
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)
+    c.drawString(40, 790, "Zenith Unknown Trading Sdn Bhd")
+    c.drawString(40, 770, "Invoice No: INV-UP-2")
+    c.drawString(40, 730, "PO No: PO-UP-2")
+    c.drawString(40, 700, "Brake pads 100 pieces 10.00 1000.00")
+    c.drawString(40, 670, "Total: RM 1000.00")
+    c.save()
+    r_up = client.post(
+        "/api/v1/documents/upload-and-process",
+        files={"file": ("up2.pdf", buf.getvalue(), "application/pdf")},
+        data={"invoice_number": "INV-UP-2", "total": 1000.0, "po_id": po["id"], "qty": 100, "unit_price": 10.0},
+        headers=headers,
+    )
+    assert r_up.status_code == 201, r_up.text
+    body = r_up.json()
+    det = client.get(f"/api/v1/invoices/{body['invoice']['id']}", headers=headers).json()
+    open_types = {e["type"] for e in det.get("exceptions", []) if e["status"] not in ("resolved", "rejected")}
+    assert open_types, "fixture should open a control exception"
+    assert body["match"]["verdict"] == "clean", body["match"]
+    assert body["invoice"]["status"] != "awaiting_approval", (body["invoice"]["status"], open_types)
