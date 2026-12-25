@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import time
 from datetime import date
@@ -199,10 +200,16 @@ def main() -> int:
                 for kind in sorted({r["kind"] for r in rows})
             }
         compact.append(item)
+    try:
+        code_version = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        code_version = "unknown"
     result = {
         "suite": "stage-3-global",
         "run_date": RUN_DATE.isoformat(),
-        "code_version": "working tree at execution time",
+        "code_version": code_version,
         "external_data_used": False,
         "benchmarks": compact,
     }
