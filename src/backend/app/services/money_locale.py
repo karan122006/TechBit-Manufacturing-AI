@@ -91,8 +91,9 @@ def parse_money_decimal(val: Any, style: str = "standard") -> Optional[Decimal]:
             s = s.replace(",", "")
         else:
             after = s.split(",")[1]
-            if len(after) == 3 and style == "european":
-                # e.g. ID-style with comma thousands rare; european comma is decimal except thousands exact 3 groups
+            if len(after) == 3:
+                # A single comma followed by exactly three digits is a thousands separator in
+                # practice ("51,200", "Rp 60,000"); decimal commas carry 1-2 digits ("51,20").
                 s = s.replace(",", "")
             else:
                 s = s.replace(",", ".")
