@@ -31,7 +31,7 @@ _SUBTOTAL_RE = re.compile(
     re.I,
 )
 _NET_TOTAL_RE = re.compile(r"\bnet\s*total\b", re.I)
-_GENERIC_TAX_RE = re.compile(r"\b(?:consumption\s+tax|sales\s+tax|tax)\b", re.I)
+_GENERIC_TAX_RE = re.compile(r"\btax\b", re.I)
 # Registration-number lines carry long digit runs that must never be read as amounts.
 _EXTRA_ID_RE = re.compile(
     r"N[°ºo]\.?\s*(?:de\s*)?TVA|TVA\s*intra|BTW-?(?:nummer|nr)|registration\s*(?:no|number)|reg\.?\s*no|\bABN\b|\bACN\b|\bUEN\b|\bCIF\b|\bNIF\b",
@@ -130,7 +130,7 @@ def read_summary_amounts(doc: DocumentRead) -> dict[str, Any]:
     else:
         tax = None
 
-    out: dict[str, Any] = {"style": style}
+    out: dict[str, Any] = {"style": style, "tax_rows": 0 if tax_total is not None else len(tax_rows)}
     for name, v in (("subtotal", subtotal), ("tax", tax), ("total", total)):
         if v is not None:
             out[name] = v
@@ -163,5 +163,7 @@ def reconcile_summary_fields(fields: dict, doc: DocumentRead) -> dict:
     src = "pdf_text" if doc.source_type == "digital_pdf" else "ocr"
     for k in ("subtotal", "tax", "total"):
         val, blk = s[k]
-        fields[k] = ParsedField(k, money2(val), Decimal("0"), src, blk)
+        # A tax summed from several printed tax rows is computed, not printed: mark it as a rule value.
+        field_src = "rule" if (k == "tax" and s.get("tax_rows", 0) > 1) else src
+        fields[k] = ParsedField(k, money2(val), Decimal("0"), field_src, blk)
     return fields
