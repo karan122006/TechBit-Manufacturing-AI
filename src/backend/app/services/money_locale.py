@@ -23,7 +23,7 @@ _CURRENCY_RE = re.compile(
     re.IGNORECASE,
 )
 _NUM_TOKEN_RE = re.compile(
-    r"\(?-?\s*(?:\d{1,3}(?:[.,\u00a0 ]\d{3})+(?:[.,]\d{1,4})?|\d+(?:[.,]\d{1,6})?)\s*\)?|-?\d+(?:[.,]\d{1,6})?"
+    r"\(?-?\s*(?:\d{1,3}(?:[.,'\u00a0 ]\d{3})+(?:[.,]\d{1,4})?|\d+(?:[.,]\d{1,6})?)\s*\)?|-?\d+(?:[.,]\d{1,6})?"
 )
 
 
@@ -39,7 +39,7 @@ def parse_money_decimal(val: Any, style: str = "standard") -> Optional[Decimal]:
     if not s:
         return None
 
-    s = s.replace("\u00a0", " ").replace("\u202f", " ")
+    s = s.replace("\u00a0", " ").replace("\u202f", " ").replace("'", "")
     neg = False
     if "(" in s and ")" in s and s.index("(") < s.index(")"):
         # Only treat parentheses as negative when around number or label like Total (100.00)

@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.services.document_blocks import DocumentRead, TextBlock
 from app.services.label_synonyms import LABEL_PATTERNS, label_regex
+from app.services.money_locale import parse_money_decimal
 
 FIELD_FLOOR = Decimal("0.75")
 
@@ -83,19 +84,7 @@ def parse_decimal(val: Any) -> Optional[Decimal]:
         return val
     if isinstance(val, bool):
         return None
-    s = str(val).strip()
-    s = s.replace(",", "").replace("RM", "").replace("MYR", "").strip()
-    s = re.sub(r"^[A-Z]{3}\s+", "", s)
-    neg = False
-    if s.startswith("(") and s.endswith(")"):
-        neg = True
-        s = s[1:-1]
-    s = s.replace("-", "") if (neg and "-" in s) else s
-    try:
-        d = Decimal(s)
-        return -d if neg else d
-    except InvalidOperation:
-        return None
+    return parse_money_decimal(val)
 
 
 def money2(d: Decimal) -> Decimal:
