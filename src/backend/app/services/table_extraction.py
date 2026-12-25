@@ -90,8 +90,38 @@ def _segment_to_column(seg: TextBlock, cols: list[dict[str, Any]]) -> Optional[d
     return best
 
 
-def _extract_row_numbers_and_rates(text: str, style: str) -> tuple[list[tuple[str, Decimal]], list[Decimal], list[Decimal]]:
-    """Extract numeric tokens (text, Decimal) plus percent tokens (discount/tax rates)."""
+def row_cells(doc: DocumentRead, row: TextBlock) -> list[TextBlock]:
+    """The column cells (layout segments) that make up one visual row, left to right.
+
+    Rows join every word with a space, which erases column boundaries; reading numbers from
+    the joined text lets a space-tolerant number pattern glue neighbouring columns together
+    ("SB-2 150 8.20 1,230.00" -> one token). Cells keep those boundaries.
+    """
+    h = max(1.0, row.bbox[3] - row.bbox[1])
+    cells = []
+    for b in doc.blocks:
+        if b.page != row.page:
+            continue
+        overlap = min(b.bbox[3], row.bbox[3]) - max(b.bbox[1], row.bbox[1])
+        if overlap >= 0.5 * min(h, max(1.0, b.bbox[3] - b.bbox[1])):
+            cells.append(b)
+    cells.sort(key=lambda b: b.bbox[0])
+    return cells or [row]
+
+
+def _extract_row_numbers_and_rates(text: str, style: str, cells: Optional[list[str]] = None) -> tuple[list[tuple[str, Decimal]], list[Decimal], list[Decimal]]:
+    """Extract numeric tokens (text, Decimal) plus percent tokens (discount/tax rates).
+
+    When ``cells`` is given, numbers are read cell by cell so tokens never span two columns.
+    """
+    if cells:
+        nums_all: list[tuple[str, Decimal]] = []
+        pct_all: list[Decimal] = []
+        for cell in cells:
+            n, pc, _ = _extract_row_numbers_and_rates(cell, style)
+            nums_all.extend(n)
+            pct_all.extend(pc)
+        return nums_all, pct_all, []
     t = text.replace("\u00a0", " ")
     percents: list[Decimal] = []
     for m in re.finditer(r"(\d+(?:[.,]\d+)?)\s*%", t):
@@ -129,7 +159,7 @@ def parse_global_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
                 break
             continue
 
-        nums, percents, _ = _extract_row_numbers_and_rates(txt, style)
+        nums, percents, _ = _extract_row_numbers_and_rates(txt, style, cells=[c.text for c in row_cells(doc, b)])
         if len(nums) < 2:
             # Continuation of previous description (text line without numbers)
             if items and len(txt) > 3 and not re.search(r"\d", txt):
