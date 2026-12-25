@@ -40,6 +40,12 @@ def _s(v: Optional[Decimal]) -> Optional[str]:
     return None if v is None else str(_c(Decimal(str(v))))
 
 
+def _money(cur: Optional[str], v: Any) -> str:
+    """Money as people read it: RM 6,600.00 (other currencies by code)."""
+    sym = "RM" if (cur or "MYR") == "MYR" else cur
+    return f"{sym} {_c(_d(v)):,.2f}"
+
+
 def _latest_fields(db: Session, invoice_id: UUID) -> dict[str, InvoiceField]:
     latest: dict[str, InvoiceField] = {}
     for f in sorted(db.query(InvoiceField).filter(InvoiceField.invoice_id == invoice_id).all(), key=lambda x: (x.field, x.version)):
@@ -122,7 +128,7 @@ def build_decision(db: Session, inv: Invoice, role: Optional[str] = None) -> dic
     tax_detail = "Tax amount and rate checked"
     if inv.tax_rate is not None and inv.subtotal is not None:
         rate_pct = (_d(inv.tax_rate) * 100).normalize()
-        tax_detail = f"{inv.tax_country or 'MY'} tax {rate_pct}% on {inv.currency} {_s(sub)} = {inv.currency} {_s(_d(inv.tax))}"
+        tax_detail = f"{inv.tax_country or 'MY'} tax {rate_pct}% on {_money(inv.currency, sub)} = {_money(inv.currency, inv.tax)}"
     checks = [
         {"key": "supplier", "label": "Supplier is who they say",
          "ok": not ({"unknown_supplier", "supplier_mismatch"} & open_types) and sup is not None,
@@ -149,12 +155,12 @@ def build_decision(db: Session, inv: Invoice, role: Optional[str] = None) -> dic
     cur = inv.currency
     actions: list[str] = []
     if inv.status == "paid":
-        kind, headline, reason = "paid", f"Paid {cur} {_s(_d(inv.total))}", "This invoice has been paid."
+        kind, headline, reason = "paid", f"Paid {_money(cur, inv.total)}", "This invoice has been paid."
     elif inv.status == "rejected":
         kind, headline, reason = "rejected", "Rejected", "This invoice was rejected and will not be paid."
     elif inv.status in ("approved", "partially_paid"):
         from app.services.payments import payable_amount
-        kind, headline = "approved", f"Approved · {cur} {_s(payable_amount(db, inv))} to pay"
+        kind, headline = "approved", f"Approved · {_money(cur, payable_amount(db, inv))} to pay"
         reason = f"Scheduled for the payment run on or before {inv.due_date}." if inv.due_date else "Ready to record payment."
     elif uncertain:
         kind = "confirm_fields"
@@ -165,21 +171,21 @@ def build_decision(db: Session, inv: Invoice, role: Optional[str] = None) -> dic
         reason = "This invoice hasn't been compared with its purchase order and goods receipt yet."
         actions = ["process"]
     elif blocking:
-        kind, headline = "hold", f"Hold · {cur} {_s(_d(inv.total))} not payable yet"
+        kind, headline = "hold", f"Hold · {_money(cur, inv.total)} not payable yet"
         reason = "; ".join(sorted({e.reason for e in blocking}))[:400]
         actions = ["open_exceptions"]
     elif hold_sub > 0:
         kind = "pay_part"
-        headline = f"Pay {cur} {_s(pay_total)} · hold {cur} {_s(hold_total)}"
+        headline = f"Pay {_money(cur, pay_total)} · hold {_money(cur, hold_total)}"
         notes = [ln["note"] for ln in lines_out if ln["payable"] and _d(ln["payable"]["hold"]) > 0 and ln["note"]]
         reason = (notes[0] + ". " if notes else "") + "Everything else checks out."
         actions = ["approve_partial", "hold_all"]
     else:
         kind = "pay_full"
-        headline = f"Pay {cur} {_s(_d(inv.total))} in full"
+        headline = f"Pay {_money(cur, inv.total)} in full"
         extra = ""
         if po is not None and inv.subtotal is not None and _d(inv.tax) > 0 and abs(_d(po.total_amount) - sub) <= CENT:
-            extra = f" The {cur} {_s(_d(inv.tax))} above the PO is tax, which the PO excludes."
+            extra = f" The {_money(cur, inv.tax)} above the PO is tax, which the PO excludes."
         reason = "Everything billed was ordered, delivered and accepted, at the PO price." + extra
         actions = ["approve_full"]
 

@@ -70,7 +70,7 @@ def test_approve_partial_approves_the_payable_amount_and_caps_payment(env):  # n
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["invoice"]["status"] == "approved", d["recommendation"]
-    assert d["recommendation"]["kind"] == "approved" and "6000.00" in d["recommendation"]["headline"]
+    assert d["recommendation"]["kind"] == "approved" and "RM 6,000.00" in d["recommendation"]["headline"]
     over = client.post(f"/api/v1/payments?invoice_id={inv_id}&amount=10000&currency=MYR", headers=headers)
     assert over.status_code == 400 and "held back" in over.text
 
