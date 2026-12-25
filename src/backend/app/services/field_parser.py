@@ -22,6 +22,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, ValidationError
 
 from app.services.document_blocks import DocumentRead, TextBlock
+from app.services.label_synonyms import LABEL_PATTERNS, label_regex
 
 FIELD_FLOOR = Decimal("0.75")
 
@@ -382,16 +383,21 @@ def parse_header_fields_deterministic(
             out["myinvois_uid"] = ParsedField("myinvois_uid", m.group(1), Decimal("0"), src_label, blk)
 
     # 5. Money fields from summary segments (Subtotal, SST/Tax, Grand Total / Total)
-    num_re = re.compile(r"-?[\d,]+\.\d{1,4}")
+    num_re = re.compile(r"\(?-?[\d][\d\s\u00a0\u202f'.,]*(?:[.,]\d+)?\)?")
+    subtotal_re = label_regex("subtotal")
+    total_re = label_regex("total")
 
     # Combine segments first, then full rows (for label and value split into adjacent boxes)
     search_blocks = list(blocks) + list(doc.rows)
 
     # Subtotal
     for b in search_blocks:
-        if re.search(r"sub\s*-?\s*total", b.text, re.I):
-            tail = re.split(r"sub\s*-?\s*total", b.text, flags=re.I, maxsplit=1)[1]
-            nxt = re.search(r"(?:sst|tax|gst)\s*[:#%]|(?:grand\s*total|total\s*payable|amount\s*due)\s*[:#]", tail, re.I)
+        if subtotal_re.search(b.text):
+            tail = subtotal_re.split(b.text, maxsplit=1)[1]
+            nxt = re.search(
+                rf"{LABEL_PATTERNS['tax']}\s*[:#%]|{LABEL_PATTERNS['total']}\s*[:#]",
+                tail, re.I,
+            )
             if nxt:
                 tail = tail[:nxt.start()]
             tail_clean = re.sub(r"\d+(?:\.\d+)?\s*%", "", tail)
@@ -409,7 +415,9 @@ def parse_header_fields_deterministic(
             continue
         if re.search(r"\b(?:withholding|wht|tds|ewt|cwt)\b", txt_low):
             continue
-        m = re.search(r"(?:^|\s)(?:sst|gst|cgst|sgst|igst|tax\b|vat\b|mwst|ust\b|umsatzsteuer|tva|btw|dph|ppn|moms)", b.text, re.I)
+        if label_regex("tax_id").search(b.text):
+            continue
+        m = re.search(rf"(?:^|\s){LABEL_PATTERNS['tax']}", b.text, re.I)
         if m:
             tail = b.text[m.end():]
             tail = re.sub(r"\([^)]*\)", " ", tail)  # remove (Exempt 0%) etc. first
@@ -439,7 +447,7 @@ def parse_header_fields_deterministic(
 
     # Total — prefer Grand Total / Total Payable / Amount Due / Total (excluding Subtotal)
     for b in reversed(search_blocks):
-        m = re.search(r"(?:grand\s*total|total\s*payable|amount\s*due|net\s*total|total\s*amount)", b.text, re.I)
+        m = total_re.search(b.text)
         if m:
             tail = re.sub(r"\d+(?:\.\d+)?\s*%", "", b.text[m.end():])
             nums = num_re.findall(tail)
@@ -453,7 +461,10 @@ def parse_header_fields_deterministic(
         for b in reversed(search_blocks):
             if "subtotal" in re.sub(r"\s+", "", b.text.lower()) and not re.search(r"(?<!sub)total\s*[:#]", b.text, re.I):
                 continue
-            m = re.search(r"(?<!sub)(?<!Sub)\btotal\b\s*[:#]?\s*(?:[A-Z]{3})?\s*(-?[\d,]+\.\d{1,4})", b.text, re.I)
+            m = re.search(
+                rf"{LABEL_PATTERNS['total']}\s*[:#]?\s*(?:[A-Z]{{3}})?\s*"
+                rf"(-?[\d\s\u00a0\u202f'.,]*(?:[.,]\d+)?)", b.text, re.I,
+            )
             if m:
                 val = parse_decimal(m.group(1))
                 if val is not None:

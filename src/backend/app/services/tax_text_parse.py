@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any, Optional
 
 from app.services.jurisdiction import normalize_script_text
+from app.services.label_synonyms import LABEL_PATTERNS
 from app.services.money_locale import find_number_tokens, parse_money_decimal
 
 _LABEL_PATTERNS = [
@@ -45,7 +46,7 @@ _TOTAL_TAX_LABEL_RE = re.compile(
 )
 
 _TAX_ID_LABEL_RE = re.compile(
-    r"(?:Tax\s*ID|VAT\s*(?:No|Id|Number|Reg)|GSTIN|GST\s*(?:No|Id|Reg)|TRN|SST\s*No|USt-?IdNr|TIN\s*No|NPWP|DI[CČ]|I[CČ]\s+DPH|EIN|TIN|"
+    rf"(?:{LABEL_PATTERNS['tax_id']}|USt-?IdNr|TIN\s*No|DI[CČ]|I[CČ]\s+DPH|EIN|"
     r"统一社会信用代码|纳税人识别号|法人番号|登録番号|MST|Mã\s*số\s*thuế|รหัสประจำตัวผู้เสียภาษี|ІПН|ЄДРПОУ)",
     re.I,
 )
