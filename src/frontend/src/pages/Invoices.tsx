@@ -161,13 +161,13 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
 
   return (
     <div className="space-y-5">
-      {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded text-sm">{error}</div>}
-      {msg && <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded text-sm">{msg}</div>}
+      {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
+      {msg && <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-lg text-sm">{msg}</div>}
 
       {/* Drag & Drop Batch Upload */}
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
+      <div className="card p-5">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-sm font-semibold text-slate-800">Upload Invoices (Single or Batch of up to 50)</h2>
+          <h2 className="text-[15px] font-semibold text-slate-900">Upload invoices</h2>
         </div>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
@@ -194,7 +194,7 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
             <button
               onClick={() => startBatchUpload(files)}
               disabled={uploading}
-              className="bg-blue-600 text-white px-4 py-1.5 rounded text-xs font-medium hover:bg-blue-700 disabled:opacity-50"
+              className="bg-slate-900 text-white px-4 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
             >
               {uploading ? 'Uploading...' : `Upload & Process ${files.length} Invoice(s)`}
             </button>
@@ -233,7 +233,7 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
           <button
             key={k}
             onClick={() => setActiveFilter(k)}
-            className={`text-xs px-3 py-1.5 rounded-full border ${activeFilter === k ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+            className={`text-xs px-3 py-1.5 rounded-full border ${activeFilter === k ? 'bg-slate-900 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
           >
             {label}
           </button>
@@ -241,15 +241,15 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
       </div>
 
       {/* Invoice Register */}
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-600 text-xs">
             <tr>
-              <th className="text-left px-4 py-3 font-medium">Invoice #</th>
+              <th className="text-left px-4 py-3 font-medium">Invoice</th>
               <th className="text-left px-4 py-3 font-medium">Total</th>
               <th className="text-left px-4 py-3 font-medium">Status</th>
               <th className="text-left px-4 py-3 font-medium">Confidence</th>
-              <th className="text-left px-4 py-3 font-medium">Workflow Actions</th>
+              <th className="text-left px-4 py-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
@@ -265,10 +265,10 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
                   <td className="px-4 py-3 font-medium text-slate-800">{inv.invoice_number}</td>
                   <td className="px-4 py-3 text-slate-700">{fmtMoney(inv.total)}</td>
                   <td className="px-4 py-3">
-                    <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${
-                      inv.status === 'approved' || inv.status === 'paid' ? 'bg-green-100 text-green-800' :
-                      inv.status === 'exception' || inv.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                      inv.status === 'extraction_review' ? 'bg-amber-100 text-amber-800' :
+                    <span className={`inline-block px-2 py-0.5 rounded-lg text-xs font-medium ${
+                      inv.status === 'approved' || inv.status === 'paid' ? 'bg-emerald-50 text-emerald-800' :
+                      inv.status === 'exception' || inv.status === 'rejected' ? 'bg-red-50 text-red-700' :
+                      inv.status === 'extraction_review' ? 'bg-amber-50 text-amber-800' :
                       'bg-slate-100 text-slate-700'
                     }`}>
                       {inv.status.replace(/_/g, ' ')}
@@ -282,12 +282,12 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
                       Review
                     </button>
                     {(inv.status === 'received' || inv.status === 'extraction_review' || inv.status === 'exception') && (
-                      <button onClick={() => runProcess(inv.id)} className="text-xs bg-blue-600 text-white px-2.5 py-1 rounded hover:bg-blue-700">
+                      <button onClick={() => runProcess(inv.id)} className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-slate-800">
                         Match
                       </button>
                     )}
                     {inv.status === 'exception' && (
-                      <button onClick={() => onNavigate('exceptions', 'open')} className="text-xs bg-amber-600 text-white px-2.5 py-1 rounded hover:bg-amber-700">
+                      <button onClick={() => onNavigate('exceptions', 'open')} className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-amber-700">
                         Exceptions
                       </button>
                     )}
@@ -304,9 +304,9 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
                           placeholder={String(inv.remaining_amount || inv.total || '')}
                           value={payInputs[inv.id] || ''}
                           onChange={(e) => setPayInputs((p) => ({ ...p, [inv.id]: e.target.value }))}
-                          className="w-24 border border-slate-300 rounded px-1.5 py-1 text-xs"
+                          className="w-24 border border-slate-300 rounded-lg px-1.5 py-1 text-xs"
                         />
-                        <button onClick={() => runPay(inv)} className="text-xs bg-slate-800 text-white px-2 py-1 rounded hover:bg-slate-900">
+                        <button onClick={() => runPay(inv)} className="text-xs bg-slate-900 text-white px-2 py-1 rounded hover:bg-slate-900">
                           Pay
                         </button>
                       </span>

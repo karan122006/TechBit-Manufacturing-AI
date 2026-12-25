@@ -74,12 +74,12 @@ export default function PurchaseOrders() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded text-sm">{error}</div>
+        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">
-          Create Purchase Order
+      <div className="card p-5">
+        <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
+          New purchase order
         </h2>
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -88,13 +88,13 @@ export default function PurchaseOrders() {
               value={poNumber}
               onChange={(e) => setPoNumber(e.target.value)}
               required
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             />
             <select
               value={supplierId}
               onChange={(e) => setSupplierId(e.target.value)}
               required
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             >
               <option value="">Select Supplier *</option>
               {suppliers.map((s) => (
@@ -108,7 +108,7 @@ export default function PurchaseOrders() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -118,12 +118,12 @@ export default function PurchaseOrders() {
               value={qty}
               onChange={(e) => setQty(e.target.value)}
               required
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             />
             <select
               value={uom}
               onChange={(e) => setUom(e.target.value)}
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             >
               <option value="pieces">pieces</option>
               <option value="kg">kg</option>
@@ -139,11 +139,11 @@ export default function PurchaseOrders() {
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               required
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             />
             <button
               type="submit"
-              className="bg-blue-600 text-white rounded px-4 py-2 text-sm hover:bg-blue-700"
+              className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800"
             >
               Create PO (Draft)
             </button>
@@ -151,11 +151,11 @@ export default function PurchaseOrders() {
         </form>
       </div>
 
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              <th className="text-left px-4 py-3 font-medium">PO Number</th>
+              <th className="text-left px-4 py-3 font-medium">PO number</th>
               <th className="text-left px-4 py-3 font-medium">Supplier</th>
               <th className="text-left px-4 py-3 font-medium">Amount</th>
               <th className="text-left px-4 py-3 font-medium">Status</th>
@@ -183,7 +183,7 @@ export default function PurchaseOrders() {
                     RM {po.total_amount.toLocaleString()}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="inline-block px-2 py-0.5 rounded text-xs bg-slate-100 text-slate-700">
+                    <span className="inline-block px-2 py-0.5 rounded-lg text-xs bg-slate-100 text-slate-700">
                       {po.status}
                     </span>
                   </td>
@@ -191,7 +191,7 @@ export default function PurchaseOrders() {
                     {po.status === 'draft' && (
                       <button
                         onClick={() => issuePO(po.id)}
-                        className="text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
+                        className="text-xs bg-slate-900 text-white px-3 py-1 rounded hover:bg-slate-800"
                       >
                         Issue PO
                       </button>

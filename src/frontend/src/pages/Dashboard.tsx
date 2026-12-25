@@ -57,8 +57,8 @@ export default function Dashboard({ onNavigate, onOpenReview }: DashboardProps) 
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {tiles.map((t) => (
-          <button key={t.label} onClick={t.go} className="text-left bg-white rounded-xl border border-slate-200 p-5 hover:border-blue-400 hover:shadow-sm transition">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">{t.label}</div>
+          <button key={t.label} onClick={t.go} className="text-left card p-5 hover:border-slate-300 transition flex flex-col justify-start">
+            <div className="eyebrow">{t.label}</div>
             <div className={`text-2xl font-bold mt-2 tabular-nums ${t.tone}`}>{t.value}</div>
             <div className="text-sm text-slate-600 mt-1">{t.sub}</div>
           </button>
@@ -66,7 +66,8 @@ export default function Dashboard({ onNavigate, onOpenReview }: DashboardProps) 
       </div>
 
       <div className="flex flex-wrap gap-6 items-start">
-        <section className="flex-[999_1_560px] min-w-0 bg-white rounded-xl border border-slate-200">
+        <div className="flex-[999_1_560px] min-w-0 space-y-6">
+        <section className="card">
           <div className="px-5 pt-5 pb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Needs your decision</h2>
             <span className="text-sm text-slate-600">Biggest risk first · open one to see what to pay</span>
@@ -99,30 +100,7 @@ export default function Dashboard({ onNavigate, onOpenReview }: DashboardProps) 
           )}
         </section>
 
-        <div className="flex-[1_1_320px] min-w-0 space-y-6">
-          <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h2 className="text-base font-semibold text-slate-900">Problems caught before payment</h2>
-            {o.caught.length === 0 && <p className="text-sm text-slate-600">None yet.</p>}
-            <ul className="space-y-2.5">
-              {o.caught.map((c) => (
-                <li key={c.label} className="text-sm">
-                  <div className="flex justify-between gap-3"><span className="text-slate-800">{c.label}</span><b className="tabular-nums">{c.count}</b></div>
-                  <div className="mt-1 h-1.5 rounded-full bg-slate-100" aria-hidden="true"><div className="h-1.5 rounded-full bg-blue-600" style={{ width: `${(c.count / maxCaught) * 100}%` }} /></div>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-2">
-            <h2 className="text-base font-semibold text-slate-900">Cleared with no problems</h2>
-            <div className="text-3xl font-bold tabular-nums text-slate-900">{o.clean_rate.pct == null ? '—' : `${o.clean_rate.pct}%`}</div>
-            <p className="text-sm text-slate-600">{o.clean_rate.cleared} of {o.clean_rate.of} invoices that reached approval needed no exception. Higher means less checking for your team.</p>
-          </section>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-6 items-start">
-        <section className="flex-[999_1_560px] min-w-0 bg-white rounded-xl border border-slate-200">
+        <section className="card">
           <div className="px-5 pt-5 pb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Ready to approve</h2>
             <span className="text-sm text-slate-600">All checks passed · soonest due first</span>
@@ -143,7 +121,27 @@ export default function Dashboard({ onNavigate, onOpenReview }: DashboardProps) 
           )}
         </section>
 
-        <section className="flex-[1_1_320px] min-w-0 bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+        </div>
+        <div className="flex-[1_1_320px] min-w-0 space-y-6">
+          <section className="card p-5 space-y-3">
+            <h2 className="text-base font-semibold text-slate-900">Problems caught before payment</h2>
+            {o.caught.length === 0 && <p className="text-sm text-slate-600">None yet.</p>}
+            <ul className="space-y-2.5">
+              {o.caught.map((c) => (
+                <li key={c.label} className="text-sm">
+                  <div className="flex justify-between gap-3"><span className="text-slate-800">{c.label}</span><b className="tabular-nums">{c.count}</b></div>
+                  <div className="mt-1 h-1.5 rounded-full bg-slate-100" aria-hidden="true"><div className="h-1.5 rounded-full bg-blue-600" style={{ width: `${(c.count / maxCaught) * 100}%` }} /></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="card p-5 space-y-2">
+            <h2 className="text-base font-semibold text-slate-900">Cleared with no problems</h2>
+            <div className="text-3xl font-bold tabular-nums text-slate-900">{o.clean_rate.pct == null ? '—' : `${o.clean_rate.pct}%`}</div>
+            <p className="text-sm text-slate-600">{o.clean_rate.cleared} of {o.clean_rate.of} invoices that reached approval needed no exception. Higher means less checking for your team.</p>
+          </section>
+        <section className="card p-5 space-y-3">
           <h2 className="text-base font-semibold text-slate-900">Payments</h2>
           <button onClick={() => onNavigate('invoices', 'overdue')} className="w-full flex justify-between gap-3 text-sm hover:underline">
             <span className="text-slate-700">Overdue · {o.payments.overdue_count}</span><b className={Number(o.payments.overdue_amount) > 0 ? 'text-red-700' : ''}>{fmtMoney(o.payments.overdue_amount)}</b>
@@ -154,6 +152,7 @@ export default function Dashboard({ onNavigate, onOpenReview }: DashboardProps) 
           <div className="flex justify-between gap-3 text-sm"><span className="text-slate-700">Under review</span><b className="text-amber-800">{fmtMoney(o.protected.under_review)}</b></div>
           <p className="text-xs text-slate-600 pt-1">Nothing is ever paid without a person approving it.</p>
         </section>
+        </div>
       </div>
     </div>
   )

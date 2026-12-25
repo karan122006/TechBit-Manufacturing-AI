@@ -32,8 +32,8 @@ const qty = (v: string | null | undefined) => (v == null ? '—' : num(v).toLoca
 const label = (f: string) => f.replace(/_/g, ' ')
 
 const TONE: Record<string, { chip: string; text: string; label: string }> = {
-  pay_full: { chip: 'bg-emerald-50 text-emerald-800', text: 'text-emerald-700', label: 'All checks passed' },
-  pay_part: { chip: 'bg-amber-50 text-amber-800', text: 'text-emerald-700', label: 'Needs your decision' },
+  pay_full: { chip: 'bg-emerald-50 text-emerald-800', text: 'text-slate-900', label: 'All checks passed' },
+  pay_part: { chip: 'bg-amber-50 text-amber-800', text: 'text-slate-900', label: 'Needs your decision' },
   hold: { chip: 'bg-red-50 text-red-800', text: 'text-red-700', label: 'On hold' },
   confirm_fields: { chip: 'bg-amber-50 text-amber-800', text: 'text-slate-900', label: 'Confirm values first' },
   not_checked: { chip: 'bg-slate-100 text-slate-700', text: 'text-slate-900', label: 'Not checked yet' },
@@ -93,7 +93,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
 
   if (!d) {
     return (
-      <div role="status" className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-600 flex items-center gap-2">
+      <div role="status" className="card p-6 text-sm text-slate-600 flex items-center gap-2">
         {err ? <span className="text-red-700">{err}</span> : <><span className="inline-block h-4 w-4 rounded-full border-2 border-slate-300 border-t-slate-700 animate-spin" />Working out what to pay…</>}
       </div>
     )
@@ -119,18 +119,24 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
       </div>
 
       {/* Decision */}
-      <section className="bg-white rounded-xl border border-slate-200 p-6 flex flex-wrap gap-6 items-center justify-between">
+      <section className="card p-6 flex flex-wrap gap-6 items-center justify-between">
         <div className="flex-1 min-w-[300px] space-y-2">
-          <div className="text-xs font-semibold tracking-wider uppercase text-slate-600">TechBit recommends</div>
-          <p className={`text-2xl md:text-3xl font-bold tracking-tight ${tone.text}`}>{r.headline}</p>
+          <div className="eyebrow">TechBit recommends</div>
+          <p className={`text-2xl md:text-[28px] leading-tight font-semibold tracking-tight tabular ${tone.text}`}>
+            {r.kind === 'pay_part'
+              ? <>Pay <span className="text-emerald-700">{money(r.pay_amount, ccy)}</span> · hold <span className="text-amber-800">{money(r.hold_amount, ccy)}</span></>
+              : r.kind === 'pay_full'
+                ? <>Pay <span className="text-emerald-700">{money(r.pay_amount, ccy)}</span> in full</>
+                : r.headline}
+          </p>
           <p className="text-[15px] leading-relaxed text-slate-700">{r.reason}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {r.actions.filter((a) => a !== 'open_exceptions').map((a, i) => (
             <button key={a} onClick={() => act(a)} disabled={!!busy || (a.startsWith('approve') && !d.payment.within_limit)}
               className={i === 0
-                ? 'min-h-[46px] px-5 rounded-lg bg-blue-700 text-white font-semibold text-[15px] hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed'
-                : 'min-h-[46px] px-4 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium text-[15px] hover:bg-slate-50 disabled:opacity-50'}>
+                ? 'btn-primary !min-h-[46px] px-5 text-[15px] font-semibold'
+                : 'btn-secondary !min-h-[46px] text-[15px]'}>
               {ACTION_LABEL[a]?.(d) || a}
             </button>
           ))}
@@ -151,7 +157,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
 
       {/* Values to confirm */}
       {d.uncertain_fields.length > 0 && (
-        <section className="bg-white rounded-xl border border-amber-300 p-5 space-y-3">
+        <section className="card !border-amber-300 p-5 space-y-3">
           <h3 className="text-base font-semibold text-slate-900">Check these against the document</h3>
           <div className="flex flex-col divide-y divide-slate-100">
             {d.uncertain_fields.map((f) => (
@@ -177,7 +183,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
       <div className="flex flex-wrap gap-5 items-start">
         <div className="flex-[999_1_640px] min-w-0 space-y-5">
           {/* Claimed vs known */}
-          <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <section className="card overflow-hidden">
             <div className="px-5 pt-4 pb-1"><h3 className="text-base font-semibold text-slate-900">What the invoice claims vs what we know</h3></div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm tabular-nums">
@@ -197,15 +203,15 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
                     return (
                       <tr key={ln.line_no} className="border-t border-slate-200 align-top">
                         <th scope="row" className="px-4 py-3 text-left font-semibold text-slate-900">{ln.description}<div className="text-xs font-normal text-slate-600">{[ln.sku, ln.uom].filter(Boolean).join(' · ')}</div></th>
-                        <td className="px-4 py-3"><div className="font-semibold">{qty(ln.invoice.qty)} × {money(ln.invoice.unit_price, ccy)}</div><div>{money(ln.invoice.amount, ccy)}</div></td>
+                        <td className="px-4 py-3"><div className="font-semibold whitespace-nowrap">{qty(ln.invoice.qty)} × {money(ln.invoice.unit_price, ccy)}</div><div>{money(ln.invoice.amount, ccy)}</div></td>
                         <td className="px-4 py-3">{ln.po
-                          ? <><div className="font-semibold">{qty(ln.po.qty)} × {money(ln.po.unit_price, ccy)}</div><div className={priceOff ? 'text-amber-800' : 'text-slate-600'}>{priceOff ? 'price differs' : 'price matches'}</div></>
+                          ? <><div className="font-semibold whitespace-nowrap">{qty(ln.po.qty)} × {money(ln.po.unit_price, ccy)}</div><div className={priceOff ? 'text-amber-800' : 'text-slate-600'}>{priceOff ? 'price differs' : 'price matches'}</div></>
                           : <span className="text-red-700">No matching PO line</span>}</td>
                         <td className="px-4 py-3">{ln.received
                           ? <><div className={`font-semibold ${short ? 'text-amber-800' : ''}`}>{qty(ln.received.accepted_qty)} accepted</div><div className="text-xs text-slate-600">{qty(ln.received.received_qty)} received on PO line</div></>
                           : <span className="text-slate-600">Not checked yet</span>}</td>
                         <td className="px-4 py-3 text-right">{ln.payable
-                          ? <><div className="font-semibold">{qty(ln.payable.qty)} × {money(ln.payable.unit_price, ccy)}</div><div className="font-semibold text-emerald-700">{money(ln.payable.amount, ccy)}</div></>
+                          ? <><div className="font-semibold whitespace-nowrap">{qty(ln.payable.qty)} × {money(ln.payable.unit_price, ccy)}</div><div className="font-semibold text-emerald-700">{money(ln.payable.amount, ccy)}</div></>
                           : <span className="text-slate-600">—</span>}</td>
                       </tr>
                     )
@@ -244,7 +250,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
           </section>
 
           {/* Checks */}
-          <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <section className="card p-5 space-y-3">
             <h3 className="text-base font-semibold text-slate-900">What TechBit checked · {d.checks_passed} of {d.checks.length} pass</h3>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
               {d.checks.map((c) => (
@@ -258,7 +264,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
         </div>
 
         <aside className="flex-[1_1_320px] min-w-0 space-y-5">
-          <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-2.5 text-sm">
+          <section className="card p-5 space-y-2.5 text-sm">
             <h3 className="text-base font-semibold text-slate-900">If you approve</h3>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Pay</span><b className="text-emerald-700">{money(r.pay_amount, ccy)}</b></div>
             {holdNum > 0 && <div className="flex justify-between gap-3"><span className="text-slate-600">Held</span><span className="font-semibold text-amber-800">{money(r.hold_amount, ccy)}</span></div>}
@@ -266,7 +272,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
             <div className="flex justify-between gap-3"><span className="text-slate-600">By</span><span>{d.payment.due_date || 'No due date'}</span></div>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Your limit</span><span>{d.payment.limit ? money(d.payment.limit, ccy) : 'No limit'} · {d.payment.within_limit ? 'within limit' : 'above limit'}</span></div>
           </section>
-          <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-2 text-sm">
+          <section className="card p-5 space-y-2 text-sm">
             <h3 className="text-base font-semibold text-slate-900">Trail</h3>
             {d.trail.length === 0 && <p className="text-slate-600">No recorded steps yet.</p>}
             {d.trail.map((t, i) => (

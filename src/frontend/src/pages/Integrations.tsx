@@ -67,19 +67,19 @@ export default function Integrations() {
   return (
     <div className="space-y-6">
       {msg && (
-        <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded text-sm break-words">
+        <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-lg text-sm break-words">
           {msg}
         </div>
       )}
 
       {/* Excel / CSV Import */}
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-3">Import from Excel / CSV</h2>
+      <div className="card p-5">
+        <h2 className="text-[15px] font-semibold text-slate-900 mb-3">Import from Excel or CSV</h2>
         <p className="text-xs text-slate-500 mb-4">
           Import master data from your existing accounting software exports — no retyping needed.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="border border-slate-200 rounded p-4">
+          <div className="border border-slate-200 rounded-lg p-4">
             <div className="text-sm font-medium mb-2">Suppliers Import</div>
             <input
               type="file"
@@ -96,7 +96,7 @@ export default function Integrations() {
             </div>
           </div>
 
-          <div className="border border-slate-200 rounded p-4">
+          <div className="border border-slate-200 rounded-lg p-4">
             <div className="text-sm font-medium mb-2">Purchase Orders Import</div>
             <input
               type="file"
@@ -113,7 +113,7 @@ export default function Integrations() {
             </div>
           </div>
 
-          <div className="border border-slate-200 rounded p-4 md:col-span-2">
+          <div className="border border-slate-200 rounded-lg p-4 md:col-span-2">
             <div className="text-sm font-medium mb-2">Goods Receipts Import</div>
             <input
               type="file"
@@ -132,34 +132,34 @@ export default function Integrations() {
       </div>
 
       {/* Standard Export */}
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-3">Export Registers (CSV / Excel)</h2>
+      <div className="card p-5">
+        <h2 className="text-[15px] font-semibold text-slate-900 mb-3">Export registers</h2>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => downloadExport('/integrations/export/suppliers?fmt=xlsx', 'suppliers.xlsx')} className="text-xs bg-slate-800 text-white px-3 py-1.5 rounded">Suppliers (.xlsx)</button>
-          <button onClick={() => downloadExport('/integrations/export/purchase-orders?fmt=xlsx', 'purchase_orders.xlsx')} className="text-xs bg-slate-800 text-white px-3 py-1.5 rounded">POs (.xlsx)</button>
-          <button onClick={() => downloadExport('/integrations/export/invoices?fmt=xlsx', 'invoices.xlsx')} className="text-xs bg-slate-800 text-white px-3 py-1.5 rounded">Invoices (.xlsx)</button>
-          <button onClick={() => downloadExport('/integrations/export/invoices?fmt=csv', 'invoices.csv')} className="text-xs bg-slate-600 text-white px-3 py-1.5 rounded">Invoices (.csv)</button>
+          <button onClick={() => downloadExport('/integrations/export/suppliers?fmt=xlsx', 'suppliers.xlsx')} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg">Suppliers (.xlsx)</button>
+          <button onClick={() => downloadExport('/integrations/export/purchase-orders?fmt=xlsx', 'purchase_orders.xlsx')} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg">POs (.xlsx)</button>
+          <button onClick={() => downloadExport('/integrations/export/invoices?fmt=xlsx', 'invoices.xlsx')} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg">Invoices (.xlsx)</button>
+          <button onClick={() => downloadExport('/integrations/export/invoices?fmt=csv', 'invoices.csv')} className="text-xs bg-slate-600 text-white px-3 py-1.5 rounded-lg">Invoices (.csv)</button>
         </div>
       </div>
 
       {/* Accounting System Connectors */}
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-3">Accounting Software Sync</h2>
+      <div className="card p-5">
+        <h2 className="text-[15px] font-semibold text-slate-900 mb-3">Accounting software files</h2>
         <p className="text-xs text-slate-500 mb-3">
           Download ready-to-import files for your existing accounting package.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => downloadExport('/integrations/export/tally/vouchers-xml', 'tally_purchase_vouchers.xml')} className="text-xs bg-blue-700 text-white px-3 py-1.5 rounded">Tally Purchase Vouchers (XML)</button>
-          <button onClick={() => downloadExport('/integrations/export/autocount/purchase-invoices', 'autocount_pi.csv')} className="text-xs bg-blue-700 text-white px-3 py-1.5 rounded">AutoCount Purchase Invoices (CSV)</button>
-          <button onClick={() => downloadExport('/integrations/export/sqlaccount/purchase-invoices', 'sqlaccount_pi.csv')} className="text-xs bg-blue-700 text-white px-3 py-1.5 rounded">SQL Account Purchase Invoices (CSV)</button>
+          <button onClick={() => downloadExport('/integrations/export/tally/vouchers-xml', 'tally_purchase_vouchers.xml')} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg">Tally Purchase Vouchers (XML)</button>
+          <button onClick={() => downloadExport('/integrations/export/autocount/purchase-invoices', 'autocount_pi.csv')} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg">AutoCount Purchase Invoices (CSV)</button>
+          <button onClick={() => downloadExport('/integrations/export/sqlaccount/purchase-invoices', 'sqlaccount_pi.csv')} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg">SQL Account Purchase Invoices (CSV)</button>
         </div>
       </div>
 
       {/* Payment Deadline Rules & Backup */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
-          <h2 className="text-sm font-semibold text-slate-800 mb-3">Payment Deadline Rules (Malaysia)</h2>
-          <button onClick={runDeadlines} className="text-xs bg-amber-600 text-white px-4 py-2 rounded">Run Payment Deadline Check</button>
+        <div className="card p-5">
+          <h2 className="text-[15px] font-semibold text-slate-900 mb-3">Payment deadline rules (Malaysia)</h2>
+          <button onClick={runDeadlines} className="text-xs bg-slate-900 text-white px-4 py-2 rounded-lg">Run deadline check</button>
           {deadlineResult && (
             <div className="mt-3 text-xs space-y-1">
               <div>Overdue invoices: <strong>{deadlineResult.overdue_count}</strong></div>
@@ -173,10 +173,10 @@ export default function Integrations() {
           )}
         </div>
 
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
-          <h2 className="text-sm font-semibold text-slate-800 mb-3">Database Backup</h2>
+        <div className="card p-5">
+          <h2 className="text-[15px] font-semibold text-slate-900 mb-3">Database backup</h2>
           <p className="text-xs text-slate-500 mb-3">Creates a consistent SQLite backup inside workspace/backups/.</p>
-          <button onClick={runBackup} className="text-xs bg-green-700 text-white px-4 py-2 rounded">Create Backup Now</button>
+          <button onClick={runBackup} className="text-xs bg-slate-900 text-white px-4 py-2 rounded-lg">Create backup</button>
         </div>
       </div>
     </div>

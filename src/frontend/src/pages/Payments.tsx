@@ -57,12 +57,12 @@ export default function Payments() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded text-sm">{error}</div>
+        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-2">
-          Record Payment (Tracking Only — No Bank Transfer)
+      <div className="card p-5">
+        <h2 className="text-[15px] font-semibold text-slate-900 mb-2">
+          Record a payment
         </h2>
         <p className="text-xs text-slate-500 mb-4">
           Records a payment against an approved invoice. Does not move money.
@@ -76,7 +76,7 @@ export default function Payments() {
               if (inv) setAmount(String(inv.total || 0))
             }}
             required
-            className="border border-slate-300 rounded px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
           >
             <option value="">Select approved invoice...</option>
             {payableInvoices.map((inv) => (
@@ -92,25 +92,25 @@ export default function Payments() {
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             required
-            className="border border-slate-300 rounded px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
           />
           <input
             placeholder="Reference (e.g. TT-001)"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            className="border border-slate-300 rounded px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
           />
           <button
             type="submit"
             disabled={!selectedInvoiceId}
-            className="bg-blue-600 text-white rounded px-4 py-2 text-sm hover:bg-blue-700 disabled:opacity-50"
+            className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800 disabled:opacity-50"
           >
-            Record Payment
+            Record payment
           </button>
         </form>
       </div>
 
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
@@ -143,7 +143,7 @@ export default function Payments() {
                     {p.reference || '-'}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="inline-block px-2 py-0.5 rounded text-xs bg-green-100 text-green-800">
+                    <span className="inline-block px-2 py-0.5 rounded-lg text-xs bg-emerald-50 text-emerald-800">
                       {p.status}
                     </span>
                   </td>

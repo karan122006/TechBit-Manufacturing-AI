@@ -71,32 +71,32 @@ export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps
 
   return (
     <div className="space-y-4">
-      {error && <div className="p-3 bg-red-50 text-red-700 rounded text-sm border border-red-200">{error}</div>}
-      {msg && <div className="p-3 bg-blue-50 text-blue-800 rounded text-sm border border-blue-200">{msg}</div>}
+      {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm border border-red-200">{error}</div>}
+      {msg && <div className="p-3 bg-blue-50 text-blue-800 rounded-lg text-sm border border-blue-200">{msg}</div>}
 
       <div className="flex flex-wrap gap-2 items-center justify-between">
         <div className="flex gap-2 items-center">
-          <button onClick={() => setShowAll(false)} className={`text-xs px-3 py-1.5 rounded ${!showAll ? 'bg-slate-800 text-white' : 'bg-white border'}`}>Open Only</button>
-          <button onClick={() => setShowAll(true)} className={`text-xs px-3 py-1.5 rounded ${showAll ? 'bg-slate-800 text-white' : 'bg-white border'}`}>All Exceptions</button>
+          <button onClick={() => setShowAll(false)} className={`text-xs px-3 py-1.5 rounded ${!showAll ? 'bg-slate-900 text-white' : 'bg-white border'}`}>Open</button>
+          <button onClick={() => setShowAll(true)} className={`text-xs px-3 py-1.5 rounded ${showAll ? 'bg-slate-900 text-white' : 'bg-white border'}`}>All</button>
         </div>
         <input
           type="text"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Filter by type or reason (e.g. impersonation, bank)..."
-          className="text-xs border border-slate-300 rounded px-3 py-1.5 w-72"
+          className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 w-72"
         />
       </div>
 
-      <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-600 text-xs">
             <tr>
               <th className="text-left px-4 py-3 font-medium">Type</th>
               <th className="text-left px-4 py-3 font-medium">Invoice</th>
-              <th className="text-left px-4 py-3 font-medium">Amount at Risk</th>
+              <th className="text-left px-4 py-3 font-medium">At risk</th>
               <th className="text-left px-4 py-3 font-medium">Reason &amp; Recommended Action</th>
-              <th className="text-left px-4 py-3 font-medium">Status / Role</th>
+              <th className="text-left px-4 py-3 font-medium">Status</th>
               <th className="text-left px-4 py-3 font-medium">Actions</th>
             </tr>
           </thead>
@@ -109,7 +109,7 @@ export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps
                 return (
                   <tr key={exc.id} className="hover:bg-slate-50 align-top">
                     <td className="px-4 py-3">
-                      <span className={`inline-block font-semibold text-xs px-2 py-1 rounded ${isSupplierExc ? 'bg-red-100 text-red-800 border border-red-300' : 'bg-slate-100 text-slate-800'}`}>
+                      <span className={`inline-block font-semibold text-xs px-2 py-1 rounded ${isSupplierExc ? 'bg-red-50 text-red-700 border border-red-300' : 'bg-slate-100 text-slate-800'}`}>
                         {exc.type.replace(/_/g, ' ')}
                       </span>
                     </td>
@@ -124,7 +124,7 @@ export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className={`inline-block px-2 py-0.5 rounded text-xs ${exc.status === 'open' || exc.status === 'escalated' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                      <span className={`inline-block px-2 py-0.5 rounded-lg text-xs ${exc.status === 'open' || exc.status === 'escalated' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
                         {exc.status}
                       </span>
                       {exc.assigned_role && (

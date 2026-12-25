@@ -40,18 +40,18 @@ export default function Matching() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded text-sm">{error}</div>
+        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">
-          Run Deterministic Matching
+      <div className="card p-5">
+        <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
+          Run matching
         </h2>
         <div className="flex gap-3">
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="border border-slate-300 rounded px-3 py-2 text-sm flex-1"
+            className="border border-slate-300 rounded-lg px-3 py-2 text-sm flex-1"
           >
             <option value="">Select invoice...</option>
             {invoices.map((inv) => (
@@ -63,17 +63,17 @@ export default function Matching() {
           <button
             onClick={runMatch}
             disabled={!selectedId}
-            className="bg-blue-600 text-white rounded px-4 py-2 text-sm hover:bg-blue-700 disabled:opacity-50"
+            className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800 disabled:opacity-50"
           >
-            Run Match
+            Run matching
           </button>
         </div>
       </div>
 
       {result && (
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-3">
-            Match Result
+        <div className="card p-5">
+          <h3 className="text-[15px] font-semibold text-slate-900 mb-3">
+            Result
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
@@ -81,7 +81,7 @@ export default function Matching() {
               <div className="font-semibold">{result.verdict}</div>
             </div>
             <div>
-              <div className="text-xs text-slate-500">Amount at Risk</div>
+              <div className="text-xs text-slate-500">At risk</div>
               <div className="font-semibold text-red-600">
                 RM {result.amount_at_risk}
               </div>
