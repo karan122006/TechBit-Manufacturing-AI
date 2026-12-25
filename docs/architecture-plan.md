@@ -59,7 +59,8 @@ Rules:
    | What status is the invoice in? | `invoice_status.set_invoice_status` |
    | How is this number written (1.234,56 vs 1,234.56)? | `money_locale.document_number_style` |
    | What labels/tax-ID patterns exist? | `label_synonyms` (field labels, identifier labels) |
-   | Supplier / PO / duplicate / payment-terms checks | `invoice_controls` (planned, A1) |
+   | Supplier / PO / duplicate / payment-terms / tax / extraction findings, and writing them as exceptions | `invoice_controls` |
+| Process (controls + matching) and human approval | `invoice_workflow` |
 
 2. **Decide returns findings; Act applies them.** Decision functions return plain data (verdicts, issue lists) and never write to the database. Exactly one place turns findings into exceptions and a status. This is what makes the four paths agree.
 3. **Countries are data.** A new country is a YAML tax pack plus vocabulary entries plus fixtures, never an `if country == ...` in a service.
@@ -83,15 +84,24 @@ Each step is a small, separately tested slice. Behaviour is pinned first (charac
 | B1 | `accept_partial` | No crash; never approves while other exceptions are open; payments capped at total minus held amount |
 | C1 | Concurrency: payments, exception actions, field versions, duplicate uploads, audit chain | `row_locks` + two-connection race tests (overpayment RM 1,200 on RM 1,000 and a forked audit chain reproduced on old code, fixed) |
 
+### Done (backend close-out, 2026-12-26)
+
+| # | Slice | Result |
+|---|---|---|
+| A1 | `invoice_controls`: one function per check, one `apply_findings` | Upload, process/approve, re-check and field correction write exceptions only through it (guard test). One wording per exception; process/approve no longer raises supplier_mismatch twice |
+| A2 | `create_invoice_from_document` split into read / understand / find PO / gate / link lines / persist | 550 → 342 lines; line-to-PO linking now unit-tested; 36 full uploads byte-identical before/after |
+| A3 | `invoice_workflow`: process and approve moved out of HTTP handlers; batch upload uses the same process step | Approval now locks the invoice before deciding |
+| B2 | upload-and-process reported awaiting_approval with control exceptions open | Fixed (test fails on old code) |
+| C1 | Benchmark scorer read the wrong "expected total" (largest d.dd number anywhere) | Per-dataset total field + app money parser; review reasons reported. Katanaml totals 0% → 96% (also fixed: net/tax/gross totals row), Czech 2% → 48% |
+
 ### Next
 
 | # | Slice | Why |
 |---|---|---|
-| A1 | `invoice_controls.run_controls(invoice) -> findings` and one `apply_findings`; the four paths call it | Ends the duplicated supplier/PO/tax/gate logic (the main risk in section 2) |
-| A2 | Split `create_invoice_from_document` into stages: read → understand → decide → persist | 550-line function; each stage becomes testable alone |
-| A3 | Thin API: move queries and rules out of `api/documents.py` into services | Routes become boring; rules get unit tests |
 | A4 | Retire the legacy money reader in `field_parser` once the row reader agrees on all fixtures | One money reader |
-| A5 | Frontend data layer: shared `useInvoice`/`useInvoices` hooks with loading/error state; split `Review.tsx` into viewer, field list, editor | Consistent "processing" feedback on every page, not just Review |
+| A5 | Frontend data layer: shared `useInvoice`/`useInvoices` hooks with loading/error state; split `Review.tsx` | Consistent "processing" feedback on every page |
+| E1 | Czech invoices: long identifiers (bank account, variable symbol) read as the total | Remaining Czech total misses (all caught by review, none accepted) |
+| E2 | Re-run the full C1 benchmark (all datasets, 100 docs each) and replace `docs/layout_repair_c1_results.json` | Published numbers predate the scorer fix |
 
 ### Later (when customers require it)
 

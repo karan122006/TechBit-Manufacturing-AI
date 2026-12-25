@@ -16,10 +16,7 @@ from app.schemas.invoice import (
     InvoiceFieldRead, InvoiceLineRead, InvoiceRead,
 )
 from app.services.money_format import money_str
-from app.services.documents import (
-    apply_record_control_checks, correct_invoice_field, create_invoice_from_document,
-    save_uploaded_file, sync_control_status_before_match,
-)
+from app.services.documents import correct_invoice_field, create_invoice_from_document, save_uploaded_file
 from app.services.invoice_status import INV_APPROVED, INV_AWAITING_APPROVAL, INV_EXCEPTION, INV_MATCHING, set_invoice_status  # noqa: F401
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -97,20 +94,9 @@ def _run_batch_job(job_id: UUID, org_id: UUID, items: list[dict], actor_id: UUID
                 manual_overrides=None, actor_id=actor_id, use_llm_fallback=True,
             )
 
-            # Never fallback to supplier's latest open PO — po_number only.
-            apply_record_control_checks(db, invoice, actor_id=actor_id)
-            blocked_status = sync_control_status_before_match(db, invoice)
-            if blocked_status is None:
-                match_result = __import__("app.services.matching", fromlist=["match_invoice"]).match_invoice(db=db, invoice=invoice, actor_id=actor_id)
-                if match_result.verdict != "clean" or Decimal(str(match_result.amount_at_risk or 0)) > Decimal("0"):
-                    __import__("app.services.matching", fromlist=["generate_exceptions_from_match"]).generate_exceptions_from_match(db=db, invoice=invoice, match_result=match_result, actor_id=actor_id)
-                # Re-check after match exceptions are persisted — only clean & zero-open-exception invoices go to awaiting_approval
-                still_blocked = sync_control_status_before_match(db, invoice)
-                if still_blocked is None:
-                    set_invoice_status(invoice, INV_AWAITING_APPROVAL)
-                    db.commit()
-            else:
-                match_result = None
+            # Same controls + matching as /process (never approves; po_number-only PO lookup)
+            from app.services.invoice_workflow import process_invoice
+            process_invoice(db, invoice, actor_id)
 
             db.refresh(job)
             cur_items = _json.loads(job.items_json)
@@ -471,8 +457,10 @@ async def upload_and_process(
             db=db, invoice=invoice, match_result=match_result, actor_id=current_user.id
         )
     else:
-        # Clean match still goes to awaiting approval (never auto-approves RM10k without human)
-        set_invoice_status(invoice, INV_AWAITING_APPROVAL)
+        # Clean match goes to awaiting approval (never auto-approves) — unless a control exception
+        # from upload (supplier, tax, extraction, duplicate) is still open.
+        from app.services.documents import sync_control_status_before_match
+        set_invoice_status(invoice, sync_control_status_before_match(db, invoice) or INV_AWAITING_APPROVAL)
 
     db.commit()
 
@@ -551,53 +539,19 @@ def process_invoice_flow(
     current_user: Any = Depends(get_current_user),
     current_org_id: UUID = Depends(get_current_user_org),
 ):
-    """Run matching + exception generation. Sets invoice to exception or awaiting_approval.
+    """Run controls + matching + exception generation. Sets invoice to exception or awaiting_approval.
 
     NEVER auto-approves — clean invoices go to awaiting_approval for a human to approve.
     """
-    from app.services.matching import match_invoice, generate_exceptions_from_match, check_duplicate_invoice
+    from app.services.invoice_workflow import WorkflowError, process_invoice
 
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
     if not inv:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
-    if inv.status in ("paid", "rejected"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot process invoice in status '{inv.status}'")
-
-    # Stage 2 controls: verify duplicate, supplier/PO/missing_po consistency before any matching
-    apply_record_control_checks(db, inv, actor_id=current_user.id)
-    pre_blocked = sync_control_status_before_match(db, inv)
-    if pre_blocked is not None:
-        from app.services.exception_helpers import get_unresolved_exceptions
-        open_exs = get_unresolved_exceptions(db, inv.id)
-        payload = {
-            "invoice_id": str(inv.id), "status": pre_blocked, "match": None,
-            "duplicate": pre_blocked == "exception" and any(e.type == "duplicate_invoice" for e in open_exs),
-            "exceptions_created": len(open_exs),
-        }
-        if pre_blocked == "extraction_review":
-            payload["message"] = "Low-confidence fields must be reviewed first"
-        return payload
-
-    match_result = match_invoice(db=db, invoice=inv, actor_id=current_user.id)
-    exceptions_created = []
-    if match_result.verdict != "clean" or (match_result.amount_at_risk and Decimal(str(match_result.amount_at_risk)) > Decimal("0")):
-        exceptions_created = generate_exceptions_from_match(db=db, invoice=inv, match_result=match_result, actor_id=current_user.id)
-    post_blocked = sync_control_status_before_match(db, inv)
-    set_invoice_status(inv, post_blocked or INV_AWAITING_APPROVAL)
-    db.commit()
-
-    return {
-        "invoice_id": str(inv.id),
-        "status": inv.status,
-        "match": {
-            "verdict": match_result.verdict,
-            "expected_total": money_str(match_result.expected_total),
-            "amount_at_risk": money_str(match_result.amount_at_risk),
-            "lines_verified": match_result.lines_verified,
-            "lines_total": match_result.lines_total,
-        },
-        "exceptions_created": len(exceptions_created),
-    }
+    try:
+        return process_invoice(db, inv, current_user.id)
+    except WorkflowError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
 
 
 @invoice_router.post("/{invoice_id}/approve", response_model=dict)
@@ -609,85 +563,19 @@ def approve_invoice_human(
 ):
     """Human-only approval with role and limit checks. Nothing is auto-approved."""
     from app.models.user import UserMembership
-    from app.services.exceptions import APPROVAL_LIMITS, INV_APPROVED
-    from app.models.exceptions import Approval
-    from app.services.audit import create_audit_entry, get_last_audit_hash
+    from app.services.invoice_workflow import WorkflowError, approve_invoice
 
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
     if not inv:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
-
     membership = db.query(UserMembership).filter(
         UserMembership.user_id == current_user.id, UserMembership.org_id == current_org_id
     ).first()
     role = membership.role if membership else current_user.role
-
-    if role not in ("manager", "controller", "admin"):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Role '{role}' cannot approve invoices")
-
-    if inv.status not in ("awaiting_approval", "exception", "approved"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot approve invoice in status '{inv.status}'")
-
-    total = Decimal(str(inv.total or 0))
-    limit = APPROVAL_LIMITS.get(role, Decimal("0"))
-    if total > limit:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Invoice total {total} exceeds {role} limit {limit}")
-
-    # Re-verify supplier/PO/duplicate controls on the stored record before approval (no new missing_* minted)
-    apply_record_control_checks(db, inv, actor_id=current_user.id, include_missing=False)
-    if inv.duplicate_of is not None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot approve invoice linked as duplicate_of another invoice")
-    if inv.supplier_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot approve invoice without a verified linked supplier (supplier_id is None). Link a known supplier and resolve supplier exceptions first.",
-        )
-
-    # Stage 2 Task 1: NEVER resolve exceptions via invoice approve. Every non-terminal exception
-    # must be resolved individually through /exceptions/{id}/actions with role, limit & SoD checks.
-    from app.services.exceptions import TERMINAL_EXCEPTION_STATUSES, INV_APPROVED
-
-    unresolved_excs = db.query(ExceptionRecord).filter(
-        ExceptionRecord.invoice_id == inv.id,
-        ExceptionRecord.status.notin_(TERMINAL_EXCEPTION_STATUSES),
-    ).all()
-    if unresolved_excs:
-        types = sorted({e.type for e in unresolved_excs})
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Cannot approve invoice with {len(unresolved_excs)} unresolved exception(s) ({', '.join(types)}). "
-                   "Resolve each exception via /exceptions/{id}/actions first.",
-        )
-
-    # Never approve unreviewed extraction
-    if inv.status == "extraction_review":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot approve invoice in extraction_review status")
-
-    latest_vstatus: dict[str, str] = {}
-    for pf in sorted(db.query(InvoiceField).filter(InvoiceField.invoice_id == inv.id).all(), key=lambda x: (x.field, x.version)):
-        latest_vstatus[pf.field] = pf.validation_status
-    if any(v == "pending_review" for v in latest_vstatus.values()):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot approve invoice with fields pending review")
-
-    if inv.status in ("paid", "rejected"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot approve invoice in status '{inv.status}'")
-    if inv.status not in ("awaiting_approval", "exception", INV_APPROVED):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot approve invoice in status '{inv.status}'")
-
-    before_status = inv.status
-    set_invoice_status(inv, INV_APPROVED)
-    inv.human_touches = (inv.human_touches or 0) + 1
-
-    prev_hash = get_last_audit_hash(db, current_org_id)
-    create_audit_entry(
-        db=db, org_id=current_org_id, actor_type="user", actor_id=str(current_user.id),
-        action="invoice.approved", entity_type="invoice", entity_id=str(inv.id),
-        before={"status": before_status}, after={"status": inv.status},
-        reason=f"Human approved invoice by role {role}",
-        prev_hash=prev_hash, hash_value="",
-    )
-    db.commit()
-
+    try:
+        approve_invoice(db, inv, current_user.id, role)
+    except WorkflowError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
     return {"invoice_id": str(inv.id), "status": inv.status, "approved_by": str(current_user.id), "role": role}
 
 
