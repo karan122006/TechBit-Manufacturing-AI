@@ -58,6 +58,10 @@ class Invoice(Base):
     myinvois_uid: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     myinvois_status: Mapped[Optional[str]] = mapped_column(String(30), default="not_submitted", nullable=True)
     tax_rate: Mapped[Optional[float]] = mapped_column(Numeric(6, 5), nullable=True)
+    tax_country: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
+    tax_currency: Mapped[Optional[str]] = mapped_column(String(3), nullable=True)
+    jurisdiction_confidence: Mapped[Optional[float]] = mapped_column(Numeric(5, 4), nullable=True)
+    jurisdiction_evidence: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     currency: Mapped[str] = mapped_column(String(3), default="MYR", nullable=False)
     subtotal: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True)
     tax: Mapped[float] = mapped_column(Numeric(12, 2), default=0, nullable=False)
@@ -98,6 +102,10 @@ class InvoiceLine(Base):
     po_line_id: Mapped[Optional[Any]] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True
     )
+    hs_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    discount_pct: Mapped[Optional[float]] = mapped_column(Numeric(8, 3), nullable=True)
+    tax_rate: Mapped[Optional[float]] = mapped_column(Numeric(8, 5), nullable=True)
+    batch: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
 
 class InvoiceField(Base):

@@ -1,0 +1,152 @@
+country: MY
+country_name: Malaysia
+currency: MYR
+currencies:
+- MYR
+tax_names:
+- SST
+- Sales Tax
+- Service Tax
+- GST
+tax_labels:
+- SST
+- Sales Tax
+- Service Tax
+- GST
+- Cukai Jualan
+- Cukai Perkhidmatan
+standard_rate: '0.10'
+rates:
+- rate: '0.06'
+  kind: gst_standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2015-04-01'
+  effective_to: '2018-08-31'
+  regime: GST
+  notes: Historical Malaysia GST 6% from 2015-04-01 to 2018-08-31
+- rate: '0.10'
+  kind: sales_tax
+  applies_to:
+  - goods
+  regime: SST
+  effective_from: '2018-09-01'
+  effective_to: null
+  notes: Sales tax general 10% on taxable goods from 1 Sep 2018
+- rate: '0.05'
+  kind: sales_tax_reduced
+  applies_to:
+  - goods
+  regime: SST
+  effective_from: '2018-09-01'
+  effective_to: null
+  notes: Sales tax reduced 5% on specified goods
+- rate: '0.06'
+  kind: service_tax
+  applies_to:
+  - services
+  regime: SST
+  effective_from: '2018-09-01'
+  effective_to: null
+  notes: Service tax 6% (general to Feb 2024; F&B, parking, logistics, telecom at 6% after)
+- rate: '0.08'
+  kind: service_tax
+  applies_to:
+  - services
+  regime: SST
+  effective_from: '2024-03-01'
+  effective_to: null
+  notes: Service tax 8% from 1 March 2024 except F&B, parking, logistics, telecom
+- rate: '0.0'
+  kind: zero_or_exempt
+  applies_to:
+  - goods
+  - services
+  effective_from: '2015-04-01'
+  effective_to: null
+  regime: SST
+implied_valid_rates:
+- '0'
+- '0.05'
+- '0.06'
+- '0.08'
+- '0.10'
+service_tax_on_goods_rates:
+- '0.06'
+service_tax_on_goods_applies_from: '2018-09-01'
+stage2_compatibility: true
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+exempt_wording:
+- exempt
+- tax exempt
+- gst exempt
+- sst exempt
+- dikecualikan
+- cukai jualan dikecualikan
+reverse_charge_wording: []
+withholding:
+  supported: true
+  label_names:
+  - Withholding Tax
+  - WHT
+  - Withholding
+  valid_rates:
+  - '0.03'
+  - '0.10'
+  default_rate: '0.10'
+rounding:
+  mode: per_total
+  decimals: 2
+tolerances:
+  arithmetic: '0.05'
+  printed_rate_abs: '1.00'
+  printed_rate_rel: '0.01'
+  implied_rel: '0.02'
+tax_id_regex: (?:[A-Z]\d{2}-\d{4}-\d{8}|\d{12})
+requires_label_for_id: false
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- RM
+- MYR
+decimal_style: standard
+corporate_markers:
+- sdn bhd
+address_keywords:
+- malaysia
+- selangor
+- kuala lumpur
+- johor
+- penang
+- sarawak
+- sabah
+- masai
+- klang
+- shah alam
+- jalan
+sources:
+- authority: Royal Malaysian Customs Department (MySST)
+  url: https://mysst.customs.gov.my/background
+  accessed: '2026-12-25'
+  note: 'Service tax 6% (1 Sep 2018-29 Feb 2024), 8% from 1 Mar 2024 except F&B, parking, logistics, telecom at 6%; SST effective 1 Sep 2018'
+- authority: Royal Malaysian Customs Department (MySST) FAQ
+  url: https://mysst.customs.gov.my/faq-services-tax
+  accessed: '2026-12-25'
+  note: 'Service tax 8% except F&B, Logistics, Telecommunications and Parking at 6%'
+- authority: Royal Malaysian Customs Department — MySST User Manual
+  url: https://mysst.customs.gov.my/wp-content/uploads/2025/03/User-Manual-Public-User-Registration_Release-2.pdf
+  accessed: '2026-12-25'
+  note: SST registration number formats W10-1808-31000001 / A10-1808-21000097; legacy GST 12 digits
+- authority: Royal Malaysian Customs Department — GST history / SST transition
+  url: https://customs.gov.my/en/cp/Pages/cp_ci.aspx
+  accessed: '2026-12-25'
+  note: Malaysia tax transition from GST (6% 1 Apr 2015 to 31 Aug 2018) back to SST effective 1 Sep 2018

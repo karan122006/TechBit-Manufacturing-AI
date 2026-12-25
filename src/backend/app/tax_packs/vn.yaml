@@ -1,0 +1,119 @@
+country: VN
+country_name: Vietnam
+currency: VND
+currencies:
+- VND
+tax_names:
+- VAT
+- Thuế GTGT
+- GTGT
+tax_labels:
+- VAT
+- Thuế GTGT
+- GTGT
+- thuế giá trị gia tăng
+standard_rate: '0.10'
+rates:
+- rate: '0.10'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2009-01-01'
+  effective_to: null
+- rate: '0.08'
+  kind: reduced_window
+  applies_to:
+  - goods
+  - services
+  effective_from: '2025-07-01'
+  effective_to: '2026-12-31'
+  window_override: true
+  notes: 'Decree 174/2025/NĐ-CP: 2% VAT reduction (10% -> 8%) from 1 Jul 2025 to 31 Dec 2026 for eligible goods/services'
+- rate: '0.08'
+  kind: reduced_window
+  applies_to:
+  - goods
+  - services
+  effective_from: '2024-01-01'
+  effective_to: '2024-06-30'
+  window_override: true
+- rate: '0.05'
+  kind: reduced
+  applies_to:
+  - goods
+  - services
+  effective_from: '2009-01-01'
+  effective_to: null
+  supplemental: true
+  notes: 5% VAT on specific statutory goods/services (not general primary rate)
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '2009-01-01'
+  effective_to: null
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- thuế suất 0%
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- không chịu thuế gtgt
+- miễn thuế
+reverse_charge_wording: []
+withholding:
+  supported: true
+  label_names:
+  - Withholding Tax
+  - Thuế nhà thầu
+  - FCT
+  - Withholding
+  valid_rates:
+  - '0.02'
+  - '0.05'
+  - '0.10'
+  default_rate: '0.05'
+rounding:
+  mode: per_total
+  decimals: 0
+tax_id_regex: \d{10}(?:-\d{3})?
+requires_label_for_id: true
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- ₫
+- VND
+- đ
+decimal_style: european
+address_keywords:
+- vietnam
+- viet nam
+- việt nam
+- hanoi
+- hà nội
+- ho chi minh
+- hồ chí minh
+- đà nẵng
+sources:
+- authority: Chính phủ Việt Nam — Cổng thông tin điện tử (Decree 174/2025/NĐ-CP)
+  url: https://vanban.chinhphu.vn/?docid=214310&pageid=27160
+  accessed: '2026-12-25'
+  note: 'Resolution 204/2025/QH15 & Decree 174/2025: VAT reduced from 10% to 8% from 1 July 2025 to 31 December 2026 (10%
+    statutory applies outside reduction window)'
+- authority: General Department of Taxation (GDT) — Thông tư 95/2016/TT-BTC Điều 4 Mã số thuế
+  url: https://www.gdt.gov.vn/wps/portal/home/documents/detail?1dmy=&current=true&urile=wcm%3Apath%3AGDT+Content%2Fsa_gdt%2Fcctthc%2Ftthchh%2Fsa_tthc_vanban%2Fsa_tthc_vb_vbqd%2F7d49ede9-c263-4d4b-9a09-96fc8dba382f
+  accessed: '2026-12-25'
+  note: Tax code structure N1..N10 (10 digits) with optional '-N11N12N13' 3-digit dependent unit suffix

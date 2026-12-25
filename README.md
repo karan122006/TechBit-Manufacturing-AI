@@ -122,6 +122,13 @@ python tests/e2e/test_main_journey.py
 python scripts/run_ocr_benchmark.py --options rapidocr_det,glm_ocr_det,hybrid_det,hybrid_llm05,hybrid_llm15,llm_primary_05,llm_primary_15
 # Corpus generator (regenerates labelled synthetic Malaysian invoices deterministically):
 python scripts/generate_eval_corpus.py
+
+# 5. Reproduce the Stage 3 global suite (22 packs, 330 generated tax cases,
+#    and deterministic capture/volume telemetry; no external data required)
+python scripts/run_global_suite.py --volume 1000
+
+# 6. Run buyer self-test locally; reports evidence and review status only
+python scripts/try_your_invoices.py C:\path\invoice.pdf --output ..\..\docs\buyer_self_test_results.json
 ```
 
 ## Project Structure
@@ -145,9 +152,13 @@ TechBit-Manufacturing-AI/
 │   │   │   ├── demo_data.py        # 3-month Malaysian demo dataset generator (separate org)
 │   │   │   ├── seed.py             # Idempotent base seed
 │   │   │   └── main.py             # FastAPI app entry point
-│   │   ├── scripts/                # Benchmark & eval corpus scripts
+│   │   ├── scripts/                # Benchmark, global suite & self-test scripts
 │   │   ├── tests/                  # pytest suite (plus tests/e2e Playwright test)
 │   │   └── verify_vertical_slice.py
 │   └── frontend/                   # React + Vite + Tailwind UI
 └── .playwright-browsers/           # Workspace-local Chromium for Playwright E2E tests
 ```
+
+Stage 3 measured scope and limitations are documented in
+`docs/credibility_report.md`; generated results are in
+`docs/global_suite_results.json`.

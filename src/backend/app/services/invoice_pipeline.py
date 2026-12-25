@@ -49,6 +49,7 @@ class InvoiceExtractionResult:
     duration_seconds: float = 0.0
     full_text: str = ""
     gate_failures: list[str] = field(default_factory=list)
+    document_read: Optional[Any] = None
 
     def all_review_fields(self) -> list[str]:
         out = []
@@ -78,9 +79,13 @@ _RAPID_ENGINE = None
 def _get_rapid_engine():
     global _RAPID_ENGINE
     if _RAPID_ENGINE is None:
+        import os
+        import onnxruntime as _ort
         from rapidocr import EngineType, LangDet, LangRec, ModelType, OCRVersion, RapidOCR
+        use_dml = os.environ.get("OCR_USE_DML", "0") == "1" and "DmlExecutionProvider" in _ort.get_available_providers()
         _RAPID_ENGINE = RapidOCR(params={
-            "EngineConfig.onnxruntime.intra_op_num_threads": 4,
+            "EngineConfig.onnxruntime.use_dml": use_dml,
+            "EngineConfig.onnxruntime.intra_op_num_threads": 1 if use_dml else 4,
             "EngineConfig.onnxruntime.inter_op_num_threads": 1,
             "Global.use_cls": False,
             "Global.text_score": 0.5,
@@ -201,7 +206,11 @@ def run_invoice_extraction(
 
     if doc.source_type == "image_ocr":
         try:
-            if ocr_option == "rapidocr":
+            if ocr_option == "multilingual":
+                from app.services.multilingual_ocr import read_multiscript_blocks
+                doc = read_multiscript_blocks(file_path, mime, threads=1)
+                ocr_engine_label = doc.ocr_engine or "multilingual_rapidocr"
+            elif ocr_option == "rapidocr":
                 doc = read_ocr_blocks_rapidocr(file_path, mime, engine=_get_rapid_engine())
                 ocr_engine_label = doc.ocr_engine or "rapidocr_ppocrv5"
             elif ocr_option == "glm_ocr":
@@ -301,6 +310,14 @@ def run_invoice_extraction(
     # Line items deterministic
     line_items = parse_line_items(doc)
 
+    # Global multilingual fallback ONLY for fields still missing (never overwrites legacy values)
+    from app.services.tax_text_parse import parse_global_money_fallback
+    hdr_fields = parse_global_money_fallback(hdr_fields, doc)
+    # Fallback line items for international tables when legacy parser found none
+    if not line_items:
+        from app.services.table_extraction import parse_global_line_items
+        line_items = parse_global_line_items(doc)
+
     # Grounding + derived confidence
     extra_gt = "\n".join(glm_text_by_page.values()) if glm_text_by_page else ""
     hdr_fields = finalize_fields(hdr_fields, line_items, doc, ctx, extra_grounding_text=extra_gt)
@@ -335,6 +352,8 @@ def run_invoice_extraction(
 
     # Stage 2 Task 3: shared deterministic extraction gate (must pass ALL checks to skip human review)
     from app.services.extraction_gate import evaluate_extraction_gate
+    from app.services.jurisdiction import detect_currency_code, detect_jurisdiction
+    from app.services.tax_packs import load_pack, valid_rates_for_date
 
     po_exists: Optional[bool] = None
     po_supplier_match: Optional[bool] = None
@@ -359,8 +378,20 @@ def run_invoice_extraction(
             else:
                 po_supplier_match = False
 
+    gate_ccy = detect_currency_code(doc.full_text)
+    gate_det = detect_jurisdiction(doc.full_text, currency=gate_ccy)
+    gate_rates = None
+    if gate_det.get("country"):
+        gate_rates = valid_rates_for_date(
+            load_pack(gate_det["country"]),
+            hdr_fields.get("invoice_date").value if hdr_fields.get("invoice_date") else None,
+            doc_text=doc.full_text,
+        )
+    elif gate_ccy and gate_ccy != "MYR":
+        gate_rates = []
     gate_passed, gate_failures, gate_review_fields = evaluate_extraction_gate(
         hdr_fields, line_items, doc.source_type, po_exists=po_exists, po_supplier_match=po_supplier_match,
+        allowed_tax_rates=gate_rates, tax_country=gate_det.get("country"),
     )
     for fname in gate_review_fields:
         if fname in hdr_fields and hdr_fields[fname].source != "human":
@@ -377,4 +408,5 @@ def run_invoice_extraction(
         duration_seconds=duration,
         full_text=doc.full_text,
         gate_failures=gate_failures if not gate_passed else [],
+        document_read=doc,
     )

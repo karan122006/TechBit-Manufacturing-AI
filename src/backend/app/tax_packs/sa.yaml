@@ -1,0 +1,101 @@
+country: SA
+country_name: Saudi Arabia
+currency: SAR
+currencies:
+- SAR
+tax_names:
+- VAT
+- ضريبة القيمة المضافة
+tax_labels:
+- VAT
+- Value Added Tax
+- ضريبة القيمة المضافة
+standard_rate: '0.15'
+rates:
+- rate: '0.15'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2020-07-01'
+  effective_to: null
+  notes: VAT raised from 5% to 15% on 1 July 2020
+- rate: '0.05'
+  kind: standard_old
+  applies_to:
+  - goods
+  - services
+  effective_from: '2018-01-01'
+  effective_to: '2020-06-30'
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '2018-01-01'
+  effective_to: null
+price_inclusive_normal: true
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- ضريبة 0%
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- معفى من الضريبة
+reverse_charge_wording:
+- reverse charge
+- reverse-charge
+- customer to account for vat
+- tax to be accounted for by recipient
+- recipient liable for tax
+- آلية الاحتساب العكسي
+withholding:
+  supported: true
+  label_names:
+  - Withholding Tax
+  - ضريبة الاستقطاع
+  valid_rates:
+  - '0.05'
+  - '0.15'
+  - '0.20'
+  default_rate: '0.05'
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: \d{15}
+requires_label_for_id: true
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- SAR
+- ر.س
+- ﷼
+decimal_style: standard
+address_keywords:
+- saudi arabia
+- saudi
+- riyadh
+- jeddah
+- dammam
+- السعودية
+- الرياض
+- جدة
+sources:
+- authority: Zakat, Tax and Customs Authority (ZATCA)
+  url: https://zatca.gov.sa/en/RulesRegulations/VAT/Pages/About-Vat.aspx
+  accessed: '2026-12-25'
+  note: VAT introduced at 5% on 1 Jan 2018; increased to 15% on 1 July 2020 on taxable goods and services
+- authority: ZATCA — Electronic Invoice XML Implementation Standard (VAT number BT-48)
+  url: https://zatca.gov.sa/en/E-Invoicing/SystemsDevelopers/Documents/20220624_ZATCA_Electronic_Invoice_XML_Implementation_Standard_vF.pdf
+  accessed: '2026-12-25'
+  note: VAT registration number must contain 15 digits

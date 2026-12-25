@@ -1,0 +1,126 @@
+country: CN
+country_name: China
+currency: CNY
+currencies:
+- CNY
+tax_names:
+- 增值税
+- VAT
+tax_labels:
+- 增值税
+- VAT
+- 增值税额
+standard_rate: '0.13'
+rates:
+- rate: '0.13'
+  kind: standard_goods
+  applies_to:
+  - goods
+  effective_from: '2019-04-01'
+  effective_to: null
+  notes: 13% VAT on goods/manufacturing from 1 April 2019 (was 16% from 2018-05-01 to 2019-03-31)
+- rate: '0.09'
+  kind: reduced
+  applies_to:
+  - goods
+  - services
+  effective_from: '2019-04-01'
+  effective_to: null
+  notes: 9% VAT on transport, construction, real estate, agriculture from 1 April 2019
+- rate: '0.06'
+  kind: service_rate
+  applies_to:
+  - services
+  effective_from: '2019-04-01'
+  effective_to: null
+  notes: 6% VAT on modern/financial/life services
+- rate: '0.03'
+  kind: levy_small_scale
+  applies_to:
+  - goods
+  - services
+  effective_from: '2009-01-01'
+  effective_to: null
+  requires_keyword: small_scale
+  notes: 3% levy rate for small-scale taxpayers (requires small-scale/简易计税 indicator)
+- rate: '0.16'
+  kind: standard_old
+  applies_to:
+  - goods
+  effective_from: '2018-05-01'
+  effective_to: '2019-03-31'
+- rate: '0.17'
+  kind: standard_old
+  applies_to:
+  - goods
+  effective_from: '1994-01-01'
+  effective_to: '2018-04-30'
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '2014-01-01'
+  effective_to: null
+price_inclusive_normal: true
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- 零税率
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- 免税
+- 免征增值税
+reverse_charge_wording: []
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: '[0-9A-HJ-NPQRTUWXY]{18}'
+requires_label_for_id: false
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- ¥
+- RMB
+- CNY
+- 元
+decimal_style: standard
+address_keywords:
+- china
+- shanghai
+- beijing
+- shenzhen
+- guangzhou
+- 中国
+- 上海
+- 北京
+- 深圳
+- guangdong
+sources:
+- authority: State Taxation Administration (国家税务总局) — Tax System (English)
+  url: https://fgk.chinatax.gov.cn/eng/c102962/c102968/c102969/c5245967/content.html
+  accessed: '2026-12-25'
+  note: VAT rates are set at 13 percent, 9 percent and 6 percent; STA VAT FAQ also lists 13%, 9%, 6%, 0%
+- authority: State Taxation Administration — 2019 VAT reform announcement No. 39 (effective 1 April 2019)
+  url: https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194187/content.html
+  accessed: '2026-12-25'
+  note: From 2019-04-01 16% -> 13%, 10% -> 9% (prior 16% from 2018-05-01); small-scale levy 3% per STA policy docs
+- authority: State Taxation Administration — Taxpayer Identification Number 18-digit USCC
+  url: https://fgk.chinatax.gov.cn/zcfgk/c100012/c5195181/content.html
+  accessed: '2026-12-25'
+  note: Taxpayer identification number uses 18-character Unified Social Credit Code

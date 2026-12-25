@@ -1,0 +1,117 @@
+country: ID
+country_name: Indonesia
+currency: IDR
+currencies:
+- IDR
+tax_names:
+- PPN
+- Pajak Pertambahan Nilai
+tax_labels:
+- PPN
+- Pajak Pertambahan Nilai
+- VAT
+standard_rate: '0.11'
+rates:
+- rate: '0.11'
+  kind: standard_non_luxury
+  applies_to:
+  - goods
+  - services
+  effective_from: '2022-04-01'
+  effective_to: '2024-12-31'
+- rate: '0.11'
+  kind: standard_non_luxury
+  applies_to:
+  - goods
+  - services
+  effective_from: '2025-01-01'
+  effective_to: null
+  effective_via: 12% x 11/12 DPP for non-luxury goods/services (PMK 131/2024)
+  non_luxury: true
+- rate: '0.12'
+  kind: luxury_only
+  applies_to:
+  - goods
+  - services
+  effective_from: '2025-01-01'
+  effective_to: null
+  luxury_only: true
+  notes: 12% applies only to luxury goods/services under PMK 131/2024
+- rate: '0.10'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '1984-04-01'
+  effective_to: '2022-03-31'
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '1984-04-01'
+  effective_to: null
+price_inclusive_normal: true
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- dibebaskan ppn
+- tidak dikenakan ppn
+reverse_charge_wording:
+- self-assessed vat
+- pajak masukan yang dapat dikreditkan
+withholding:
+  supported: true
+  label_names:
+  - PPh 23
+  - PPh 4(2)
+  - Withholding Tax
+  - PPh
+  valid_rates:
+  - '0.02'
+  - '0.10'
+  - '0.15'
+  default_rate: '0.02'
+rounding:
+  mode: per_total
+  decimals: 0
+  allow_cents_tolerance: true
+tax_id_regex: (?:\d{16}|\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}|\d{15})
+requires_label_for_id: true
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- Rp
+- IDR
+decimal_style: european
+address_keywords:
+- indonesia
+- jakarta
+- surabaya
+- bandung
+- medan
+- bali
+- depok
+- tangerang
+sources:
+- authority: Direktorat Jenderal Pajak (DJP), Kementerian Keuangan RI
+  url: https://pajak.go.id/en/node/113453
+  accessed: '2026-12-25'
+  note: 'PMK 131/2024: 12% PPN only on luxury goods/services from 1 Jan 2025; non-luxury via 12% x 11/12 DPP = effective 11%
+    (11% from 1 Apr 2022)'
+- authority: DJP — Taxpayer Identification Number (NPWP)
+  url: https://pajak.go.id/en/get-to-know-coretax/registration/npwp
+  accessed: '2026-12-25'
+  note: Coretax uses NPWP in 16-digit format

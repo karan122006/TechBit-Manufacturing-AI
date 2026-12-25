@@ -1,0 +1,104 @@
+country: JP
+country_name: Japan
+currency: JPY
+currencies:
+- JPY
+tax_names:
+- 消費税
+- Consumption Tax
+tax_labels:
+- 消費税
+- 消費税等
+- Consumption Tax
+standard_rate: '0.10'
+rates:
+- rate: '0.10'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2019-10-01'
+  effective_to: null
+  concurrent_with_reduced: true
+- rate: '0.08'
+  kind: reduced
+  applies_to:
+  - goods
+  - services
+  effective_from: '2019-10-01'
+  effective_to: null
+  concurrent_with_reduced: true
+  notes: Reduced 8% rate on food/non-alcoholic beverages and qualifying newspapers (concurrent with 10% standard)
+- rate: '0.08'
+  kind: standard_old
+  applies_to:
+  - goods
+  - services
+  effective_from: '2014-04-01'
+  effective_to: '2019-09-30'
+- rate: '0.05'
+  kind: standard_old
+  applies_to:
+  - goods
+  - services
+  effective_from: '1997-04-01'
+  effective_to: '2014-03-31'
+- rate: '0.0'
+  kind: exempt_or_zero
+  applies_to:
+  - goods
+  - services
+  effective_from: '1989-04-01'
+  effective_to: null
+price_inclusive_normal: true
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+- 0%（免税）
+- 非課税
+exempt_wording:
+- 非課税
+- 免税対象
+- 消費税免税
+reverse_charge_wording: []
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_rate_band
+  decimals: 0
+  notes: Japanese consumption tax computed/rounded per tax-rate category (10% and 8% tallied separately), rounded to whole
+    yen
+tax_id_regex: T\d{13}
+requires_label_for_id: false
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- ¥
+- 円
+- JPY
+decimal_style: standard
+address_keywords:
+- japan
+- tokyo
+- osaka
+- 日本
+- 東京都
+- 大阪
+sources:
+- authority: National Tax Agency (NTA) Japan — Basic knowledge of Consumption Tax
+  url: https://www.nta.go.jp/english/taxes/consumption_tax/01.htm
+  accessed: '2026-12-25'
+  note: 'From October 1, 2019: standard tax rate 10% and reduced tax rate 8%; 8% from 2014-04-01; 5% prior; tallied by tax
+    rate'
+- authority: National Tax Agency (NTA) — Qualified Invoice registration number (13 digits)
+  url: https://www.nta.go.jp/english/taxes/consumption_tax/0024006-113_03.pdf
+  accessed: '2026-12-25'
+  note: Registration numbers consist of a 13-digit number; qualified invoices show 'T' followed by registration number

@@ -1,0 +1,280 @@
+{
+  "suite": "C1-open-datasets",
+  "datasets": {
+    "SROIE": {
+      "documents": 5,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": 0.0,
+      "total_accuracy_comparable": 0.4,
+      "mean_seconds": 23.5903,
+      "rows": [
+        {
+          "key": "X00016469670",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 105.3658
+        },
+        {
+          "key": "X00016469671",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.3533
+        },
+        {
+          "key": "X51005200931",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 5.3826
+        },
+        {
+          "key": "X51005230605",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.3223
+        },
+        {
+          "key": "X51005230616",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.5273
+        }
+      ]
+    },
+    "CORD": {
+      "documents": 5,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": 0.0,
+      "total_accuracy_comparable": 1.0,
+      "mean_seconds": 1.472,
+      "rows": [
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.233
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5692
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6348
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3801
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5427
+        }
+      ]
+    },
+    "Katanaml": {
+      "documents": 5,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": null,
+      "total_accuracy_comparable": null,
+      "mean_seconds": 2.2874,
+      "rows": [
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9802
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.6744
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9552
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2512
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.576
+        }
+      ]
+    },
+    "Czech": {
+      "documents": 5,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": 0.0,
+      "total_accuracy_comparable": 0.0,
+      "mean_seconds": 2.4659,
+      "rows": [
+        {
+          "key": "flexibee_invoice_2024-002848.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7894
+        },
+        {
+          "key": "flexibee_invoice_2026.5488.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7805
+        },
+        {
+          "key": "alza_invoice_260901391.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.6173
+        },
+        {
+          "key": "alza_invoice_2024-398.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.1259
+        },
+        {
+          "key": "general_invoice_2025-003140.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0165
+        }
+      ]
+    },
+    "AlroWilde": {
+      "documents": 5,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": null,
+      "total_accuracy_comparable": null,
+      "mean_seconds": 2.0374,
+      "rows": [
+        {
+          "key": "CN/0.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.4839
+        },
+        {
+          "key": "CN/1.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.0695
+        },
+        {
+          "key": "CN/10.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.1183
+        },
+        {
+          "key": "CN/100.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6944
+        },
+        {
+          "key": "CN/101.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8209
+        }
+      ]
+    }
+  }
+}

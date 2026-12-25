@@ -1,0 +1,96 @@
+country: SG
+country_name: Singapore
+currency: SGD
+currencies:
+- SGD
+tax_names:
+- GST
+- Goods and Services Tax
+tax_labels:
+- GST
+- Goods and Services Tax
+standard_rate: '0.09'
+rates:
+- rate: '0.09'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2024-01-01'
+  effective_to: null
+- rate: '0.08'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2023-01-01'
+  effective_to: '2023-12-31'
+- rate: '0.07'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2007-07-01'
+  effective_to: '2022-12-31'
+- rate: '0.0'
+  kind: zero_rated
+  applies_to:
+  - goods
+  - services
+  effective_from: '1994-04-01'
+  effective_to: null
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+reverse_charge_wording:
+- reverse charge
+- reverse-charge
+- customer to account for vat
+- tax to be accounted for by recipient
+- recipient liable for tax
+- overseas vendor registration reverse charge
+withholding:
+  supported: true
+  label_names:
+  - Withholding Tax
+  - WHT
+  valid_rates:
+  - '0.10'
+  - '0.15'
+  - '0.17'
+  default_rate: '0.15'
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: (?:\d{9}[A-Z]|M\d{7}[A-Z])
+requires_label_for_id: false
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- S$
+- SGD
+decimal_style: standard
+address_keywords:
+- singapore
+sources:
+- authority: Inland Revenue Authority of Singapore (IRAS)
+  url: https://iras.gov.sg/taxes/goods-and-services-tax-(gst)/basics-of-gst/current-gst-rates
+  accessed: '2026-12-25'
+  note: Current GST rate 9% from 1 January 2024 (8% in 2023; 7% 2007-2022); zero-rated 0%
+- authority: IRAS — Invoicing Customers (UEN / GST registration number)
+  url: https://iras.gov.sg/taxes/goods-and-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers
+  accessed: '2026-12-25'
+  note: 'Example GST Reg No / UEN: 123456789A'

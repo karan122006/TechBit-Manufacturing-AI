@@ -1,0 +1,109 @@
+country: CZ
+country_name: Czechia
+currency: CZK
+currencies:
+- CZK
+tax_names:
+- DPH
+- Daň z přidané hodnoty
+tax_labels:
+- DPH
+- Daň z přidané hodnoty
+- VAT
+standard_rate: '0.21'
+rates:
+- rate: '0.21'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2013-01-01'
+  effective_to: null
+- rate: '0.12'
+  kind: reduced
+  applies_to:
+  - goods
+  - services
+  effective_from: '2024-01-01'
+  effective_to: null
+  notes: From 1 Jan 2024 one reduced rate 12% replacing 15% and 10%
+- rate: '0.15'
+  kind: reduced_old
+  applies_to:
+  - goods
+  - services
+  effective_from: '2013-01-01'
+  effective_to: '2023-12-31'
+- rate: '0.10'
+  kind: reduced_second_old
+  applies_to:
+  - goods
+  - services
+  effective_from: '2015-05-01'
+  effective_to: '2023-12-31'
+- rate: '0.0'
+  kind: exempt_or_zero
+  applies_to:
+  - goods
+  - services
+  effective_from: '1993-01-01'
+  effective_to: null
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- osvobozeno od daně
+- osvobozeno
+reverse_charge_wording:
+- reverse charge
+- reverse-charge
+- customer to account for vat
+- tax to be accounted for by recipient
+- recipient liable for tax
+- přenesená daňová povinnost
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_total
+  decimals: 2
+tax_id_regex: CZ\d{8,10}
+requires_label_for_id: false
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- Kč
+- CZK
+decimal_style: european
+address_keywords:
+- czechia
+- czech republic
+- praha
+- prague
+- brno
+- ostrava
+- česká republika
+- česko
+sources:
+- authority: Finanční správa (Financial Administration of the Czech Republic) — Informace ke změnám sazeb DPH od 1. 1. 2024
+  url: https://www.financnisprava.cz/assets/cs/prilohy/d-seznam-dani/Informace_GFR_ke_zmenam_sazeb_DPH_od_1_1_2024.pdf
+  accessed: '2026-12-25'
+  note: Basic rate remains 21%; second reduced rate 10% abolished and 15% replaced by single reduced rate 12% from 1 Jan 2024
+- authority: Finanční správa — Jak správně zaplatit daň (DIČ format)
+  url: https://financnisprava.cz/assets/cs/prilohy/d-placeni-dani/jak-spravne-zaplatit-dan-v-roce-2023.pdf
+  accessed: '2026-12-25'
+  note: DIČ begins with CZ followed by an 8 to 10 digit numeric code

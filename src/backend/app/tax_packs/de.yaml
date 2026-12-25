@@ -1,0 +1,117 @@
+country: DE
+country_name: Germany
+currency: EUR
+currencies:
+- EUR
+tax_names:
+- Umsatzsteuer
+- Mehrwertsteuer
+- MwSt
+- USt
+tax_labels:
+- MwSt
+- USt
+- Umsatzsteuer
+- Mehrwertsteuer
+- VAT
+standard_rate: '0.19'
+rates:
+- rate: '0.19'
+  kind: standard
+  applies_to:
+  - goods
+  - services
+  effective_from: '2007-01-01'
+  effective_to: null
+- rate: '0.07'
+  kind: reduced
+  applies_to:
+  - goods
+  - services
+  effective_from: '2007-01-01'
+  effective_to: null
+- rate: '0.16'
+  kind: temporary_reduced
+  applies_to:
+  - goods
+  - services
+  effective_from: '2020-07-01'
+  effective_to: '2020-12-31'
+  notes: §28 UStG COVID temporary 16% from 1 Jul 2020 to 31 Dec 2020
+- rate: '0.05'
+  kind: temporary_reduced
+  applies_to:
+  - goods
+  - services
+  effective_from: '2020-07-01'
+  effective_to: '2020-12-31'
+- rate: '0.0'
+  kind: exempt_or_zero
+  applies_to:
+  - goods
+  - services
+  effective_from: '1994-01-01'
+  effective_to: null
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- zero-rated
+- zero rated
+- 0%
+- zero rate
+exempt_wording:
+- exempt
+- tax exempt
+- vat exempt
+- gst exempt
+- sst exempt
+- frei von umsatzsteuer
+- steuerfrei
+- umsatzsteuerfrei
+reverse_charge_wording:
+- reverse charge
+- reverse-charge
+- customer to account for vat
+- tax to be accounted for by recipient
+- recipient liable for tax
+- steuer schuldet der leistungsempfänger
+- umsatzsteuer schuldet der empfänger
+- steuerschuldumkehr
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_line
+  decimals: 2
+tax_id_regex: DE\d{9}
+requires_label_for_id: false
+arithmetic_only: false
+plausibility_rate_range: null
+currency_symbols:
+- €
+- EUR
+decimal_style: european
+address_keywords:
+- germany
+- deutschland
+- berlin
+- munich
+- münchen
+- hamburg
+- frankfurt
+- cologne
+- köln
+sources:
+- authority: Bundesministerium der Justiz — § 12 UStG (Umsatzsteuergesetz)
+  url: https://www.gesetze-im-internet.de/ustg_1980/__12.html
+  accessed: '2026-12-25'
+  note: '§12(1): Steuer beträgt 19 Prozent der Bemessungsgrundlage; §12(2): ermäßigter Steuersatz 7 Prozent; §28 temporary
+    16%/5% from 2020-07-01 to 2020-12-31'
+- authority: European Commission — VAT identification numbers
+  url: https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-identification-numbers_en
+  accessed: '2026-12-25'
+  note: EU VAT ID starts with country code DE followed by 9 digits (DE + 9 digits)

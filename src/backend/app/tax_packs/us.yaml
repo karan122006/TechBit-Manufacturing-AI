@@ -1,0 +1,77 @@
+country: US
+country_name: United States
+currency: USD
+currencies:
+- USD
+tax_names:
+- Sales Tax
+- Sales and Use Tax
+- State Sales Tax
+tax_labels:
+- Sales Tax
+- Sales & Use Tax
+- State Sales Tax
+standard_rate: null
+rates: []
+price_inclusive_normal: false
+split_components: null
+compound_components: null
+alternative_component_sets: null
+zero_rated_wording:
+- exempt
+- tax exempt
+- 0%
+- non-taxable
+exempt_wording:
+- exempt
+- tax exempt
+- non-taxable
+reverse_charge_wording: []
+withholding:
+  supported: false
+  label_names: []
+  valid_rates: []
+  default_rate: null
+rounding:
+  mode: per_line
+  decimals: 2
+tax_id_regex: \d{2}-\d{7}
+detector_tax_id_regex: (?:\d{2}-\d{7}|\d{3}-\d{2}-\d{4})
+requires_label_for_id: true
+arithmetic_only: true
+plausibility_rate_range:
+- '0.0'
+- '0.12'
+currency_symbols:
+- $
+- USD
+- US$
+decimal_style: standard
+address_keywords:
+- united states
+- usa
+- u.s.a.
+- california
+- texas
+- new york
+- illinois
+- florida
+- washington state
+- ohio
+- pennsylvania
+- virginia
+- ' RI '
+- ', ia '
+- ' IL '
+- ' CA '
+- ' NY '
+sources:
+- authority: Internal Revenue Service (IRS) — Topic no. 503, Deductible taxes
+  url: https://www.irs.gov/taxtopics/tc503
+  accessed: '2026-12-25'
+  note: US has no federal VAT/sales tax; general sales taxes are state and local taxes varying by state/locality — pack checks
+    arithmetic only + plausibility range 0%–12%
+- authority: IRS — Employer Identification Number (EIN) format (Form SS-4 / EIN format)
+  url: https://www.irs.gov/businesses/small-businesses-self-employed/employer-id-numbers
+  accessed: '2026-12-25'
+  note: EIN is nine digits formatted NN-NNNNNNN (detector also accepts 3-2-4 formatted tax IDs with tax-id label)

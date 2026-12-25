@@ -11,7 +11,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal_column, select
 from sqlalchemy.orm import Session
 
 from app.models.exceptions import Approval, ExceptionRecord
@@ -826,26 +826,57 @@ def generate_exceptions_from_match(
     return exceptions
 
 
+def _as_utc_naive(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
 def check_duplicate_invoice(
     db: Session,
     invoice: Invoice,
     actor_id: Optional[UUID] = None,
 ) -> dict[str, Any]:
-    """Check for duplicate invoices. Returns duplicate assessment."""
+    """Check for duplicate invoices. Returns duplicate assessment.
+
+    Only invoices received EARLIER than `invoice` (non-rejected) can make `invoice` a duplicate;
+    rejected invoices are ignored, and the earliest-received original is never a duplicate of a later copy.
+    """
     org_id = invoice.org_id
     norm_number = normalize_invoice_number(invoice.invoice_number)
 
-    # Get all invoices for this org (excluding current)
+    # Candidate pool excludes this invoice and rejected invoices
     existing = (
         db.query(Invoice)
-        .filter(Invoice.org_id == org_id, Invoice.id != invoice.id)
+        .filter(Invoice.org_id == org_id, Invoice.id != invoice.id, Invoice.status != "rejected")
         .all()
     )
+
+    # Strict receipt-order key: created_at UTC + insertion order tie-break (SQLite rowid)
+    is_sqlite = db.get_bind().dialect.name == "sqlite"
+
+    def _order_key(inv_obj: Invoice) -> tuple:
+        cc = _as_utc_naive(inv_obj.created_at) or datetime.max
+        crid = None
+        if is_sqlite and inv_obj.id is not None:
+            crid = db.execute(select(literal_column("rowid")).select_from(Invoice).where(Invoice.id == inv_obj.id)).scalar()
+        ctie_num = crid if crid is not None else (10**18 if is_sqlite else 0)
+        ctie_str = "" if is_sqlite else str(inv_obj.id)
+        return (cc, ctie_num, ctie_str)
+
+    target_key = _order_key(invoice)
+    earlier_with_keys = sorted(
+        ((k, cand) for cand in existing if (k := _order_key(cand)) < target_key),
+        key=lambda pair: pair[0],
+    )
+    earlier_candidates = [cand for _, cand in earlier_with_keys]
 
     best_match = None
     best_score = Decimal("0")
 
-    for old in existing:
+    for old in earlier_candidates:
         old_norm = normalize_invoice_number(old.invoice_number)
 
         # Hard duplicate: same supplier + same normalized number
