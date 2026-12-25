@@ -178,6 +178,20 @@ def value_appears_in_text(value: Any, field_name: str, full_text: str) -> bool:
     compact_val = re.sub(r"\s+", "", vs).upper()
     if compact_val in compact_text:
         return True
+    if field_name == "tax":
+        # A printed tax total may be split across component lines (e.g.
+        # CGST+SGST or multiple VAT bands).  Ground the derived sum in those
+        # printed component amounts rather than rejecting it as hallucinated.
+        try:
+            from app.services.tax_text_parse import parse_tax_lines
+            parts = [
+                Decimal(str(row["tax"])) for row in parse_tax_lines(full_text)
+                if row.get("tax") is not None and not row.get("is_total_summary")
+            ]
+            if len(parts) > 1 and sum(parts, Decimal("0")) == Decimal(str(value)):
+                return True
+        except Exception:
+            pass
 
     if field_name in ("invoice_date", "due_date"):
         # Dates are formatted YYYY-MM-DD but may appear as DD/MM/YYYY or "10 Dec 2026" in source
@@ -368,7 +382,7 @@ def parse_header_fields_deterministic(
             out["myinvois_uid"] = ParsedField("myinvois_uid", m.group(1), Decimal("0"), src_label, blk)
 
     # 5. Money fields from summary segments (Subtotal, SST/Tax, Grand Total / Total)
-    num_re = re.compile(r"[\d,]+\.\d{1,4}")
+    num_re = re.compile(r"-?[\d,]+\.\d{1,4}")
 
     # Combine segments first, then full rows (for label and value split into adjacent boxes)
     search_blocks = list(blocks) + list(doc.rows)
@@ -393,7 +407,9 @@ def parse_header_fields_deterministic(
         txt_low = b.text.lower()
         if "tax invoice" in txt_low or "taxinvoice" in txt_low.replace(" ", ""):
             continue
-        m = re.search(r"(?:^|\s)(?:sst|gst|tax\b|vat\b)", b.text, re.I)
+        if re.search(r"\b(?:withholding|wht|tds|ewt|cwt)\b", txt_low):
+            continue
+        m = re.search(r"(?:^|\s)(?:sst|gst|cgst|sgst|igst|tax\b|vat\b|mwst|ust\b|umsatzsteuer|tva|btw|dph|ppn|moms)", b.text, re.I)
         if m:
             tail = b.text[m.end():]
             tail = re.sub(r"\([^)]*\)", " ", tail)  # remove (Exempt 0%) etc. first
@@ -405,6 +421,21 @@ def parse_header_fields_deterministic(
                 if val is not None:
                     out["tax"] = ParsedField("tax", money2(val), Decimal("0"), src_label, b)
                     break
+    # Sum component taxes when there is no explicit tax-total line.  This is
+    # required for split GST and multi-rate VAT invoices.
+    try:
+        from app.services.tax_text_parse import parse_tax_lines
+        parts = [
+            Decimal(str(row["tax"])) for row in parse_tax_lines(doc.full_text)
+            if row.get("tax") is not None and not row.get("is_total_summary")
+        ]
+        if len(parts) > 1:
+            if "tax" not in out:
+                out["tax"] = ParsedField("tax", Decimal("0"), Decimal("0"), "rule", None)
+            out["tax"].value = money2(sum(parts, Decimal("0")))
+            out["tax"].source = "rule"
+    except Exception:
+        pass
 
     # Total — prefer Grand Total / Total Payable / Amount Due / Total (excluding Subtotal)
     for b in reversed(search_blocks):
@@ -422,7 +453,7 @@ def parse_header_fields_deterministic(
         for b in reversed(search_blocks):
             if "subtotal" in re.sub(r"\s+", "", b.text.lower()) and not re.search(r"(?<!sub)total\s*[:#]", b.text, re.I):
                 continue
-            m = re.search(r"(?<!sub)(?<!Sub)\btotal\b\s*[:#]?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})", b.text, re.I)
+            m = re.search(r"(?<!sub)(?<!Sub)\btotal\b\s*[:#]?\s*(?:[A-Z]{3})?\s*(-?[\d,]+\.\d{1,4})", b.text, re.I)
             if m:
                 val = parse_decimal(m.group(1))
                 if val is not None:
@@ -544,17 +575,59 @@ def parse_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
         if has_qty and has_price and has_desc:
             header_idx = i
             break
+    # Digital PDFs often expose each table column as a separate block.  A
+    # "Description" block and a "Qty / Unit Price / Amount" block therefore
+    # form one header even when no single block contains all labels.
+    if header_idx is None:
+        desc_i = next((i for i, b in enumerate(blocks) if re.search(r"\bdescription\b|\bitem\b|\bparticulars\b", b.text, re.I)), None)
+        numeric_header_i = next((i for i, b in enumerate(blocks) if re.search(r"\bqty\b|\bquantity\b|\bprice\b|\bamount\b", b.text, re.I)), None)
+        if desc_i is not None and numeric_header_i is not None:
+            header_idx = min(desc_i, numeric_header_i)
 
-    candidates = blocks[header_idx + 1:] if header_idx is not None else blocks
+    candidates = blocks[header_idx:] if header_idx is not None else blocks
+
+    # Merge blocks whose vertical spans belong to the same printed row.  This
+    # preserves qty/price/amount when pdfplumber returns columns separately.
+    grouped: list[list[TextBlock]] = []
+    for block in candidates:
+        if not block.text.strip():
+            continue
+        cy = (block.bbox[1] + block.bbox[3]) / 2
+        target = next(
+            (
+                g for g in grouped
+                if abs(cy - ((g[0].bbox[1] + g[0].bbox[3]) / 2)) <= 11
+                or block.bbox[1] <= max(x.bbox[3] for x in g)
+                and block.bbox[3] >= min(x.bbox[1] for x in g)
+            ),
+            None,
+        )
+        if target is None:
+            grouped.append([block])
+        else:
+            target.append(block)
+    row_candidates = [
+        TextBlock(
+            text=" ".join(b.text.strip() for b in sorted(group, key=lambda x: x.bbox[0])),
+            page=group[0].page,
+            bbox=[
+                min(b.bbox[0] for b in group), min(b.bbox[1] for b in group),
+                max(b.bbox[2] for b in group), max(b.bbox[3] for b in group),
+            ],
+            page_size=group[0].page_size,
+            conf=min((b.conf for b in group if b.conf is not None), default=None),
+        )
+        for group in grouped
+    ]
 
     # Pattern: description qty [uom] unit_price amount (currency prefix allowed)
     line_pat = re.compile(
-        r"^(.+?)\s+(\d+(?:\.\d+)?)\s*(pieces|pcs|pc|units|unit|kg|kgs|tonnes|tons|metres|meters|litres|liters|boxes|box|rolls|sets|hours|hour|hrs|hr|services|service|jobs|job|visits|visit|months|month|days|day)?\s*(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$",
+        r"^(.+?)\s+(-?\d+(?:\.\d+)?)\s*(pieces|pcs|pc|units|unit|kg|kgs|tonnes|tons|metres|meters|litres|liters|boxes|box|rolls|sets|hours|hour|hrs|hr|services|service|jobs|job|visits|visit|months|month|days|day)?\s*(?:RM|MYR|USD)?\s*(-?[\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*(-?[\d,]+\.\d{2})\s*$",
         re.I,
     )
 
     items: list[dict[str, Any]] = []
-    for b in candidates:
+    for b in row_candidates:
         txt = re.sub(r"\s+", " ", b.text.strip())
         low = txt.lower()
         compact_low = low.replace(" ", "")
@@ -565,7 +638,11 @@ def parse_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
                 break
 
         # Skip header repeats
-        if "qty" in compact_low and not re.search(r"[\d,]+\.\d{2}\s*(?:RM)?\s*[\d,]+\.\d{2}$", compact_low):
+        if (
+            "qty" in compact_low
+            and not re.search(r"[\d,]+\.\d{2}\s*(?:RM)?\s*[\d,]+\.\d{2}$", compact_low)
+            and not (re.search(r"\bdescription\b", txt, re.I) and len(re.findall(r"(?<![A-Za-z])-?\d[\d,]*(?:\.\d+)?(?![A-Za-z])", txt)) >= 3)
+        ):
             continue
 
         clean = re.sub(r"^\d{1,3}[\.:\)]\s+(?=[A-Za-z])", "", txt)
@@ -576,15 +653,30 @@ def parse_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
             uom = _normalize_uom(uom_raw) if uom_raw else "pieces"
         else:
             # Without UOM: desc qty price amount
-            m2 = re.compile(r"^(.+?)\s+(\d+(?:\.\d+)?)\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*([\d,]+\.\d{2})\s*$").match(clean)
+            m2 = re.compile(r"^(.+?)\s+(-?\d+(?:\.\d+)?)\s+(?:RM|MYR|USD)?\s*(-?[\d,]+\.\d{1,4})\s+(?:RM|MYR|USD)?\s*(-?[\d,]+\.\d{2})\s*$").match(clean)
             if m2:
                 desc, qty_s, price_s, amt_s = m2.group(1), m2.group(2), m2.group(3), m2.group(4)
                 uom = "pieces"
             else:
+                # Column blocks can arrive in visual order rather than text
+                # order.  AU's amount is sometimes attached to the header
+                # block ("Description 400.00") while qty/price are separate.
+                nums = re.findall(r"(?<![A-Za-z])-?\d[\d,]*(?:\.\d+)?(?![A-Za-z])", clean)
+                if re.search(r"\bdescription\b", clean, re.I) and len(nums) >= 3:
+                    amount_s, qty_s, price_s = nums[0], nums[-2], nums[-1]
+                    amt_s = amount_s
+                    desc = re.sub(r"\b(?:description|qty|unit\s+price|amount)\b|\([A-Z]{3}\)", "", clean, flags=re.I)
+                    for n in nums:
+                        desc = desc.replace(n, " ", 1)
+                    uom = "pieces"
+                    m2 = True
+                else:
+                    m2 = None
+                if not m2:
                 # Continuation of previous description (non-money line)
-                if items and len(txt) > 2 and not re.search(r"\d+\.\d{2}", txt) and len(items) < 30:
-                    items[-1]["description"] = (items[-1]["description"] + " " + txt).strip()
-                continue
+                    if items and len(txt) > 2 and not re.search(r"\d+\.\d{2}", txt) and len(items) < 30:
+                        items[-1]["description"] = (items[-1]["description"] + " " + txt).strip()
+                    continue
 
         qty = parse_decimal(qty_s)
         unit_price = parse_decimal(price_s)

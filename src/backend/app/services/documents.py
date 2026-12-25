@@ -476,6 +476,24 @@ def create_invoice_from_document(
     gate_failed = False
     gate_failures: list[str] = []
     if real_extraction:
+        from app.services.jurisdiction import detect_jurisdiction as _detect_jurisdiction
+        gate_currency = detect_currency_code_global(full_text) or "MYR"
+        gate_jurisdiction = _detect_jurisdiction(
+            full_text, currency=gate_currency if gate_currency != "MYR" else None,
+            tax_id=sst_val or None, invoice_date=inv_date,
+        )
+        gate_rates = None
+        gate_country = gate_jurisdiction.get("country")
+        if gate_country:
+            from app.services.tax_packs import valid_rates_for_date, load_pack
+            gate_rates = valid_rates_for_date(
+                load_pack(gate_country), inv_date,
+                doc_text=full_text,
+            )
+        elif gate_currency != "MYR":
+            # Unknown foreign regime: force review through the global tax
+            # validator, but never misclassify it as Malaysian SST.
+            gate_rates = []
         po_exists_flag: Optional[bool] = None
         po_sup_match_flag: Optional[bool] = None
         if db is not None and org_id is not None:
@@ -487,6 +505,7 @@ def create_invoice_from_document(
         g_passed, g_failures, g_review_fields = evaluate_extraction_gate(
             field_records, line_items, ext.source_type,
             po_exists=po_exists_flag, po_supplier_match=po_sup_match_flag,
+            allowed_tax_rates=gate_rates, tax_country=gate_country,
         )
         for fname in g_review_fields:
             if fname in field_records and field_records[fname].get("source") != "human":
@@ -502,7 +521,7 @@ def create_invoice_from_document(
     needs_review = len(review_fields) > 0 or gate_failed
 
     # Stage 3 Part A: detect jurisdiction (stored with confidence & evidence on Invoice) and currency
-    from app.services.jurisdiction import detect_jurisdiction
+    from app.services.jurisdiction import detect_jurisdiction as _detect_jurisdiction
     from app.services.tax_engine import validate_invoice_global
 
     detected_ccy_raw = detect_currency_code_global(full_text)
@@ -513,7 +532,7 @@ def create_invoice_from_document(
             "evidence": {"page": 1, "norm_bbox": None, "bbox": None, "text": currency_val},
             "validation_status": "validated",
         })
-    j_det = detect_jurisdiction(full_text, currency=currency_val if currency_val != "MYR" else None, tax_id=sst_val or None, invoice_date=inv_date)
+    j_det = _detect_jurisdiction(full_text, currency=currency_val if currency_val != "MYR" else None, tax_id=sst_val or None, invoice_date=inv_date)
 
     # Tax validation — MY goes through MY pack-backed Stage 2 rules unchanged; non-MY uses global pack engine
     has_incorrect_tax = False
@@ -890,10 +909,15 @@ def sync_control_status_before_match(db: Session, invoice: Invoice) -> Optional[
     non_extraction_open = [e for e in unresolved if e.type != "extraction_uncertainty"]
     extraction_open = [e for e in unresolved if e.type == "extraction_uncertainty"]
 
-    latest_status: dict[str, str] = {}
+    latest_fields: dict[str, InvoiceField] = {}
     for pf in sorted(db.query(InvoiceField).filter(InvoiceField.invoice_id == invoice.id).all(), key=lambda x: (x.field, x.version)):
-        latest_status[pf.field] = pf.validation_status
-    has_pending = any(v == "pending_review" for v in latest_status.values())
+        latest_fields[pf.field] = pf
+    has_pending = any(
+        pf.validation_status == "pending_review"
+        and pf.source != "human"
+        and not (pf.field == "tax" and Decimal(str(pf.value or "0")) == Decimal("0"))
+        for pf in latest_fields.values()
+    )
 
     if non_extraction_open:
         invoice.status = "exception"
@@ -1026,7 +1050,15 @@ def correct_invoice_field(
     latest_fields: dict[str, InvoiceField] = {}
     for pf in sorted(all_fields, key=lambda x: (x.field, x.version)):
         latest_fields[pf.field] = pf
-    has_pending = any(pf.validation_status == "pending_review" for pf in latest_fields.values())
+    has_pending = any(
+        pf.validation_status == "pending_review"
+        and pf.source != "human"
+        and not (
+            pf.field == "tax"
+            and Decimal(str(pf.value or "0")) == Decimal("0")
+        )
+        for pf in latest_fields.values()
+    )
 
     open_unc = (
         db.query(ExceptionRecord)

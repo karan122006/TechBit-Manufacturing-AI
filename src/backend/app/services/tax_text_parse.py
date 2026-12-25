@@ -156,7 +156,11 @@ def parse_tax_lines(text: str, pack: Optional[dict[str, Any]] = None, default_st
         if m_base:
             b_tok = re.findall(r"[\d.,]+", m_base.group(0))
             if b_tok:
-                base_val = parse_money_decimal(b_tok[-1], style=style)
+                base_token = b_tok[-1]
+                # Many English-language PDFs use comma thousands separators
+                # even when the jurisdiction's normal locale is European.
+                base_style = "standard" if re.fullmatch(r"-?\d{1,3}(?:,\d{3})+\.\d+", base_token) else style
+                base_val = parse_money_decimal(base_token, style=base_style)
             amount_part = re.sub(r"\b(?:on\s+base|base|on)\b\s*[:=]?\s*[^\s]+(?:\s+\d+(?:[.,]\d+)?)?", " ", amount_part, count=1, flags=re.I)
 
         # Prefer amount after colon if colon present in tail

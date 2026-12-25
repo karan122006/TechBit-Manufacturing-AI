@@ -4,7 +4,7 @@ An invoice may skip human review ONLY if ALL hold:
   1. line amounts == qty * unit_price (within RM0.05 rounding tolerance)
   2. sum of line amounts == subtotal
   3. subtotal + tax == total
-  4. implied tax rate is a valid Malaysian SST rate (DEFAULT_TAX_RATES: 0%, 5%, 6%, 8%, 10%)
+4. implied tax rate is valid for the detected jurisdiction tax pack
   5. PO exists and belongs to the same supplier (when PO context available; PO ref present otherwise)
   6. every core field confidence is >= FIELD_FLOOR and marked validated
 
@@ -69,6 +69,8 @@ def evaluate_extraction_gate(
     source_type: str = "digital_pdf",
     po_exists: Optional[bool] = None,
     po_supplier_match: Optional[bool] = None,
+    allowed_tax_rates: Optional[list[Decimal]] = None,
+    tax_country: Optional[str] = None,
 ) -> tuple[bool, list[str], list[str]]:
     """Evaluate all gate rules. Returns (passed, failures, review_field_names).
 
@@ -136,15 +138,17 @@ def evaluate_extraction_gate(
             failures.append(f"Subtotal + tax ({sub} + {tx} = {sub + tx}) != total ({tot})")
             mark("total", "tax", "subtotal")
 
-    # --- 4. Valid Malaysian SST rate ---
+    # --- 4. Valid jurisdiction-pack tax rate ---
     if "tax" in fields and "subtotal" in fields:
         sub = Decimal(str(_fval(fields["subtotal"])))
         tx = Decimal(str(_fval(fields["tax"])))
-        if not tax_rate_valid(sub, tx):
+        should_check_rate = allowed_tax_rates is None or bool(allowed_tax_rates)
+        effective_rates = allowed_tax_rates if allowed_tax_rates is not None else DEFAULT_TAX_RATES
+        if should_check_rate and not tax_rate_valid(sub, tx, effective_rates):
             implied = (tx / sub * Decimal("100")).quantize(Decimal("0.01")) if sub > 0 else Decimal("0")
             failures.append(
-                f"Invalid Malaysian SST tax rate: tax {tx} on subtotal {sub} implies {implied}% "
-                f"(valid SST rates: 0%, 5%, 6%, 8%, 10%)"
+                f"Invalid {tax_country or 'detected'} tax rate: tax {tx} on subtotal {sub} implies {implied}% "
+                f"(valid rates: {', '.join(str(Decimal(str(r)) * 100) + '%' for r in effective_rates)})"
             )
             mark("tax")
 
@@ -173,6 +177,11 @@ def evaluate_extraction_gate(
         pf = fields[fname]
         if _fsource(pf) in ("human", "db_column"):
             continue  # human-verified field, or stored DB column without OCR field metadata
+        # A printed zero-tax line is fully validated by the arithmetic/rate
+        # checks above; do not keep an otherwise-correct invoice in review
+        # solely because the generic tax label had low OCR confidence.
+        if fname == "tax" and Decimal(str(_fval(pf))) == Decimal("0"):
+            continue
         conf = _fconf(pf)
         if conf < FIELD_FLOOR:
             failures.append(f"Core field {fname} confidence ({conf}) below threshold ({FIELD_FLOOR})")

@@ -195,6 +195,13 @@ def validate_invoice_global(
             if tc and inv_ccy and tc != inv_ccy:
                 detected_tax_ccy = tc
                 break
+    if inv_ccy and detected_tax_ccy and detected_tax_ccy != inv_ccy:
+        has_fx_rate = any(k in text_low for k in ("exchange rate", "fx rate", "kurs", "taux de change", "exchange:"))
+        if not has_fx_rate:
+            issues.append({
+                "type": "currency_mismatch",
+                "detail": f"Tax currency {detected_tax_ccy} differs from declared currency {inv_ccy} without an exchange rate",
+            })
     allowed_ccys = {c for c in (inv_ccy, detected_tax_ccy) if c}
     if inv_ccy and ccy_mentions:
         if inv_ccy not in ccy_mentions:
@@ -294,7 +301,12 @@ def validate_invoice_global(
             bases_known = all(b.get("base") is not None for b in r_bands)
             if bases_known:
                 sum_base = sum((b["base"] for b in r_bands), Decimal("0"))
-                if pack.get("rounding", {}).get("mode") == "per_line" and lines and not prices_inclusive:
+                if (
+                    pack.get("rounding", {}).get("mode") == "per_line"
+                    and lines
+                    and not prices_inclusive
+                    and any(_dec(_g(l, "tax_rate")) is not None for l in lines)
+                ):
                     exp_tax = Decimal("0")
                     matched_lines = 0
                     for ln in lines:
@@ -369,7 +381,7 @@ def validate_invoice_global(
                 tax_issues.append(ti); issues.append(ti)
 
         # MY legacy implied-rate check when tax > 0 and no earlier incorrect_tax flagged
-        if pack.get("stage2_compatibility") and inv_sub and inv_sub > 0 and inv_tax > 0 and not is_credit_note:
+        if pack.get("stage2_compatibility") and inv_sub and inv_sub > 0 and inv_tax > 0 and not is_credit_note and not prices_inclusive:
             allowed_impl = [Decimal(str(x)) for x in pack.get("implied_valid_rates", ["0", "0.05", "0.06", "0.08", "0.10"])]
             if not any(abs(inv_tax - round_dec(inv_sub * r_imp, 2)) <= max(arith_tol, round_dec(inv_sub * r_imp * Decimal("0.02"), 2)) for r_imp in allowed_impl):
                 if not any(i.get("type") == "incorrect_tax" for i in tax_issues):

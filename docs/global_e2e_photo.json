@@ -1,0 +1,116 @@
+{
+  "suite": "stage-3-c2-end-to-end",
+  "cases": 330,
+  "renders": 330,
+  "elapsed_seconds": 250.225,
+  "correct": 329,
+  "false_accepts": 0,
+  "review_rate": 0.1152,
+  "by_scenario": {
+    "clean": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.9625
+    },
+    "wrong_tax": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.5817
+    },
+    "multi_rate": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.6728
+    },
+    "inclusive": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.5747
+    },
+    "split": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.5413
+    },
+    "compound": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.5759
+    },
+    "withholding": {
+      "renders": 22,
+      "correct": 21,
+      "false_accepts": 0,
+      "review_rate": 0.0455,
+      "mean_seconds": 0.6578
+    },
+    "credit_note": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.5654
+    },
+    "fx": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.5496
+    },
+    "multi_page": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.8426
+    },
+    "non_latin": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.6531
+    },
+    "arithmetic_mismatch": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.5478
+    },
+    "currency_mismatch": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.6818,
+      "mean_seconds": 0.5646
+    },
+    "reverse_charge": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 0.0,
+      "mean_seconds": 0.6779
+    },
+    "unknown": {
+      "renders": 22,
+      "correct": 22,
+      "false_accepts": 0,
+      "review_rate": 1.0,
+      "mean_seconds": 0.554
+    }
+  }
+}

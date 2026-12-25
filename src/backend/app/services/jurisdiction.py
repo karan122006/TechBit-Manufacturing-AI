@@ -90,6 +90,8 @@ _LABEL_WEIGHTS = [
     # (regex pattern, country or None, base_weight, note)
     (r"\bCGST\b|\bSGST\b|\bIGST\b", "IN", "0.40", "Indian split GST label (CGST/SGST/IGST)"),
     (r"\bGSTIN\b", "IN", "0.40", "GSTIN label"),
+    (r"\bGST\s*(?:Reg(?:istration)?\s*)?(?:No|Number|ID)\b", "SG", "0.35", "Singapore GST registration label"),
+    (r"\bABN\b", "AU", "0.35", "Australian Business Number label"),
     (r"\bSST\b", "MY", "0.32", "SST label"),
     (r"\bCukai\s+(?:Jualan|Perkhidmatan)\b", "MY", "0.35", "Malay SST label"),
     (r"\bMwSt\b|\bUSt\b|Umsatzsteuer|Mehrwertsteuer", "DE", "0.38", "German VAT label (MwSt/USt/Umsatzsteuer)"),

@@ -40,7 +40,9 @@ def check_withholding_lines(
         wr = None
         if wl.get("rate") is not None:
             wr = Decimal(str(wl["rate"]))
-            wr_frac = wr / Decimal("100") if wr > Decimal("1") else wr
+            # parse_amounts_by_labels preserves the printed percentage value;
+            # convert it to a fraction whenever the source line has '%'.
+            wr_frac = wr / Decimal("100") if "%" in str(wl.get("line", "")) else (wr / Decimal("100") if wr > Decimal("1") else wr)
             if valid_w and all(abs(wr_frac - v) > Decimal("0.002") for v in valid_w):
                 # Only flag explicit printed WHT % when clearly wrong and no % label noise
                 ti = {"type": "incorrect_tax", "subtype": "withholding_rate_invalid", "detail": f"Withholding rate {wl.get('rate')}% not valid for {pack['country']} withholding rules"}
@@ -143,6 +145,13 @@ def check_compound_or_alternative(
     is_ca_style = bool(band_labels & {"GST", "HST", "QST", "PST"})
     if not is_ca_style:
         return False
+    # Repeated GST bands are ordinary multi-rate supplies, not a Canadian
+    # compound/alternative component set. Let the generic band validator
+    # handle their separate bases.
+    if len(band_lines) > 1 and len(band_labels) == 1:
+        return False
+    if "reverse charge" in text_low or "reverse-charge" in text_low:
+        return False
 
     checks_run.append("compound_or_alternative_tax_components")
     cand_sets = []
@@ -179,7 +188,10 @@ def check_compound_or_alternative(
             c_rate = Decimal(str(comp["rate"]))
             comp_actual = Decimal(str(b_line["tax"]))
             if base_c is not None:
-                expected_c = round_dec(base_c * c_rate, decimals)
+                if "prices include tax" in text_low or "tax inclusive" in text_low:
+                    expected_c = round_dec(base_c * c_rate / (Decimal("1") + c_rate), decimals)
+                else:
+                    expected_c = round_dec(base_c * c_rate, decimals)
                 if abs(comp_actual - expected_c) > Decimal("0.06"):
                     set_errs.append(f"{clabel} {comp_actual} != base {base_c} x {c_rate} (expected {expected_c})")
             else:

@@ -352,6 +352,8 @@ def run_invoice_extraction(
 
     # Stage 2 Task 3: shared deterministic extraction gate (must pass ALL checks to skip human review)
     from app.services.extraction_gate import evaluate_extraction_gate
+    from app.services.jurisdiction import detect_currency_code, detect_jurisdiction
+    from app.services.tax_packs import load_pack, valid_rates_for_date
 
     po_exists: Optional[bool] = None
     po_supplier_match: Optional[bool] = None
@@ -376,8 +378,20 @@ def run_invoice_extraction(
             else:
                 po_supplier_match = False
 
+    gate_ccy = detect_currency_code(doc.full_text)
+    gate_det = detect_jurisdiction(doc.full_text, currency=gate_ccy)
+    gate_rates = None
+    if gate_det.get("country"):
+        gate_rates = valid_rates_for_date(
+            load_pack(gate_det["country"]),
+            hdr_fields.get("invoice_date").value if hdr_fields.get("invoice_date") else None,
+            doc_text=doc.full_text,
+        )
+    elif gate_ccy and gate_ccy != "MYR":
+        gate_rates = []
     gate_passed, gate_failures, gate_review_fields = evaluate_extraction_gate(
         hdr_fields, line_items, doc.source_type, po_exists=po_exists, po_supplier_match=po_supplier_match,
+        allowed_tax_rates=gate_rates, tax_country=gate_det.get("country"),
     )
     for fname in gate_review_fields:
         if fname in hdr_fields and hdr_fields[fname].source != "human":
