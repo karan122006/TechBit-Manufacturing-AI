@@ -37,15 +37,13 @@ _EXTRA_ID_RE = re.compile(
     r"N[°ºo]\.?\s*(?:de\s*)?TVA|TVA\s*intra|BTW-?(?:nummer|nr)|registration\s*(?:no|number)|reg\.?\s*no|\bABN\b|\bACN\b|\bUEN\b|\bCIF\b|\bNIF\b",
     re.I,
 )
-_EU_AMOUNT = re.compile(r"\d{1,3}(?:\.\d{3})+,\d{2}\b|(?<![\d.,])\d+,\d{2}\b")
-_STD_AMOUNT = re.compile(r"\d{1,3}(?:,\d{3})+\.\d{2}\b|(?<![\d.,])\d+\.\d{2}\b")
 _NUM_IN_CELL = re.compile(r"-?\(?\d[\d.,\s]*\d\)?|-?\d")
 
 
 def number_style(rows: list[TextBlock]) -> str:
-    """'european' when amounts are written 1.234,56 / 12,50 more often than 1,234.56 / 12.50."""
-    text = "\n".join(r.text for r in rows)
-    return "european" if len(_EU_AMOUNT.findall(text)) > len(_STD_AMOUNT.findall(text)) else "standard"
+    """Number format of the document (see money_locale.document_number_style)."""
+    from app.services.money_locale import document_number_style
+    return document_number_style("\n".join(r.text for r in rows))
 
 
 def _is_identifier_row(text: str) -> bool:

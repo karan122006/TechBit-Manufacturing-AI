@@ -203,7 +203,8 @@ def parse_global_money_fallback(fields: dict, doc) -> dict:
 
     src_label = "pdf_text" if doc.source_type == "digital_pdf" else "ocr"
     blocks_all = list(doc.blocks) + list(doc.rows)
-    style = "european" if re.search(r"(?:Rp\s*\d|\bIDR\b|\bCZK\b|Kč|\bEUR\b.*\d+,\d{2})", "\n".join(b.text for b in blocks_all[:40]), re.I) else "standard"
+    from app.services.money_locale import document_number_style
+    style = document_number_style("\n".join(b.text for b in blocks_all[:40]))
 
     def find_num_label(patterns: list[str]) -> Optional[tuple]:
         for b in blocks_all:
@@ -284,7 +285,7 @@ def parse_global_money_fallback(fields: dict, doc) -> dict:
 
 
 def money2_q(d, style="standard"):
-    from app.services.field_parser import money2
+    from app.services.money_locale import money2
     # For 0-decimal currencies style eur on CORD still quantize to 2 decimals money2 — numeric equality handles
     return money2(d)
 
