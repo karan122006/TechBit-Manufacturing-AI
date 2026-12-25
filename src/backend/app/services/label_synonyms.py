@@ -56,3 +56,24 @@ def label_regex(kind: str) -> re.Pattern[str]:
 
 def contains_label(text: str, kind: str) -> bool:
     return bool(label_regex(kind).search(text or ""))
+
+
+# --- Identifier labels -------------------------------------------------------------------------
+# A row carrying one of these labels holds an identifier (tax/VAT/company number), never an amount.
+# Parsers must not read money from such a row ("USt-IdNr DE987654321" is not tax 987,654,321).
+TAX_ID_LABEL_RE = re.compile(
+    rf"(?:{LABEL_PATTERNS['tax_id']}|USt-?IdNr|TIN\s*No|DI[CČ]|I[CČ]\s+DPH|EIN|"
+    r"统一社会信用代码|纳税人识别号|法人番号|登録番号|MST|Mã\s*số\s*thuế|รหัสประจำตัวผู้เสียภาษี|ІПН|ЄДРПОУ)",
+    re.I,
+)
+
+# Company / registration numbers that are not tax IDs.
+OTHER_ID_LABEL_RE = re.compile(
+    r"N[°ºo]\.?\s*(?:de\s*)?TVA|TVA\s*intra|BTW-?(?:nummer|nr)|registration\s*(?:no|number)|reg\.?\s*no|\bABN\b|\bACN\b|\bUEN\b|\bCIF\b|\bNIF\b",
+    re.I,
+)
+
+
+def is_identifier_label(text: str) -> bool:
+    """True when ``text`` contains a tax-ID or registration-number label."""
+    return bool(TAX_ID_LABEL_RE.search(text or "") or OTHER_ID_LABEL_RE.search(text or ""))

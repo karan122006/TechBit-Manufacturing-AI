@@ -22,3 +22,11 @@ def test_document_number_style(text, style):
 def test_single_money2_definition():
     assert field_parser.money2 is money2
     assert "from app.services.money_locale import money2" in open(tax_text_parse.__file__, encoding="utf-8").read()
+
+
+def test_identifier_labels_live_in_the_shared_vocabulary():
+    from app.services.label_synonyms import is_identifier_label
+    assert is_identifier_label("USt-IdNr DE987654321")
+    assert is_identifier_label("GST Reg No M2-0012345-6")
+    assert is_identifier_label("N° TVA intracommunautaire FR12345678901")
+    assert not is_identifier_label("Total VAT 19% 304.00")
