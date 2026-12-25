@@ -197,32 +197,9 @@ def save_uploaded_file(
     return doc
 
 
-def create_invoice_from_document(
-    db: Session,
-    org_id: UUID,
-    document_id: UUID,
-    extracted_data: Optional[dict] = None,
-    manual_overrides: Optional[dict] = None,
-    actor_id: Optional[UUID] = None,
-    ocr_provider: Optional[str] = None,
-    use_llm_fallback: bool = True,
-) -> Invoice:
-    """Create an Invoice from a Document using the unified extraction pipeline.
-
-    - Digital PDFs read via pypdfium2 + pdfplumber text layer (no OCR).
-    - Scans/images read via OCR (RapidOCR PP-OCRv5 / GLM-OCR per ocr_provider setting).
-    - Fields grounded in document text, with derived confidence and bbox evidence.
-    - Human overrides always win (source='human').
-    """
+def _read_document(db: Session, org_id: UUID, doc: Document, ocr_provider: Optional[str], use_llm_fallback: bool):
+    """Stage 1 (read): run the extraction pipeline on the stored file."""
     from app.services.invoice_pipeline import run_invoice_extraction
-
-    doc = (
-        db.query(Document)
-        .filter(Document.id == document_id, Document.org_id == org_id)
-        .first()
-    )
-    if not doc:
-        raise ValueError("Document not found")
 
     # Map legacy provider aliases to new ocr_option names
     opt_map = {
@@ -245,8 +222,11 @@ def create_invoice_from_document(
         llm_model=getattr(settings, "ollama_model", None) or "qwen2.5:0.5b",
         glm_model=getattr(settings, "glm_ocr_model", None) or "glm-ocr:q8_0",
     )
-    extraction_source = ext.ocr_engine
+    return ext
 
+
+def _build_field_records(ext: Any, manual_overrides: Optional[dict], extracted_data: Optional[dict]) -> tuple[dict[str, dict[str, Any]], list]:
+    """Stage 2 (understand): extracted fields as uniform records; human overrides and API input win."""
     # Build uniform field records
     field_records: dict[str, dict[str, Any]] = {}
     for fname, pf in ext.fields.items():
@@ -295,6 +275,178 @@ def create_invoice_from_document(
                     "validation_status": "validated",
                 }
 
+    return field_records, line_items
+
+
+def _find_po(db: Session, org_id: UUID, field_records: dict[str, dict[str, Any]]) -> tuple[Optional[str], Optional[PurchaseOrder]]:
+    """The PO named on the invoice (po_number / po_reference), by exact number only."""
+    po_ref_val = None
+    for k in ("po_number", "po_reference"):
+        if k in field_records:
+            po_ref_val = field_records[k]["value"]
+            break
+    po_obj = None
+    if po_ref_val:
+        po_obj = (
+            db.query(PurchaseOrder)
+            .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == str(po_ref_val).strip())
+            .first()
+        )
+    return po_ref_val, po_obj
+
+
+def _run_extraction_gate(
+    db: Session, org_id: UUID, field_records: dict[str, dict[str, Any]], line_items: list, source_type: str,
+    full_text: str, sst_val: Optional[str], inv_date: Optional[date], po_obj: Optional[PurchaseOrder],
+    supplier_id: Optional[UUID], tax_assessment: dict[str, Any],
+) -> tuple[bool, list[str]]:
+    """Stage 3 (decide): extraction gate; marks failing fields pending_review. Returns (failed, failures)."""
+    from app.services.extraction_gate import evaluate_extraction_gate
+
+    real_extraction = bool(line_items) or len(full_text.strip()) >= 30
+    gate_failed = False
+    gate_failures: list[str] = []
+    if real_extraction:
+        from app.services.jurisdiction import detect_jurisdiction as _detect_jurisdiction
+        gate_currency = detect_currency_code_global(full_text) or "MYR"
+        gate_jurisdiction = _detect_jurisdiction(
+            full_text, currency=gate_currency if gate_currency != "MYR" else None,
+            tax_id=sst_val or None, invoice_date=inv_date,
+        )
+        gate_rates = None
+        gate_country = gate_jurisdiction.get("country")
+        if gate_country:
+            from app.services.tax_packs import valid_rates_for_date, load_pack
+            gate_rates = valid_rates_for_date(
+                load_pack(gate_country), inv_date,
+                doc_text=full_text,
+            )
+        elif gate_currency != "MYR":
+            # Unknown foreign regime: force review through the global tax
+            # validator, but never misclassify it as Malaysian SST.
+            gate_rates = []
+        po_exists_flag: Optional[bool] = None
+        po_sup_match_flag: Optional[bool] = None
+        if db is not None and org_id is not None:
+            po_exists_flag = po_obj is not None
+            if po_obj is not None:
+                po_sup_match_flag = (supplier_id is not None and po_obj.supplier_id == supplier_id)
+            elif "po_number" in field_records:
+                po_exists_flag = False
+        g_passed, g_failures, g_review_fields = evaluate_extraction_gate(
+            field_records, line_items, source_type,
+            po_exists=po_exists_flag, po_supplier_match=po_sup_match_flag,
+            allowed_tax_rates=gate_rates, tax_country=gate_country, tax_verdict=tax_assessment,
+        )
+        for fname in g_review_fields:
+            if fname in field_records and field_records[fname].get("source") != "human":
+                field_records[fname]["validation_status"] = "pending_review"
+        gate_failed = not g_passed
+        gate_failures = g_failures
+
+    return gate_failed, gate_failures
+
+
+def link_po_lines(po_lines: list, line_items: list[dict[str, Any]]) -> list[Optional[Any]]:
+    """PO line id for each invoice line: same SKU, else best description overlap (>= 25%), else the
+    only PO line, else the same position when both have the same number of lines."""
+    links: list[Optional[Any]] = []
+    for line_no, line_data in enumerate(line_items, start=1):
+        linked_po_line_id = None
+        desc = (line_data.get("description") or "").lower()
+        sku = line_data.get("sku") or ""
+        if po_lines:
+            for pl in po_lines:
+                if sku and pl.sku and pl.sku.lower() == sku.lower():
+                    linked_po_line_id = pl.id
+                    break
+            if not linked_po_line_id:
+                best_pl = None
+                best_sim = Decimal("0")
+                desc_tokens = set(re.findall(r"[a-z0-9]{2,}", desc))
+                for pl in po_lines:
+                    pl_tokens = set(re.findall(r"[a-z0-9]{2,}", pl.description.lower()))
+                    if desc_tokens and pl_tokens:
+                        sim = Decimal(len(desc_tokens & pl_tokens)) / Decimal(len(desc_tokens | pl_tokens))
+                        if sim > best_sim:
+                            best_sim = sim
+                            best_pl = pl
+                if best_pl is not None and best_sim >= Decimal("0.25"):
+                    linked_po_line_id = best_pl.id
+                elif len(po_lines) == 1:
+                    linked_po_line_id = po_lines[0].id
+                elif len(po_lines) == len(line_items):
+                    linked_po_line_id = po_lines[line_no - 1].id
+        links.append(linked_po_line_id)
+    return links
+
+
+def _save_lines_and_fields(db: Session, invoice: Invoice, line_items: list, po_line_links: list, field_records: dict[str, dict[str, Any]]) -> None:
+    """Stage 4 (persist): invoice lines and versioned field records with their evidence."""
+    for line_no, (line_data, linked_po_line_id) in enumerate(zip(line_items, po_line_links), start=1):
+        line = InvoiceLine(
+            invoice_id=invoice.id,
+            line_no=line_no,
+            description=str(line_data.get("description", "Item"))[:500],
+            sku=line_data.get("sku"),
+            qty=Decimal(str(line_data["qty"])),
+            uom=line_data.get("uom") or "pieces",
+            unit_price=Decimal(str(line_data["unit_price"])),
+            amount=Decimal(str(line_data["amount"])),
+            po_line_id=linked_po_line_id,
+            hs_code=line_data.get("hs_code"),
+            discount_pct=_optional_decimal(line_data.get("discount_pct")),
+            tax_rate=_optional_decimal(line_data.get("tax_rate")),
+            batch=line_data.get("batch"),
+        )
+        db.add(line)
+
+    # Store per-field evidence, measured/derived confidence, validation status
+    for field_name, fdata in field_records.items():
+        fld = InvoiceField(
+            invoice_id=invoice.id,
+            field=field_name,
+            value=fdata["value"],
+            confidence=fdata["confidence"],
+            raw_confidence=fdata["confidence"],
+            bbox=json.dumps(fdata["evidence"], default=str) if fdata["evidence"] else None,
+            source=fdata["source"],
+            version=1,
+            set_by=None,
+            validation_status=fdata["validation_status"],
+        )
+        db.add(fld)
+
+
+def create_invoice_from_document(
+    db: Session,
+    org_id: UUID,
+    document_id: UUID,
+    extracted_data: Optional[dict] = None,
+    manual_overrides: Optional[dict] = None,
+    actor_id: Optional[UUID] = None,
+    ocr_provider: Optional[str] = None,
+    use_llm_fallback: bool = True,
+) -> Invoice:
+    """Create an Invoice from a Document using the unified extraction pipeline.
+
+    - Digital PDFs read via pypdfium2 + pdfplumber text layer (no OCR).
+    - Scans/images read via OCR (RapidOCR PP-OCRv5 / GLM-OCR per ocr_provider setting).
+    - Fields grounded in document text, with derived confidence and bbox evidence.
+    - Human overrides always win (source='human').
+    """
+    doc = (
+        db.query(Document)
+        .filter(Document.id == document_id, Document.org_id == org_id)
+        .first()
+    )
+    if not doc:
+        raise ValueError("Document not found")
+
+    ext = _read_document(db, org_id, doc, ocr_provider, use_llm_fallback)
+    extraction_source = ext.ocr_engine
+    field_records, line_items = _build_field_records(ext, manual_overrides, extracted_data)
+
     # Stage 2 Task 2: strict supplier identity resolution (never loose overlap or fuzzy auto-link)
     from app.services.supplier_identity import (
         check_bank_detail_change, check_po_supplier_consistency, extract_bank_account,
@@ -329,21 +481,8 @@ def create_invoice_from_document(
             identity_issues = [i for i in identity_issues if i["type"] != "unknown_supplier"]
 
     # Resolve PO ONLY by explicit po_number (never fallback to supplier's latest open PO)
-    po_ref_val = None
-    for k in ("po_number", "po_reference"):
-        if k in field_records:
-            po_ref_val = field_records[k]["value"]
-            break
-    po_id = None
-    po_obj = None
-    if po_ref_val:
-        po_obj = (
-            db.query(PurchaseOrder)
-            .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == str(po_ref_val).strip())
-            .first()
-        )
-        if po_obj:
-            po_id = po_obj.id
+    po_ref_val, po_obj = _find_po(db, org_id, field_records)
+    po_id = po_obj.id if po_obj else None
 
     # Confidence summary
     confidences = [f["confidence"] for f in field_records.values()]
@@ -463,54 +602,16 @@ def create_invoice_from_document(
             identity_issues.append(cd_issue)
 
     # Stage 2 Task 3: shared extraction gate (applied to merged field_records after human overrides)
-    from app.services.extraction_gate import evaluate_extraction_gate
-
     # One tax decision, shared by the gate below and the exception logic further down.
     from app.services.invoice_assessment import assess_tax
     tax_assessment = assess_tax(
         subtotal=subtotal, tax=tax, total=total, line_items=line_items, full_text=full_text,
         tax_id=sst_val or None, invoice_date=inv_date, printed_tax_rate=tax_rate_val,
     )
-    real_extraction = bool(line_items) or len(full_text.strip()) >= 30
-    gate_failed = False
-    gate_failures: list[str] = []
-    if real_extraction:
-        from app.services.jurisdiction import detect_jurisdiction as _detect_jurisdiction
-        gate_currency = detect_currency_code_global(full_text) or "MYR"
-        gate_jurisdiction = _detect_jurisdiction(
-            full_text, currency=gate_currency if gate_currency != "MYR" else None,
-            tax_id=sst_val or None, invoice_date=inv_date,
-        )
-        gate_rates = None
-        gate_country = gate_jurisdiction.get("country")
-        if gate_country:
-            from app.services.tax_packs import valid_rates_for_date, load_pack
-            gate_rates = valid_rates_for_date(
-                load_pack(gate_country), inv_date,
-                doc_text=full_text,
-            )
-        elif gate_currency != "MYR":
-            # Unknown foreign regime: force review through the global tax
-            # validator, but never misclassify it as Malaysian SST.
-            gate_rates = []
-        po_exists_flag: Optional[bool] = None
-        po_sup_match_flag: Optional[bool] = None
-        if db is not None and org_id is not None:
-            po_exists_flag = po_obj is not None
-            if po_obj is not None:
-                po_sup_match_flag = (supplier_id is not None and po_obj.supplier_id == supplier_id)
-            elif "po_number" in field_records:
-                po_exists_flag = False
-        g_passed, g_failures, g_review_fields = evaluate_extraction_gate(
-            field_records, line_items, ext.source_type,
-            po_exists=po_exists_flag, po_supplier_match=po_sup_match_flag,
-            allowed_tax_rates=gate_rates, tax_country=gate_country, tax_verdict=tax_assessment,
-        )
-        for fname in g_review_fields:
-            if fname in field_records and field_records[fname].get("source") != "human":
-                field_records[fname]["validation_status"] = "pending_review"
-        gate_failed = not g_passed
-        gate_failures = g_failures
+    gate_failed, gate_failures = _run_extraction_gate(
+        db, org_id, field_records, line_items, ext.source_type, full_text, sst_val, inv_date,
+        po_obj, supplier_id, tax_assessment,
+    )
 
     # Recompute review_fields after gate status updates
     review_fields = [
@@ -598,65 +699,7 @@ def create_invoice_from_document(
     if getattr(ext, "document_read", None) is not None:
         line_items = enrich_line_items_columns(ext.document_read, line_items)
 
-    for line_no, line_data in enumerate(line_items, start=1):
-        linked_po_line_id = None
-        desc = (line_data.get("description") or "").lower()
-        sku = line_data.get("sku") or ""
-        if po_lines_for_auto:
-            for pl in po_lines_for_auto:
-                if sku and pl.sku and pl.sku.lower() == sku.lower():
-                    linked_po_line_id = pl.id
-                    break
-            if not linked_po_line_id:
-                best_pl = None
-                best_sim = Decimal("0")
-                desc_tokens = set(re.findall(r"[a-z0-9]{2,}", desc))
-                for pl in po_lines_for_auto:
-                    pl_tokens = set(re.findall(r"[a-z0-9]{2,}", pl.description.lower()))
-                    if desc_tokens and pl_tokens:
-                        sim = Decimal(len(desc_tokens & pl_tokens)) / Decimal(len(desc_tokens | pl_tokens))
-                        if sim > best_sim:
-                            best_sim = sim
-                            best_pl = pl
-                if best_pl is not None and best_sim >= Decimal("0.25"):
-                    linked_po_line_id = best_pl.id
-                elif len(po_lines_for_auto) == 1:
-                    linked_po_line_id = po_lines_for_auto[0].id
-                elif len(po_lines_for_auto) == len(line_items):
-                    linked_po_line_id = po_lines_for_auto[line_no - 1].id
-
-        line = InvoiceLine(
-            invoice_id=invoice.id,
-            line_no=line_no,
-            description=str(line_data.get("description", "Item"))[:500],
-            sku=line_data.get("sku"),
-            qty=Decimal(str(line_data["qty"])),
-            uom=line_data.get("uom") or "pieces",
-            unit_price=Decimal(str(line_data["unit_price"])),
-            amount=Decimal(str(line_data["amount"])),
-            po_line_id=linked_po_line_id,
-            hs_code=line_data.get("hs_code"),
-            discount_pct=_optional_decimal(line_data.get("discount_pct")),
-            tax_rate=_optional_decimal(line_data.get("tax_rate")),
-            batch=line_data.get("batch"),
-        )
-        db.add(line)
-
-    # Store per-field evidence, measured/derived confidence, validation status
-    for field_name, fdata in field_records.items():
-        fld = InvoiceField(
-            invoice_id=invoice.id,
-            field=field_name,
-            value=fdata["value"],
-            confidence=fdata["confidence"],
-            raw_confidence=fdata["confidence"],
-            bbox=json.dumps(fdata["evidence"], default=str) if fdata["evidence"] else None,
-            source=fdata["source"],
-            version=1,
-            set_by=None,
-            validation_status=fdata["validation_status"],
-        )
-        db.add(fld)
+    _save_lines_and_fields(db, invoice, line_items, link_po_lines(po_lines_for_auto, line_items), field_records)
 
     db.flush()
 
