@@ -1,0 +1,3889 @@
+{
+  "suite": "C1-open-datasets",
+  "datasets": {
+    "SROIE": {
+      "documents": 100,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": 0.0,
+      "total_accuracy_comparable": 0.71,
+      "mean_seconds": 1.9676,
+      "rows": [
+        {
+          "key": "X00016469670",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 11.5484
+        },
+        {
+          "key": "X00016469671",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 4.918
+        },
+        {
+          "key": "X51005200931",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 5.866
+        },
+        {
+          "key": "X51005230605",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.5178
+        },
+        {
+          "key": "X51005230616",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7513
+        },
+        {
+          "key": "X51005230621",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6346
+        },
+        {
+          "key": "X51005230648",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8124
+        },
+        {
+          "key": "X51005230657",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8814
+        },
+        {
+          "key": "X51005230659",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4763
+        },
+        {
+          "key": "X51005268275",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.6634
+        },
+        {
+          "key": "X51005268408",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5211
+        },
+        {
+          "key": "X51005288570",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1884
+        },
+        {
+          "key": "X51005301666",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.5019
+        },
+        {
+          "key": "X51005337867",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5688
+        },
+        {
+          "key": "X51005337877",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.7919
+        },
+        {
+          "key": "X51005361906",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.3032
+        },
+        {
+          "key": "X51005361908",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.6062
+        },
+        {
+          "key": "X51005361912",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.9593
+        },
+        {
+          "key": "X51005361923",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3557
+        },
+        {
+          "key": "X51005365187",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 3.2064
+        },
+        {
+          "key": "X51005433518",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3349
+        },
+        {
+          "key": "X51005433543",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.236
+        },
+        {
+          "key": "X51005433548",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4444
+        },
+        {
+          "key": "X51005433556",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8568
+        },
+        {
+          "key": "X51005442322",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.3954
+        },
+        {
+          "key": "X51005442334",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3713
+        },
+        {
+          "key": "X51005442343",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.0097
+        },
+        {
+          "key": "X51005442366",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3034
+        },
+        {
+          "key": "X51005442375",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3135
+        },
+        {
+          "key": "X51005442382",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.2051
+        },
+        {
+          "key": "X51005442388",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.9058
+        },
+        {
+          "key": "X51005444040",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.0871
+        },
+        {
+          "key": "X51005444041",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2235
+        },
+        {
+          "key": "X51005444044",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.0909
+        },
+        {
+          "key": "X51005444046",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2244
+        },
+        {
+          "key": "X51005447841",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.0103
+        },
+        {
+          "key": "X51005447842",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4727
+        },
+        {
+          "key": "X51005447844",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.2764
+        },
+        {
+          "key": "X51005447851",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4153
+        },
+        {
+          "key": "X51005447859",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.5457
+        },
+        {
+          "key": "X51005568855",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.5443
+        },
+        {
+          "key": "X51005568866",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9032
+        },
+        {
+          "key": "X51005568885",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.7662
+        },
+        {
+          "key": "X51005568887",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.3598
+        },
+        {
+          "key": "X51005568889",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.874
+        },
+        {
+          "key": "X51005568890",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.7983
+        },
+        {
+          "key": "X51005568892",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.6199
+        },
+        {
+          "key": "X51005568894",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.3493
+        },
+        {
+          "key": "X51005568895",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.1014
+        },
+        {
+          "key": "X51005577191",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.7228
+        },
+        {
+          "key": "X51005582745",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.6582
+        },
+        {
+          "key": "X51005587261",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.5347
+        },
+        {
+          "key": "X51005605287",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4374
+        },
+        {
+          "key": "X51005605295",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3066
+        },
+        {
+          "key": "X51005605332",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6304
+        },
+        {
+          "key": "X51005621482",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.3102
+        },
+        {
+          "key": "X51005663274",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6401
+        },
+        {
+          "key": "X51005663300",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7098
+        },
+        {
+          "key": "X51005663307",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.9997
+        },
+        {
+          "key": "X51005663309",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.637
+        },
+        {
+          "key": "X51005663310",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4911
+        },
+        {
+          "key": "X51005663323",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6171
+        },
+        {
+          "key": "X51005675099",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.7297
+        },
+        {
+          "key": "X51005675103",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.0135
+        },
+        {
+          "key": "X51005675104",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.0561
+        },
+        {
+          "key": "X51005675914",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.6271
+        },
+        {
+          "key": "X51005676534",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.0793
+        },
+        {
+          "key": "X51005676535",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.8402
+        },
+        {
+          "key": "X51005676537",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.1219
+        },
+        {
+          "key": "X51005676542",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.9021
+        },
+        {
+          "key": "X51005676548",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.8671
+        },
+        {
+          "key": "X51005677327",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.3049
+        },
+        {
+          "key": "X51005677333",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.2783
+        },
+        {
+          "key": "X51005677336",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.0534
+        },
+        {
+          "key": "X51005677337",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.9923
+        },
+        {
+          "key": "X510056849111",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.2474
+        },
+        {
+          "key": "X51005684949",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.0617
+        },
+        {
+          "key": "X51005705727",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.872
+        },
+        {
+          "key": "X51005705729",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.3298
+        },
+        {
+          "key": "X51005705759",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7091
+        },
+        {
+          "key": "X51005705784",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7017
+        },
+        {
+          "key": "X51005710963",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5089
+        },
+        {
+          "key": "X51005711402",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4783
+        },
+        {
+          "key": "X51005711443",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4567
+        },
+        {
+          "key": "X51005711444",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.218
+        },
+        {
+          "key": "X51005711446",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4925
+        },
+        {
+          "key": "X51005711449",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.3612
+        },
+        {
+          "key": "X51005715006",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.6361
+        },
+        {
+          "key": "X51005715007",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4613
+        },
+        {
+          "key": "X51005715455",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.5187
+        },
+        {
+          "key": "X51005719823",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9763
+        },
+        {
+          "key": "X51005719855",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.5778
+        },
+        {
+          "key": "X51005719857",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4407
+        },
+        {
+          "key": "X51005719863",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.5123
+        },
+        {
+          "key": "X51005719888",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4691
+        },
+        {
+          "key": "X51005719889",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.8952
+        },
+        {
+          "key": "X51005719895",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8644
+        },
+        {
+          "key": "X51005719898",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.4862
+        },
+        {
+          "key": "X51005719903",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3778
+        },
+        {
+          "key": "X51005719905",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.4341
+        }
+      ]
+    },
+    "CORD": {
+      "documents": 100,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": 0.0,
+      "total_accuracy_comparable": 0.3902,
+      "mean_seconds": 0.6566,
+      "rows": [
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.8378
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5433
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6571
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4957
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.848
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.5874
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6105
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4977
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.8549
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3321
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5071
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4562
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6194
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.9224
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7603
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4756
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.8491
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7316
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3767
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.2291
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.612
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5383
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5971
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4056
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.7159
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6793
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.7568
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5786
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6129
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1711
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5205
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7309
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6587
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7103
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4606
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.8533
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6199
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3488
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.0534
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.2076
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3844
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.8509
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6507
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7223
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3844
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.5952
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7007
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6921
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7884
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5577
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5908
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.9675
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.6105
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.0555
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3782
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.455
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5486
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.2764
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6039
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4141
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.9091
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1586
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5283
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5616
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4213
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.4239
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5128
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.2641
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3722
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.8621
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.0803
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3261
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5706
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.7203
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.8577
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5847
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4635
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6103
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.5088
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.638
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.3656
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.8326
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7039
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5142
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.4974
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 2.186
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5814
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6932
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.7777
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4475
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.6451
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3036
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.0227
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.4288
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1471
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.5692
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.3634
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 0.46
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4873
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.009
+        }
+      ]
+    },
+    "Katanaml": {
+      "documents": 26,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": 0.0,
+      "total_accuracy_comparable": 0.0,
+      "mean_seconds": 2.2541,
+      "rows": [
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6646
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.725
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.666
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6597
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0068
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.4656
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.3417
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5796
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9395
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6717
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.6589
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2392
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7207
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9633
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6267
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.8432
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.8189
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9623
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8553
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2498
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7139
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.4071
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7416
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.919
+        },
+        {
+          "key": "image",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.4664
+        }
+      ]
+    },
+    "Czech": {
+      "documents": 100,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": 0.0,
+      "total_accuracy_comparable": 0.0189,
+      "mean_seconds": 2.3011,
+      "rows": [
+        {
+          "key": "flexibee_invoice_2024-002848.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.19
+        },
+        {
+          "key": "flexibee_invoice_2026.5488.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.2287
+        },
+        {
+          "key": "alza_invoice_260901391.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.2197
+        },
+        {
+          "key": "alza_invoice_2024-398.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.9085
+        },
+        {
+          "key": "general_invoice_2025-003140.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.8866
+        },
+        {
+          "key": "general_invoice_26028901.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.2263
+        },
+        {
+          "key": "general_invoice_FV2025000878.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.1413
+        },
+        {
+          "key": "phone_invoice_20250308034.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7964
+        },
+        {
+          "key": "phone_invoice_20263143.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.8423
+        },
+        {
+          "key": "post_invoice_2511000550.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2274
+        },
+        {
+          "key": "post_invoice_2024005875.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7793
+        },
+        {
+          "key": "post_invoice_2026003546.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5715
+        },
+        {
+          "key": "restaurant_receipt_202501381.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3679
+        },
+        {
+          "key": "store_receipt_20245344.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1817
+        },
+        {
+          "key": "classic_invoice_2025.07265.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6704
+        },
+        {
+          "key": "classic_invoice_S2026007219.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3626
+        },
+        {
+          "key": "modern_invoice_2026076310.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6262
+        },
+        {
+          "key": "colorful_invoice_2026.4474.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3734
+        },
+        {
+          "key": "compact_invoice_240504705.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6146
+        },
+        {
+          "key": "compact_invoice_988924.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.396
+        },
+        {
+          "key": "a_invoice_2025-00428.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.1678
+        },
+        {
+          "key": "a_invoice_202404005900.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.1864
+        },
+        {
+          "key": "simple_invoice_2026 008512.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2132
+        },
+        {
+          "key": "inverted_invoice_26101099.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6949
+        },
+        {
+          "key": "inverted_invoice_0635125.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7864
+        },
+        {
+          "key": "random_invoice_2402004321.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2736
+        },
+        {
+          "key": "random_invoice_0081222025.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.0466
+        },
+        {
+          "key": "random_invoice_2025057443.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.1369
+        },
+        {
+          "key": "random_invoice_623125.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8463
+        },
+        {
+          "key": "random_invoice_11863339.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.1662
+        },
+        {
+          "key": "random_invoice_INV-2025-06961.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7403
+        },
+        {
+          "key": "random_invoice_42896236.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9464
+        },
+        {
+          "key": "random_invoice_S20268491.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.4532
+        },
+        {
+          "key": "random_invoice_44257301.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7781
+        },
+        {
+          "key": "random_invoice_2026 3137.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.8031
+        },
+        {
+          "key": "random_invoice_INV-2026-186.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.68
+        },
+        {
+          "key": "random_invoice_X2025005985.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.3472
+        },
+        {
+          "key": "random_invoice_2025.4302.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.9098
+        },
+        {
+          "key": "random_invoice_49882024.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0728
+        },
+        {
+          "key": "knihy_dobrovsky_P20255310.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9278
+        },
+        {
+          "key": "flexibee_invoice_94440690.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7556
+        },
+        {
+          "key": "flexibee_invoice_90049242.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.562
+        },
+        {
+          "key": "alza_invoice_INV-2025-7583.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0216
+        },
+        {
+          "key": "alza_invoice_X2025505.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0375
+        },
+        {
+          "key": "general_invoice_2025-7551.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.2664
+        },
+        {
+          "key": "general_invoice_20256244.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0912
+        },
+        {
+          "key": "general_invoice_50225683.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.9008
+        },
+        {
+          "key": "phone_invoice_25772507.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.6881
+        },
+        {
+          "key": "phone_invoice_FV20261529.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.3939
+        },
+        {
+          "key": "post_invoice_2026001383.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9947
+        },
+        {
+          "key": "post_invoice_INV-2025-6770.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.025
+        },
+        {
+          "key": "post_invoice_FV2024006086.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7257
+        },
+        {
+          "key": "restaurant_receipt_FV2026003510.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5062
+        },
+        {
+          "key": "store_receipt_2025.06260.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5692
+        },
+        {
+          "key": "classic_invoice_260202087.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.389
+        },
+        {
+          "key": "classic_invoice_00075525.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4573
+        },
+        {
+          "key": "modern_invoice_202403132.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5584
+        },
+        {
+          "key": "colorful_invoice_X20258834.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.0966
+        },
+        {
+          "key": "compact_invoice_2026-02914.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2436
+        },
+        {
+          "key": "compact_invoice_097112026.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": true,
+          "false_accept": false,
+          "duration_seconds": 1.5443
+        },
+        {
+          "key": "a_invoice_FV20262813.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8405
+        },
+        {
+          "key": "a_invoice_84924.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.6072
+        },
+        {
+          "key": "simple_invoice_2024.5043.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6064
+        },
+        {
+          "key": "inverted_invoice_S2025007734.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.0558
+        },
+        {
+          "key": "inverted_invoice_202503891.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.1042
+        },
+        {
+          "key": "random_invoice_202506108.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.5542
+        },
+        {
+          "key": "random_invoice_2025.03815.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.5313
+        },
+        {
+          "key": "random_invoice_2026-6101.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.0283
+        },
+        {
+          "key": "random_invoice_P20262728.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.8856
+        },
+        {
+          "key": "random_invoice_2025-05337.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0308
+        },
+        {
+          "key": "random_invoice_INV-2024-5444.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.5905
+        },
+        {
+          "key": "random_invoice_FV2026001494.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.9158
+        },
+        {
+          "key": "random_invoice_INV-2025-3531.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.1782
+        },
+        {
+          "key": "random_invoice_20254829.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0089
+        },
+        {
+          "key": "random_invoice_2026-5489.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.8903
+        },
+        {
+          "key": "random_invoice_S2026005881.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.575
+        },
+        {
+          "key": "random_invoice_FV20250006.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.3872
+        },
+        {
+          "key": "random_invoice_2025119135.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.6495
+        },
+        {
+          "key": "random_invoice_FV20264416.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.1588
+        },
+        {
+          "key": "knihy_dobrovsky_FV2025007175.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9436
+        },
+        {
+          "key": "flexibee_invoice_00370624.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.623
+        },
+        {
+          "key": "flexibee_invoice_44892026.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.2585
+        },
+        {
+          "key": "alza_invoice_20257539.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2994
+        },
+        {
+          "key": "alza_invoice_2025 004677.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.9325
+        },
+        {
+          "key": "general_invoice_2025037512.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.3433
+        },
+        {
+          "key": "general_invoice_2026.06784.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.064
+        },
+        {
+          "key": "general_invoice_43962025.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.4452
+        },
+        {
+          "key": "phone_invoice_INV-2026-004418.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 3.0792
+        },
+        {
+          "key": "phone_invoice_FV20248067.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.7312
+        },
+        {
+          "key": "post_invoice_20246579.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2555
+        },
+        {
+          "key": "post_invoice_2503002450.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7156
+        },
+        {
+          "key": "post_invoice_2024-4317.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.2941
+        },
+        {
+          "key": "restaurant_receipt_P202503832.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1527
+        },
+        {
+          "key": "store_receipt_2025.06621.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5324
+        },
+        {
+          "key": "classic_invoice_2024119439.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7727
+        },
+        {
+          "key": "classic_invoice_00960426.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5087
+        },
+        {
+          "key": "modern_invoice_2026 2610.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1544
+        },
+        {
+          "key": "colorful_invoice_2025.06598.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1294
+        },
+        {
+          "key": "compact_invoice_2024-01991.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7052
+        },
+        {
+          "key": "compact_invoice_2024.8802.png",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": true,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 0.9591
+        }
+      ]
+    },
+    "AlroWilde": {
+      "documents": 100,
+      "review_rate": 1.0,
+      "false_accepts": 0,
+      "false_accept_rate_comparable": null,
+      "total_accuracy_comparable": null,
+      "mean_seconds": 1.4695,
+      "rows": [
+        {
+          "key": "CN/0.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3886
+        },
+        {
+          "key": "CN/1.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6228
+        },
+        {
+          "key": "CN/10.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4182
+        },
+        {
+          "key": "CN/100.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6717
+        },
+        {
+          "key": "CN/101.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.249
+        },
+        {
+          "key": "CN/102.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1875
+        },
+        {
+          "key": "CN/103.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6677
+        },
+        {
+          "key": "CN/104.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5815
+        },
+        {
+          "key": "CN/105.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.279
+        },
+        {
+          "key": "CN/106.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5554
+        },
+        {
+          "key": "CN/107.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3447
+        },
+        {
+          "key": "CN/108.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.257
+        },
+        {
+          "key": "CN/109.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4384
+        },
+        {
+          "key": "CN/11.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2389
+        },
+        {
+          "key": "CN/110.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 2.3127
+        },
+        {
+          "key": "CN/111.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5276
+        },
+        {
+          "key": "CN/112.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.458
+        },
+        {
+          "key": "CN/113.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6595
+        },
+        {
+          "key": "CN/114.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8927
+        },
+        {
+          "key": "CN/115.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2698
+        },
+        {
+          "key": "CN/116.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7581
+        },
+        {
+          "key": "CN/117.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2893
+        },
+        {
+          "key": "CN/118.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5534
+        },
+        {
+          "key": "CN/119.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2561
+        },
+        {
+          "key": "CN/12.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6959
+        },
+        {
+          "key": "CN/120.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2871
+        },
+        {
+          "key": "CN/121.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1627
+        },
+        {
+          "key": "CN/122.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5795
+        },
+        {
+          "key": "CN/123.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7746
+        },
+        {
+          "key": "CN/124.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9912
+        },
+        {
+          "key": "CN/125.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9768
+        },
+        {
+          "key": "CN/126.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5484
+        },
+        {
+          "key": "CN/127.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2751
+        },
+        {
+          "key": "CN/128.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3504
+        },
+        {
+          "key": "CN/129.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3246
+        },
+        {
+          "key": "CN/13.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8582
+        },
+        {
+          "key": "CN/130.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6067
+        },
+        {
+          "key": "CN/131.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.407
+        },
+        {
+          "key": "CN/132.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6191
+        },
+        {
+          "key": "CN/133.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.0815
+        },
+        {
+          "key": "CN/134.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4232
+        },
+        {
+          "key": "CN/135.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.214
+        },
+        {
+          "key": "CN/136.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7125
+        },
+        {
+          "key": "CN/137.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5772
+        },
+        {
+          "key": "CN/138.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3476
+        },
+        {
+          "key": "CN/139.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2004
+        },
+        {
+          "key": "CN/14.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3821
+        },
+        {
+          "key": "CN/140.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2195
+        },
+        {
+          "key": "CN/141.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1042
+        },
+        {
+          "key": "CN/142.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3527
+        },
+        {
+          "key": "CN/143.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7541
+        },
+        {
+          "key": "CN/144.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.238
+        },
+        {
+          "key": "CN/145.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6366
+        },
+        {
+          "key": "CN/146.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3164
+        },
+        {
+          "key": "CN/147.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4897
+        },
+        {
+          "key": "CN/148.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3937
+        },
+        {
+          "key": "CN/149.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3221
+        },
+        {
+          "key": "CN/15.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.8841
+        },
+        {
+          "key": "CN/150.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3378
+        },
+        {
+          "key": "CN/151.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7104
+        },
+        {
+          "key": "CN/152.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7812
+        },
+        {
+          "key": "CN/153.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2607
+        },
+        {
+          "key": "CN/154.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2194
+        },
+        {
+          "key": "CN/155.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5998
+        },
+        {
+          "key": "CN/156.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4668
+        },
+        {
+          "key": "CN/157.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3146
+        },
+        {
+          "key": "CN/158.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4508
+        },
+        {
+          "key": "CN/159.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.341
+        },
+        {
+          "key": "CN/16.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5552
+        },
+        {
+          "key": "CN/160.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1291
+        },
+        {
+          "key": "CN/161.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7907
+        },
+        {
+          "key": "CN/162.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5387
+        },
+        {
+          "key": "CN/163.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3352
+        },
+        {
+          "key": "CN/164.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.664
+        },
+        {
+          "key": "CN/165.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4022
+        },
+        {
+          "key": "CN/166.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5265
+        },
+        {
+          "key": "CN/167.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.9533
+        },
+        {
+          "key": "CN/168.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7798
+        },
+        {
+          "key": "CN/169.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3652
+        },
+        {
+          "key": "CN/17.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3252
+        },
+        {
+          "key": "CN/170.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7503
+        },
+        {
+          "key": "CN/171.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.1537
+        },
+        {
+          "key": "CN/172.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3216
+        },
+        {
+          "key": "CN/173.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2959
+        },
+        {
+          "key": "CN/174.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3893
+        },
+        {
+          "key": "CN/175.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.7295
+        },
+        {
+          "key": "CN/176.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2878
+        },
+        {
+          "key": "CN/177.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5124
+        },
+        {
+          "key": "CN/178.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5724
+        },
+        {
+          "key": "CN/179.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.5227
+        },
+        {
+          "key": "CN/18.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3291
+        },
+        {
+          "key": "CN/180.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2089
+        },
+        {
+          "key": "CN/181.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.6171
+        },
+        {
+          "key": "CN/182.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3318
+        },
+        {
+          "key": "CN/183.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4473
+        },
+        {
+          "key": "CN/184.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.4507
+        },
+        {
+          "key": "CN/185.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3121
+        },
+        {
+          "key": "CN/186.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.3302
+        },
+        {
+          "key": "CN/187.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2561
+        },
+        {
+          "key": "CN/188.jpeg",
+          "review": true,
+          "gate_pass": false,
+          "expected_total_available": false,
+          "total_correct": false,
+          "false_accept": false,
+          "duration_seconds": 1.2945
+        }
+      ]
+    }
+  }
+}
