@@ -313,6 +313,9 @@ def run_invoice_extraction(
     # Global multilingual fallback ONLY for fields still missing (never overwrites legacy values)
     from app.services.tax_text_parse import parse_global_money_fallback
     hdr_fields = parse_global_money_fallback(hdr_fields, doc)
+    # One reading of the totals area for every layout; only used when the values above don't add up.
+    from app.services.summary_amounts import reconcile_summary_fields
+    hdr_fields = reconcile_summary_fields(hdr_fields, doc)
     # Fallback line items for international tables when legacy parser found none
     if not line_items:
         from app.services.table_extraction import parse_global_line_items
