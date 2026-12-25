@@ -391,6 +391,8 @@ def parse_header_fields_deterministic(
                 tail = tail[:nxt.start()]
             tail_clean = re.sub(r"\d+(?:\.\d+)?\s*%", "", tail)
             nums = num_re.findall(tail_clean)
+            if not nums:
+                nums = num_re.findall(b.text[:subtotal_re.search(b.text).start()])
             if nums:
                 val = parse_decimal(nums[0])
                 if val is not None:
@@ -440,6 +442,8 @@ def parse_header_fields_deterministic(
         if m:
             tail = re.sub(r"\d+(?:\.\d+)?\s*%", "", b.text[m.end():])
             nums = num_re.findall(tail)
+            if not nums:
+                nums = num_re.findall(b.text[:m.start()])
             if nums:
                 val = parse_decimal(nums[0])
                 if val is not None:
