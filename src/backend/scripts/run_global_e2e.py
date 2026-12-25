@@ -34,6 +34,25 @@ SCENARIOS = (
     "withholding", "credit_note", "fx", "multi_page", "non_latin",
     "arithmetic_mismatch", "currency_mismatch", "reverse_charge", "unknown",
 )
+DEVELOPMENT_TEMPLATES = tuple(range(10))
+HOLDOUT_TEMPLATES = tuple(range(10, 15))
+TEMPLATE_NAMES = {
+    0: "classic",
+    1: "header_block",
+    2: "pipe_columns",
+    3: "tax_percent_column",
+    4: "summary_table",
+    5: "right_labels",
+    6: "net_labels",
+    7: "spaced_columns",
+    8: "seller_buyer_header",
+    9: "compact_footer",
+    10: "holdout_euro_labels",
+    11: "holdout_taxable_value",
+    12: "holdout_amount_due",
+    13: "holdout_localized_header",
+    14: "holdout_currency_first",
+}
 
 
 def _font(size: int):
@@ -43,7 +62,69 @@ def _font(size: int):
     return ImageFont.load_default()
 
 
-def _case(code: str, scenario: str, number: int) -> tuple[str, str]:
+def _apply_template(body: str, template: int, code: str) -> str:
+    lines = body.splitlines()
+    if template == 0:
+        return body
+    if template == 1:
+        # Header block with seller/buyer metadata before invoice fields.
+        return "\n".join(["Seller: Global Supplier Ltd", "Bill to: Buyer Company",
+                           "Reference block", *lines])
+    if template == 2:
+        return "\n".join(line.replace("Description Qty UOM Unit Price Amount",
+                                      "Description | Qty | UOM | Unit Price | Amount")
+                         for line in lines)
+    if template == 3:
+        return "\n".join(line.replace("VAT ", "VAT | ").replace("GST ", "GST | ")
+                         for line in lines)
+    if template == 4:
+        return "\n".join(["SUMMARY TABLE", *lines])
+    if template == 5:
+        out = []
+        for line in lines:
+            if line.startswith(("Subtotal:", "Total:")):
+                label, value = line.split(":", 1)
+                out.append(f"{value.strip()} | {label}")
+            else:
+                out.append(line)
+        return "\n".join(out)
+    if template == 6:
+        return "\n".join(line.replace("Subtotal:", "Net amount:")
+                         for line in lines)
+    if template == 7:
+        return "\n".join(line.replace(" ", "   ", 1) if "Widget" in line else line
+                         for line in lines)
+    if template == 8:
+        return "\n".join(["Sold by: Global Supplier Ltd", "Customer: Buyer Company", *lines])
+    if template == 9:
+        return "\n".join(line.replace("Subtotal:", "Net total:")
+                         .replace("Total:", "Amount payable:")
+                         for line in lines)
+    if template == 10:
+        return "\n".join(line.replace("Subtotal:", "Nettobetrag:")
+                         .replace("Total:", "Gesamtbetrag:")
+                         for line in lines)
+    if template == 11:
+        return "\n".join(line.replace("Subtotal:", "Taxable value:")
+                         for line in lines)
+    if template == 12:
+        return "\n".join(line.replace("Total:", "Amount due:")
+                         for line in lines)
+    if template == 13:
+        return "\n".join(["Invoice summary / Resumen de factura", *lines])
+    if template == 14:
+        out = []
+        for line in lines:
+            if line.startswith(("Subtotal:", "Total:")):
+                label, value = line.split(":", 1)
+                out.append(f"{value.strip()} {label}")
+            else:
+                out.append(line)
+        return "\n".join(out)
+    raise ValueError(f"unknown template {template}")
+
+
+def _case(code: str, scenario: str, number: int, template: int = 0) -> tuple[str, str]:
     pack = load_pack(code)
     country = str(pack.get("country_name") or code)
     currency = str(pack["currency"])
@@ -138,7 +219,7 @@ def _case(code: str, scenario: str, number: int) -> tuple[str, str]:
     if scenario == "unknown":
         body = body.replace(country, "Generic Supplier").replace(currency, "ZZZ")
         expected = "review"
-    return body, expected
+    return _apply_template(body, template, code), expected
 
 
 def _render(text: str, directory: Path, stem: str, pages: int = 1) -> dict[str, Path]:
@@ -197,6 +278,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "global_e2e_results.json")
     parser.add_argument("--kind", choices=("digital", "scanned", "photo"), help="run one render class")
+    parser.add_argument("--templates", choices=("all", "development", "holdout"), default="all")
     args = parser.parse_args()
     rows = []
     started = time.perf_counter()
@@ -205,15 +287,23 @@ def main() -> int:
     with tempfile.TemporaryDirectory(dir=str(temp_root)) as td:
         directory = Path(td)
         case_no = 0
+        template_set = {
+            "all": DEVELOPMENT_TEMPLATES + HOLDOUT_TEMPLATES,
+            "development": DEVELOPMENT_TEMPLATES,
+            "holdout": HOLDOUT_TEMPLATES,
+        }[args.templates]
         for code in list_packs():
             for scenario in SCENARIOS:
                 case_no += 1
-                text, expected = _case(code, scenario, case_no)
+                template = template_set[(case_no - 1) % len(template_set)]
+                text, expected = _case(code, scenario, case_no, template=template)
                 renders = _render(text, directory, f"{code}_{scenario}_{case_no}", pages=2 if scenario == "multi_page" else 1)
                 selected = {args.kind: renders[args.kind]} if args.kind else renders
                 for kind, path in selected.items():
                     row = _run_one(path, kind, expected)
-                    row.update({"case": case_no, "country_expected": code, "scenario": scenario})
+                    row.update({"case": case_no, "country_expected": code, "scenario": scenario,
+                                "template": template, "template_name": TEMPLATE_NAMES[template],
+                                "split": "holdout" if template in HOLDOUT_TEMPLATES else "development"})
                     rows.append(row)
     by_scenario = {}
     for scenario in SCENARIOS:
@@ -226,6 +316,7 @@ def main() -> int:
         }
     result = {
         "suite": "stage-3-c2-end-to-end", "cases": 330, "renders": len(rows),
+        "template_split": args.templates,
         "elapsed_seconds": round(time.perf_counter() - started, 3),
         "correct": sum(r["correct"] for r in rows),
         "false_accepts": sum(r["false_accept"] for r in rows),

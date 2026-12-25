@@ -12,6 +12,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 
 from app.services.tax_packs import list_packs, load_pack
+from app.services.label_synonyms import LABEL_PATTERNS
 
 HIGH_CONFIDENCE_THRESHOLD = Decimal("0.50")
 MIN_MARGIN = Decimal("0.08")
@@ -131,7 +132,12 @@ def detect_jurisdiction(
     packs = {code: load_pack(code) for code in list_packs()}
 
     # 1. Tax ID format channel
-    id_label_re = re.compile(r"(?:tax\s*id|vat|gst|sst|npwp|nip|tin|trn|di[cč]|dic|ust|mwst|btw|dph|пдв|іпн|єдрпоу|инн|税|发票|mst|thuế|code|number|no\.?|번호|เลข)", re.I)
+    id_label_re = re.compile(
+        rf"(?:{LABEL_PATTERNS['tax_id']}|tax\s*id|vat|gst|sst|npwp|nip|tin|trn|"
+        r"di[cč]|dic|ust|mwst|btw|dph|пдв|іпн|єдрпоу|инн|税|发票|mst|"
+        r"thuế|code|number|no\.?|번호|เลข)",
+        re.I,
+    )
     id_hit_countries: set[str] = set()
 
     def _score_tax_id_candidate(candidate: str, ctx: str, origin: str):
@@ -152,7 +158,8 @@ def detect_jurisdiction(
                 if not id_label_re.search(ctx):
                     continue
             has_alpha = bool(re.search(r"[A-Za-z]", c_compact))
-            w = Decimal("0.45") if has_alpha else Decimal("0.18")
+            labelled = bool(id_label_re.search(ctx))
+            w = Decimal("0.45") if has_alpha or labelled else Decimal("0.18")
             if code in id_hit_countries and origin != "explicit_tax_id":
                 continue
             id_hit_countries.add(code)

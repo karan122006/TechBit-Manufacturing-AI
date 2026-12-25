@@ -78,7 +78,7 @@ def _rows(name: str, limit: int):
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--limit", type=int, default=5, help="documents per dataset; 0 means all")
+    parser.add_argument("--limit", type=int, default=100, help="documents per dataset; 0 means all")
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "open_dataset_results.json")
     args = parser.parse_args()
     if args.limit < 0:
@@ -109,6 +109,8 @@ def main() -> int:
             comparable = [r for r in measured if r["expected_total_available"]]
             results[name] = {
                 "documents": len(measured),
+                "passed_automatically": sum(r["gate_pass"] for r in measured),
+                "reviewed_documents": sum(r["review"] for r in measured),
                 "review_rate": round(sum(r["review"] for r in measured) / len(measured), 4) if measured else None,
                 "false_accepts": sum(r["false_accept"] for r in measured),
                 "false_accept_rate_comparable": round(sum(r["false_accept"] for r in comparable) / len(comparable), 4) if comparable else None,

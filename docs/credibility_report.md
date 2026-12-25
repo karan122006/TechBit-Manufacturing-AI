@@ -5,18 +5,23 @@
 The Stage 3 measurements include the offline suite plus real OCR and workflow
 runs:
 
-- **C1 — open-dataset OCR safety:** five documents each from SROIE, CORD,
-  Katanaml, Czech, and AlroWilde, processed through RapidOCR and the real
-  extraction gate. All 25 sampled documents went to review with **0 false
-  accepts**. Per-dataset results are in
-  `docs/open_dataset_results.json`; this is a safety measurement, not a
-  universal OCR accuracy claim.
-- **C2 — global end-to-end validation:** 330 generated invoices rendered as
-  digital PDFs, scanned PDFs, and phone photos (**990 renders**). The result
-  was **988/990 correct with 0 false accepts** and an overall review rate of
-  **11.41%**. The two misses were conservative review outcomes: one scanned
-  multi-page render and one phone-photo withholding render. Results by
-  scenario are in `docs/global_e2e_results.json`.
+The parser now uses a shared multilingual label dictionary for summary fields
+and tax-registration identifiers. It also normalizes comma, space, and
+apostrophe grouping and supports zero-decimal currency values. Missing required
+amounts are safety-routed as `review: could not read X`, before arithmetic or
+tax checks run.
+
+- **C1 — open-dataset OCR safety:** 100 documents per available test split
+  (SROIE, CORD, Czech, AlroWilde) and all 26 available Katanaml documents:
+  **426 documents total**. All were routed to review with **0 automatic
+  passes and 0 false accepts**. Results are in
+  `docs/open_dataset_results_100.json`.
+- **C2 — template generalisation:** 330 generated invoices across 15 visibly
+  different layouts, rendered as digital PDFs, scanned PDFs, and phone photos.
+  Ten templates are development-only and five are held out for evaluation.
+  The combined development result was **987/990 correct**; the held-out
+  result was **985/990 correct**. Both had **0 false accepts**. Misses are
+  conservative review outcomes, not silent approvals.
 - **C3 — real workflow:** authenticated upload → extraction/matching →
   human approval → payment was exercised by
   `test_invoice_process_approve_pay_flow`; it passed, including the
@@ -30,28 +35,28 @@ cd src\backend
 ```
 
 The checked-in result is `docs/global_suite_results.json`. The newer measured
-artifacts are `docs/open_dataset_results.json` and
-`docs/global_e2e_results.json`.
+artifacts are `docs/open_dataset_results_100.json` and
+`docs/global_e2e_template_results.json`.
 
-### C2 results by scenario
+### C1 results by dataset
 
-| Scenario | Renders | Correct | False accepts | Review rate |
+| Dataset | Documents | Automatic passes | Review rate | False accepts |
 |---|---:|---:|---:|---:|
-| clean | 66 | 66 | 0 | 0.00% |
-| wrong_tax | 66 | 66 | 0 | 0.00% |
-| multi_rate | 66 | 66 | 0 | 0.00% |
-| inclusive | 66 | 66 | 0 | 0.00% |
-| split | 66 | 66 | 0 | 0.00% |
-| compound | 66 | 66 | 0 | 0.00% |
-| withholding | 66 | 65 | 0 | 1.52% |
-| credit_note | 66 | 66 | 0 | 0.00% |
-| fx | 66 | 66 | 0 | 0.00% |
-| multi_page | 66 | 65 | 0 | 1.52% |
-| non_latin | 66 | 66 | 0 | 0.00% |
-| arithmetic_mismatch | 66 | 66 | 0 | 0.00% |
-| currency_mismatch | 66 | 66 | 0 | 68.18% |
-| reverse_charge | 66 | 66 | 0 | 0.00% |
-| unknown | 66 | 66 | 0 | 100.00% |
+| SROIE | 100 | 0 | 100.00% | 0 |
+| CORD | 100 | 0 | 100.00% | 0 |
+| Katanaml | 26 | 0 | 100.00% | 0 |
+| Czech | 100 | 0 | 100.00% | 0 |
+| AlroWilde | 100 | 0 | 100.00% | 0 |
+
+### C2 development vs holdout
+
+| Template split | Digital | Scanned PDF | Phone photo | Total | False accepts |
+|---|---:|---:|---:|---:|---:|
+| Development (10 templates) | 330/330 | 329/330 | 328/330 | 987/990 | 0 |
+| Holdout (5 templates) | 330/330 | 328/330 | 327/330 | 985/990 | 0 |
+
+Per-scenario and review-rate detail is in
+`docs/global_e2e_template_results.json`.
 
 ## Buyer self-test
 

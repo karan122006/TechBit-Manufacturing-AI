@@ -24,6 +24,7 @@ from app.services.tax_text_parse import (
     is_credit_note_text, is_explicit_tax_inclusive, parse_amounts_by_labels,
     parse_labelled_tax_id, parse_tax_lines, _CHARGE_RE, _FREIGHT_RE, _WHT_RE,
 )
+from app.services.label_synonyms import contains_label
 from app.services.tax_components import (
     check_compound_or_alternative, check_split_tax, check_withholding_lines, rate_subtype, round_dec,
 )
@@ -122,6 +123,38 @@ def validate_invoice_global(
     checks_run: list[str] = []
     computed_tax_bands: list[dict[str, Any]] = []
     expected_total_repr: Optional[Decimal] = None
+
+    # Readability is a safety boundary. Do not reinterpret missing values as
+    # zero and then report arithmetic/tax fraud on an otherwise valid invoice.
+    missing_fields = []
+    if inv_sub is None:
+        missing_fields.append("subtotal")
+    if inv_total_raw is None or _dec(inv_total_raw) is None:
+        missing_fields.append("total")
+    tax_printed = (
+        _g(invoice, "tax") is not None
+        or printed_tax_rate is not None
+        or tax_bands
+        or contains_label(txt_norm, "tax")
+    )
+    if _g(invoice, "tax") is None and tax_printed:
+        missing_fields.append("tax")
+    if missing_fields:
+        issues = [{
+            "type": "field_unreadable",
+            "field": field,
+            "detail": f"Could not read {field} from the invoice",
+        } for field in missing_fields]
+        review_reasons = [f"could not read {field}" for field in missing_fields]
+        checks_run.append("required_field_readability")
+        return _build_result(
+            verdict="review", issues=issues, tax_issues=[],
+            review_reasons=review_reasons, country=resolved_code,
+            j_conf=j_conf, det=det, tax_regime_verified=False,
+            checks_run=checks_run, line_sum=Decimal("0"),
+            expected_total=None, bands=[], inv_tax=inv_tax,
+            inv_sub=inv_sub, arithmetic_valid=False,
+        )
 
     # ================= 1. UNIVERSAL ARITHMETIC (every jurisdiction incl. unknown) =================
     checks_run.append("line_amount_equals_qty_x_price_minus_discount")
