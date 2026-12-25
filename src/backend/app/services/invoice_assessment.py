@@ -133,3 +133,60 @@ def assess_extracted(fields: dict[str, Any], line_items: list[dict[str, Any]], f
     )
     out.setdefault("review_reasons", [])
     return out
+
+
+def is_malaysian_stored(invoice: Any) -> bool:
+    """Regime of a saved invoice, from the currency and country stored at upload by ``assess_tax``."""
+    currency = getattr(invoice, "currency", None)
+    country = getattr(invoice, "tax_country", None)
+    return (currency in (None, "MYR") and country in (None, "MY")) or (country == "MY" and currency == "MYR")
+
+
+def assess_stored_invoice(
+    invoice: Any,
+    lines: list[Any],
+    *,
+    doc_text: Optional[str] = None,
+    printed_tax_rate: Optional[Decimal] = None,
+) -> dict[str, Any]:
+    """The tax decision for an invoice that is already saved.
+
+    Used by process/approve (``documents.apply_record_control_checks``), the re-check
+    (``recheck_controls``) and the re-evaluation after a field correction, so all three give the
+    same verdict for the same invoice. Same keys as ``assess_tax``; ``raw`` holds the engine result.
+    """
+    from app.services.tax_engine import validate_invoice_global
+    from app.services.tax_validation import validate_invoice_tax_and_math
+
+    rate = printed_tax_rate if printed_tax_rate is not None else getattr(invoice, "tax_rate", None)
+    out: dict[str, Any] = {
+        "engine": None, "country": getattr(invoice, "tax_country", None),
+        "currency": getattr(invoice, "currency", None), "verdict": "not_checked", "issues": [],
+        "tax_issues": [], "reason": "", "regime_unverified": False, "raw": None,
+    }
+    subtotal, total, tax = invoice.subtotal, invoice.total, invoice.tax
+    if is_malaysian_stored(invoice):
+        if subtotal is not None and (lines or total is not None or doc_text):
+            out["engine"] = "MY"
+            tv = validate_invoice_tax_and_math(invoice, lines, printed_tax_rate=rate, doc_text=doc_text or None)
+            out["raw"] = tv
+            out["issues"] = list(tv["issues"])
+            out["tax_issues"] = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
+            out["verdict"] = "flag" if tv["issues"] else "pass"
+    elif subtotal is not None or tax:
+        out["engine"] = "global"
+        g = validate_invoice_global(
+            invoice, lines, doc_text=doc_text or None, currency=invoice.currency,
+            invoice_date=invoice.invoice_date, printed_tax_rate=rate,
+        )
+        out["raw"] = g
+        out["country"] = g.get("country") or out["country"]
+        out["verdict"] = g["verdict"]
+        out["issues"] = list(g.get("issues", []))
+        if g["verdict"] == "flag":
+            out["tax_issues"] = [i for i in out["issues"] if i["type"] in TAX_ISSUE_TYPES]
+        elif g["verdict"] == "review":
+            out["regime_unverified"] = True
+    if out["tax_issues"]:
+        out["reason"] = "Incorrect tax: " + "; ".join(i["detail"] for i in out["tax_issues"])
+    return out

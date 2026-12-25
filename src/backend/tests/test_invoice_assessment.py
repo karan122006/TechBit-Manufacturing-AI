@@ -47,8 +47,14 @@ def test_gate_defers_to_tax_verdict_for_multi_rate_invoices():
     _, failures, _ = evaluate_extraction_gate(
         fields, lines, "digital_pdf", po_exists=True, po_supplier_match=True,
         allowed_tax_rates=[Decimal("0.19"), Decimal("0.07")], tax_country="DE",
-        tax_verdict={"tax_issues": []})
+        tax_verdict={"verdict": "pass", "tax_issues": []})
     assert not any("tax rate" in f.lower() for f in failures), failures
+    # A verdict where no tax engine ran is not evidence: the single-rate rule still applies.
+    _, unchecked, _ = evaluate_extraction_gate(
+        fields, lines, "digital_pdf", po_exists=True, po_supplier_match=True,
+        allowed_tax_rates=[Decimal("0.19"), Decimal("0.07")], tax_country="DE",
+        tax_verdict={"verdict": "not_checked", "tax_issues": []})
+    assert any("tax rate" in f for f in unchecked)
 
 
 def test_correct_multi_rate_invoice_has_no_tax_failure_in_pipeline(tmp_path):

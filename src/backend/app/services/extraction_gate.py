@@ -145,7 +145,12 @@ def evaluate_extraction_gate(
     # When the caller has the shared tax decision (invoice_assessment.assess_tax) and it found no
     # tax issue, the rule is skipped. When the decision did find a tax issue, the rule applies
     # exactly as before, so an implausible implied rate still sends the invoice to review.
-    tax_verified_ok = tax_verdict is not None and not tax_verdict.get("tax_issues")
+    # A verdict of "not_checked" (no engine ran) is not evidence that the tax is right.
+    tax_verified_ok = (
+        tax_verdict is not None
+        and tax_verdict.get("verdict") not in (None, "not_checked")
+        and not tax_verdict.get("tax_issues")
+    )
     if not tax_verified_ok and "tax" in fields and "subtotal" in fields:
         sub = Decimal(str(_fval(fields["subtotal"])))
         tx = Decimal(str(_fval(fields["tax"])))

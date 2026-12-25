@@ -569,6 +569,11 @@ def create_invoice_from_document(
     else:
         inv_status_init = "received"
 
+    # Serialize the duplicate check + insert per organization: two uploads of the same invoice at
+    # once must not both see "no duplicate". Held only from here to the commit below (no OCR inside).
+    from app.services.row_locks import lock_org
+    lock_org(db, org_id)
+
     invoice = Invoice(
         org_id=org_id,
         document_id=document_id,
@@ -808,28 +813,16 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
 
     # Tax check (incorrect_tax) on both /process and /approve when structured lines & subtotal exist
     db_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice.id).all()
-    is_my_inv = (invoice.currency in (None, "MYR") and (getattr(invoice, "tax_country", None) in (None, "MY"))) or (getattr(invoice, "tax_country", None) == "MY" and invoice.currency == "MYR")
-    tax_issues: list = []
-    if is_my_inv and db_lines and invoice.subtotal is not None and invoice.total is not None:
-        from app.services.tax_validation import validate_invoice_tax_and_math
-        doc_text_saved = None
-        if invoice.tax_rate is None:
-            doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar()
-        tv = validate_invoice_tax_and_math(invoice, db_lines, doc_text=doc_text_saved or None)
-        tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
-    elif not is_my_inv and (invoice.subtotal is not None or invoice.tax):
-        from app.services.tax_engine import validate_invoice_global
-        doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar()
-        g_res = validate_invoice_global(invoice, db_lines, doc_text=doc_text_saved or None, currency=invoice.currency, invoice_date=invoice.invoice_date)
-        tax_issues = [i for i in g_res["issues"] if i["type"] in ("incorrect_tax", "tax_id_format_invalid")] if g_res["verdict"] == "flag" else []
+    from app.services.invoice_assessment import assess_stored_invoice
+    doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar() if invoice.document_id else None
+    tax_issues = assess_stored_invoice(invoice, db_lines, doc_text=doc_text_saved or None)["tax_issues"]
     if tax_issues:
-        if tax_issues:
-            upsert_open_exception(
-                db, invoice.org_id, invoice.id, "incorrect_tax",
-                "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
-                amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="manager",
-                recommended_resolution="Verify tax rate and recalculate invoice total with supplier",
-            )
+        upsert_open_exception(
+            db, invoice.org_id, invoice.id, "incorrect_tax",
+            "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
+            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="manager",
+            recommended_resolution="Verify tax rate and recalculate invoice total with supplier",
+        )
 
     if not include_missing:
         db.flush()
@@ -920,6 +913,9 @@ def correct_invoice_field(
     """Manual correction of an extracted field + learns supplier layout memory."""
     from app.services.field_parser import learn_from_correction
 
+    # Lock first so two simultaneous edits cannot both compute the same next version number.
+    from app.services.row_locks import lock_invoice
+    lock_invoice(db, invoice_id)
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice:
         raise ValueError("Invoice not found")
@@ -1057,8 +1053,12 @@ def correct_invoice_field(
         po_exists_flag = (po_obj is not None) if invoice.po_id else None
         po_sup_flag = (po_obj.supplier_id == invoice.supplier_id) if (po_obj is not None and invoice.supplier_id is not None) else (False if po_obj is not None else None)
         # Once human has corrected fields, evaluate pure checks (UID OCR review flag only enforced before review)
+        from app.services.invoice_assessment import assess_stored_invoice
+        corr_doc_text = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar() if invoice.document_id else None
+        corr_verdict = assess_stored_invoice(invoice, db_lines, doc_text=corr_doc_text or None)
         g_passed, g_failures, _ = evaluate_extraction_gate(
             latest_fields, li_list, "digital_pdf", po_exists=po_exists_flag, po_supplier_match=po_sup_flag,
+            tax_verdict=corr_verdict,
         )
         if g_passed and not has_pending:
             now_utc = datetime.now(timezone.utc)
