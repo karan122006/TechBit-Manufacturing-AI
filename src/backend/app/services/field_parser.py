@@ -87,8 +87,7 @@ def parse_decimal(val: Any) -> Optional[Decimal]:
     return parse_money_decimal(val)
 
 
-def money2(d: Decimal) -> Decimal:
-    return d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+from app.services.money_locale import money2  # noqa: E402,F401  (single definition; re-exported)
 
 
 MONTHS = {

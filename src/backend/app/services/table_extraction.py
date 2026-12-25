@@ -9,7 +9,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 
 from app.services.document_blocks import DocumentRead, TextBlock
-from app.services.money_locale import parse_money_decimal
+from app.services.money_locale import document_number_style, parse_money_decimal
 
 _COL_ROLES = [
     ("hs_code", re.compile(r"(?:hs\s*code|hs\b|hts|commodity\s*code|kód\s*hs|海关编码|hs编码)", re.I)),
@@ -143,7 +143,7 @@ def parse_global_line_items(doc: DocumentRead) -> list[dict[str, Any]]:
     """Parse line items from tables in any layout/language (fallback when legacy parser found none)."""
     rows = doc.rows
     header_idx, _ = detect_table_columns(doc)
-    style = "european" if re.search(r"Rp\s*\d|Kč|CZK|грн|\bCZK\b|\bEUR\b.*\d+,\d{2}", "\n".join(b.text for b in rows), re.I) else "standard"
+    style = document_number_style("\n".join(b.text for b in rows))
     candidates = rows[header_idx + 1:] if header_idx is not None else rows
 
     items: list[dict[str, Any]] = []
@@ -293,7 +293,7 @@ def enrich_line_items_columns(doc: DocumentRead, line_items: list[dict[str, Any]
         r = body_rows[idx] if idx < len(body_rows) else li.get("block")
         if r is None:
             continue
-        style = "european" if re.search(r"Rp\s*\d|Kč|грн|,\d{2}\s*(?:EUR|Kč)", r.text) else "standard"
+        style = document_number_style(r.text)
         nums, percents, _ = _extract_row_numbers_and_rates(r.text, style)
         extra = extract_extra_line_columns_from_text(r.text, Decimal(str(li.get("qty") or 1)), Decimal(str(li.get("unit_price") or 0)), Decimal(str(li.get("amount") or 0)), percents, style)
         for k in ("hs_code", "discount_pct", "tax_rate", "batch", "sku"):

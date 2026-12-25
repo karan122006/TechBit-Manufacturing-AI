@@ -128,3 +128,24 @@ def find_number_tokens(text: str, style: str = "standard") -> list[Decimal]:
 
 def money2(d: Decimal) -> Decimal:
     return Decimal(str(d)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+# --- One rule for "is this document written 1.234,56 or 1,234.56?" -----------------------------
+# Used by the table parser, the totals reader and the label fallback (each had its own regex).
+_STRONG_EUROPEAN_HINT = re.compile(r"Rp\s*\d|\bIDR\b|\bCZK\b|Kč|грн", re.I)
+_EU_AMOUNT = re.compile(r"\d{1,3}(?:\.\d{3})+,\d{2}\b|(?<![\d.,])\d+,\d{2}\b")
+_STD_AMOUNT = re.compile(r"\d{1,3}(?:,\d{3})+\.\d{2}\b|(?<![\d.,])\d+\.\d{2}\b")
+
+
+def document_number_style(text: str) -> str:
+    """'european' or 'standard' for a document (or a row) of text.
+
+    Strong currency hints (Rp/IDR/CZK/Kč/грн) mean European grouping. Otherwise the more common
+    amount format wins: "1.234,56" / "12,50" versus "1,234.56" / "12.50". A bare "EUR" is not a
+    hint: English-language EUR invoices write 1,234.56, and treating them as European misreads them.
+    """
+    text = text or ""
+    if _STRONG_EUROPEAN_HINT.search(text):
+        return "european"
+    return "european" if len(_EU_AMOUNT.findall(text)) > len(_STD_AMOUNT.findall(text)) else "standard"
+

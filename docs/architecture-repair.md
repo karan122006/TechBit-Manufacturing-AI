@@ -35,3 +35,31 @@
 - Two money parsers still exist (field_parser section 5 and tax_text_parse fallback); the row reader now arbitrates, but the duplication remains (slice 7).
 
 **Next step:** slice 6.
+
+
+---
+
+# Round 2 — consistency repair (branch stage-3-arch-repair, on main 5e10291)
+
+**Pain:** the same invoice got different answers from different parts of the product (gate said
+"Invalid DE/JP tax rate" on correct multi-rate invoices while the tax checker said pass; the buyer
+kit and benchmarks used a different validator call and OCR setting than the app); invoice knowledge
+(number format, rounding) duplicated with drift; invoice status changed from six modules.
+
+| # | Slice | Techniques | Status |
+|---|---|---|---|
+| R1 | `invoice_assessment.assess_tax` — one tax decision (MY vs global) used by upload flow, gate, buyer kit, C2 benchmark | Extract Function, Move Function | done |
+| R2 | Gate skips its single-rate rule when the tax decision found no tax issue; unchanged otherwise (Stage 2 review/exception split kept) | Substitute Algorithm (guarded) | done |
+| R3 | One `money2`; one `document_number_style` replaces four regex copies | Inline/Move Function | done |
+| R4 | `invoice_status.set_invoice_status` owns status changes; guard test forbids direct assignment | Encapsulate Variable | done |
+| R5 | Labels and tax-ID patterns into one vocabulary (label_synonyms) for totals reader + table parser | Move Function | next |
+| R6 | recheck_controls and field-correction re-evaluation call assess_tax | Replace Inline Code with Function Call | next |
+
+**Proof:** 254 tests passed (was 245 on main); 62 fixture + holdout documents unchanged through R3;
+independent holdout 16/16, 0 false accepts; no correct invoice carries an "Invalid tax rate" gate reason.
+
+**Bugs found, not fixed (need a product decision):**
+- `services/exceptions.py` accept_partial: `INV_PARTIAL` is undefined -> crash when hold_amount > 0.
+- accept_partial without a hold sets the invoice to approved even when other exceptions are open
+  (the approve action checks for them).
+- C1 benchmark: Katanaml totals accuracy 0% looks like a scoring bug.

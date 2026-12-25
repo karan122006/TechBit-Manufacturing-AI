@@ -23,6 +23,7 @@ from app.services.audit import create_audit_entry, get_last_audit_hash
 CENT = Decimal("0.01")
 # Malaysia tax rules loaded from jurisdiction pack app/tax_packs/my.yaml (data, not hard-coded rates).
 from app.services.tax_packs import load_pack as _load_tax_pack
+from app.services.invoice_status import INV_EXCEPTION, set_invoice_status  # noqa: F401
 _MY_PACK = _load_tax_pack("MY")
 ROUND_TOLERANCE = Decimal(str(_MY_PACK.get("tolerances", {}).get("arithmetic", "0.05")))  # Allow up to RM0.05 rounding variance
 
@@ -319,7 +320,7 @@ def run_tax_validation(
 
         # Mark invoice as exception status if it was clean
         if invoice.status not in ("paid", "rejected"):
-            invoice.status = "exception"
+            set_invoice_status(invoice, INV_EXCEPTION)
             invoice.gate_passed = False
 
         db.flush()

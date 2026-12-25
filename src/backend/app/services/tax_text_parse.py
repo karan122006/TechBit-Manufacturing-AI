@@ -10,7 +10,7 @@ from decimal import Decimal
 from typing import Any, Optional
 
 from app.services.jurisdiction import normalize_script_text
-from app.services.label_synonyms import LABEL_PATTERNS
+from app.services.label_synonyms import LABEL_PATTERNS, TAX_ID_LABEL_RE
 from app.services.money_locale import find_number_tokens, parse_money_decimal
 
 _LABEL_PATTERNS = [
@@ -45,11 +45,7 @@ _TOTAL_TAX_LABEL_RE = re.compile(
     re.I,
 )
 
-_TAX_ID_LABEL_RE = re.compile(
-    rf"(?:{LABEL_PATTERNS['tax_id']}|USt-?IdNr|TIN\s*No|DI[CČ]|I[CČ]\s+DPH|EIN|"
-    r"统一社会信用代码|纳税人识别号|法人番号|登録番号|MST|Mã\s*số\s*thuế|รหัสประจำตัวผู้เสียภาษี|ІПН|ЄДРПОУ)",
-    re.I,
-)
+_TAX_ID_LABEL_RE = TAX_ID_LABEL_RE   # shared vocabulary (label_synonyms)
 
 _FREIGHT_RE = re.compile(r"\b(?:freight|shipping|delivery\s*charge|carriage|fracht|frachtkosten|frais\s*de\s*port|transportkosten|po[sș]tage|biaya\s*kirim)\b", re.I)
 _CHARGE_RE = re.compile(r"\b(?:handling\s*(?:fee|charge)?|other\s*charges?|insurance\s*fee|admin(?:istration)?\s*fee|packing\s*charge)\b", re.I)
@@ -203,7 +199,8 @@ def parse_global_money_fallback(fields: dict, doc) -> dict:
 
     src_label = "pdf_text" if doc.source_type == "digital_pdf" else "ocr"
     blocks_all = list(doc.blocks) + list(doc.rows)
-    style = "european" if re.search(r"(?:Rp\s*\d|\bIDR\b|\bCZK\b|Kč|\bEUR\b.*\d+,\d{2})", "\n".join(b.text for b in blocks_all[:40]), re.I) else "standard"
+    from app.services.money_locale import document_number_style
+    style = document_number_style("\n".join(b.text for b in blocks_all[:40]))
 
     def find_num_label(patterns: list[str]) -> Optional[tuple]:
         for b in blocks_all:
@@ -284,7 +281,7 @@ def parse_global_money_fallback(fields: dict, doc) -> dict:
 
 
 def money2_q(d, style="standard"):
-    from app.services.field_parser import money2
+    from app.services.money_locale import money2
     # For 0-decimal currencies style eur on CORD still quantize to 2 decimals money2 — numeric equality handles
     return money2(d)
 

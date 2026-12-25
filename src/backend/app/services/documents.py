@@ -27,6 +27,7 @@ from app.models.purchase_order import PurchaseOrder, PurchaseOrderLine
 from app.models.supplier import Supplier
 from app.services.audit import create_audit_entry, get_last_audit_hash
 from app.services.matching import normalize_invoice_number
+from app.services.invoice_status import INV_EXCEPTION, INV_EXTRACTION_REVIEW, INV_RECEIVED, set_invoice_status  # noqa: F401
 
 # Configuration
 ALLOWED_MIME_TYPES = {
@@ -382,7 +383,7 @@ def create_invoice_from_document(
     myinvois_uid = field_records.get("myinvois_uid", {}).get("value")
 
     # Fix #1: printed SST rate extraction -> invoice.tax_rate column + field record
-    from app.services.tax_validation import extract_printed_tax_rate, parse_tax_rate_value, validate_invoice_tax_and_math
+    from app.services.tax_validation import extract_printed_tax_rate, parse_tax_rate_value
     tax_rate_val = None
     if manual_overrides and manual_overrides.get("tax_rate") is not None:
         tax_rate_val = parse_tax_rate_value(manual_overrides["tax_rate"])
@@ -472,6 +473,12 @@ def create_invoice_from_document(
     # Stage 2 Task 3: shared extraction gate (applied to merged field_records after human overrides)
     from app.services.extraction_gate import evaluate_extraction_gate
 
+    # One tax decision, shared by the gate below and the exception logic further down.
+    from app.services.invoice_assessment import assess_tax
+    tax_assessment = assess_tax(
+        subtotal=subtotal, tax=tax, total=total, line_items=line_items, full_text=full_text,
+        tax_id=sst_val or None, invoice_date=inv_date, printed_tax_rate=tax_rate_val,
+    )
     real_extraction = bool(line_items) or len(full_text.strip()) >= 30
     gate_failed = False
     gate_failures: list[str] = []
@@ -505,7 +512,7 @@ def create_invoice_from_document(
         g_passed, g_failures, g_review_fields = evaluate_extraction_gate(
             field_records, line_items, ext.source_type,
             po_exists=po_exists_flag, po_supplier_match=po_sup_match_flag,
-            allowed_tax_rates=gate_rates, tax_country=gate_country,
+            allowed_tax_rates=gate_rates, tax_country=gate_country, tax_verdict=tax_assessment,
         )
         for fname in g_review_fields:
             if fname in field_records and field_records[fname].get("source") != "human":
@@ -522,7 +529,6 @@ def create_invoice_from_document(
 
     # Stage 3 Part A: detect jurisdiction (stored with confidence & evidence on Invoice) and currency
     from app.services.jurisdiction import detect_jurisdiction as _detect_jurisdiction
-    from app.services.tax_engine import validate_invoice_global
 
     detected_ccy_raw = detect_currency_code_global(full_text)
     currency_val = detected_ccy_raw or "MYR"
@@ -534,67 +540,23 @@ def create_invoice_from_document(
         })
     j_det = _detect_jurisdiction(full_text, currency=currency_val if currency_val != "MYR" else None, tax_id=sst_val or None, invoice_date=inv_date)
 
-    # Tax validation — MY goes through MY pack-backed Stage 2 rules unchanged; non-MY uses global pack engine
-    has_incorrect_tax = False
-    incorrect_tax_reason = ""
-    tax_regime_review_needed = False
-    non_my_tax_flag = False
-    is_my_invoice_tax = (
-        j_det["country"] == "MY"
-        or (
-            j_det["country"] is None
-            and (
-                detected_ccy_raw == "MYR"
-                or bool(re.search(r"\bRM\s*[\d.]", full_text or "", re.I))
-                or bool(sst_val)
-            )
-        )
-    )
-
-    li_dicts = [
-        {"line_no": i + 1, "description": l.get("description"), "qty": l.get("qty"), "uom": l.get("uom"), "unit_price": l.get("unit_price"), "amount": l.get("amount")}
-        for i, l in enumerate(line_items)
-    ]
-
-    if is_my_invoice_tax:
-        if line_items and subtotal is not None and total is not None:
-            tv = validate_invoice_tax_and_math(
-                {"subtotal": subtotal, "tax": tax, "total": total, "freight": Decimal("0"), "tax_rate": tax_rate_val},
-                li_dicts, printed_tax_rate=tax_rate_val, doc_text=full_text,
-            )
-            tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
-            if tax_issues:
-                has_incorrect_tax = True
-                incorrect_tax_reason = "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues)
-                identity_issues.append({
-                    "type": "incorrect_tax",
-                    "reason": incorrect_tax_reason,
-                    "assigned_role": "manager",
-                    "recommended_resolution": "Verify printed SST rate and tax amount with supplier; obtain corrected invoice before matching",
-                })
-    else:
-        if real_extraction and (subtotal is not None or tax or total is not None):
-            g_res = validate_invoice_global(
-                {"subtotal": subtotal, "tax": tax, "total": total, "freight": Decimal("0"), "tax_rate": tax_rate_val, "currency": currency_val},
-                li_dicts, currency=currency_val, tax_id=sst_val or None, invoice_date=inv_date,
-                doc_text=full_text, printed_tax_rate=tax_rate_val,
-            )
-            if g_res["verdict"] == "flag":
-                tax_bad = [i for i in g_res["issues"] if i["type"] in ("incorrect_tax", "tax_id_format_invalid")]
-                if tax_bad:
-                    has_incorrect_tax = True
-                    non_my_tax_flag = True
-                    incorrect_tax_reason = f"Incorrect tax ({g_res['country']} / {currency_val}): " + "; ".join(i["detail"] for i in tax_bad[:6])
-                    identity_issues.append({
-                        "type": "incorrect_tax",
-                        "reason": incorrect_tax_reason,
-                        "assigned_role": "manager",
-                        "recommended_resolution": f"Verify {g_res['country']} tax rate/regime and tax amount with supplier",
-                    })
-            elif g_res["verdict"] == "review":
-                tax_regime_review_needed = True
-                gate_failures.append(f"tax regime not verified (jurisdiction unknown or low confidence, score {j_det.get('confidence')})")
-                gate_failed = True
+    # Tax validation — one decision for the app, the re-check, the buyer kit and the benchmarks
+    has_incorrect_tax = bool(tax_assessment["tax_issues"])
+    incorrect_tax_reason = tax_assessment["reason"]
+    non_my_tax_flag = has_incorrect_tax and tax_assessment["engine"] == "global"
+    tax_regime_review_needed = tax_assessment["regime_unverified"]
+    if has_incorrect_tax:
+        if tax_assessment["engine"] == "MY":
+            resolution = "Verify printed SST rate and tax amount with supplier; obtain corrected invoice before matching"
+        else:
+            resolution = f"Verify {tax_assessment['country']} tax rate/regime and tax amount with supplier"
+        identity_issues.append({
+            "type": "incorrect_tax", "reason": incorrect_tax_reason,
+            "assigned_role": "manager", "recommended_resolution": resolution,
+        })
+    if tax_regime_review_needed:
+        gate_failures.append(f"tax regime not verified (jurisdiction unknown or low confidence, score {j_det.get('confidence')})")
+        gate_failed = True
 
     if has_blocking_supplier or has_contract_dev:
         inv_status_init = "exception"
@@ -606,6 +568,11 @@ def create_invoice_from_document(
         inv_status_init = "exception"
     else:
         inv_status_init = "received"
+
+    # Serialize the duplicate check + insert per organization: two uploads of the same invoice at
+    # once must not both see "no duplicate". Held only from here to the commit below (no OCR inside).
+    from app.services.row_locks import lock_org
+    lock_org(db, org_id)
 
     invoice = Invoice(
         org_id=org_id,
@@ -725,7 +692,7 @@ def create_invoice_from_document(
             recommended_resolution="Review highlighted fields against source document; confirm or correct each before matching",
         )
         if invoice.status != "exception":
-            invoice.status = "extraction_review"
+            set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
 
     for iss in identity_issues:
         upsert_open_exception(
@@ -747,7 +714,7 @@ def create_invoice_from_document(
             recommended_resolution="Reject duplicate or have controller/admin mark 'not_duplicate' with comment",
         )
         if invoice.status not in ("paid", "rejected"):
-            invoice.status = "exception"
+            set_invoice_status(invoice, INV_EXCEPTION)
 
     db.flush()
 
@@ -846,28 +813,16 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
 
     # Tax check (incorrect_tax) on both /process and /approve when structured lines & subtotal exist
     db_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice.id).all()
-    is_my_inv = (invoice.currency in (None, "MYR") and (getattr(invoice, "tax_country", None) in (None, "MY"))) or (getattr(invoice, "tax_country", None) == "MY" and invoice.currency == "MYR")
-    tax_issues: list = []
-    if is_my_inv and db_lines and invoice.subtotal is not None and invoice.total is not None:
-        from app.services.tax_validation import validate_invoice_tax_and_math
-        doc_text_saved = None
-        if invoice.tax_rate is None:
-            doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar()
-        tv = validate_invoice_tax_and_math(invoice, db_lines, doc_text=doc_text_saved or None)
-        tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
-    elif not is_my_inv and (invoice.subtotal is not None or invoice.tax):
-        from app.services.tax_engine import validate_invoice_global
-        doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar()
-        g_res = validate_invoice_global(invoice, db_lines, doc_text=doc_text_saved or None, currency=invoice.currency, invoice_date=invoice.invoice_date)
-        tax_issues = [i for i in g_res["issues"] if i["type"] in ("incorrect_tax", "tax_id_format_invalid")] if g_res["verdict"] == "flag" else []
+    from app.services.invoice_assessment import assess_stored_invoice
+    doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar() if invoice.document_id else None
+    tax_issues = assess_stored_invoice(invoice, db_lines, doc_text=doc_text_saved or None)["tax_issues"]
     if tax_issues:
-        if tax_issues:
-            upsert_open_exception(
-                db, invoice.org_id, invoice.id, "incorrect_tax",
-                "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
-                amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="manager",
-                recommended_resolution="Verify tax rate and recalculate invoice total with supplier",
-            )
+        upsert_open_exception(
+            db, invoice.org_id, invoice.id, "incorrect_tax",
+            "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
+            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="manager",
+            recommended_resolution="Verify tax rate and recalculate invoice total with supplier",
+        )
 
     if not include_missing:
         db.flush()
@@ -920,14 +875,32 @@ def sync_control_status_before_match(db: Session, invoice: Invoice) -> Optional[
     )
 
     if non_extraction_open:
-        invoice.status = "exception"
+        set_invoice_status(invoice, INV_EXCEPTION)
         db.commit()
         return "exception"
     if extraction_open or has_pending:
-        invoice.status = "extraction_review"
+        set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
         db.commit()
         return "extraction_review"
     return None
+
+
+def _human_confirmation_evidence(existing, new_value) -> str:
+    """Evidence JSON for a human-set field value.
+
+    Confirming a value without changing it keeps the original evidence (page, box, source text)
+    so the Review screen can still highlight where it was read; it is marked confirmed_by=human.
+    A changed value has no document location, so it gets a plain human-entered record.
+    """
+    if existing is not None and str(existing.value).strip() == str(new_value).strip() and existing.bbox:
+        try:
+            ev = json.loads(existing.bbox)
+        except Exception:
+            ev = None
+        if isinstance(ev, dict):
+            ev["confirmed_by"] = "human"
+            return json.dumps(ev)
+    return json.dumps({"page": 1, "norm_bbox": None, "bbox": None, "text": str(new_value), "source": "human"})
 
 
 def correct_invoice_field(
@@ -940,6 +913,9 @@ def correct_invoice_field(
     """Manual correction of an extracted field + learns supplier layout memory."""
     from app.services.field_parser import learn_from_correction
 
+    # Lock first so two simultaneous edits cannot both compute the same next version number.
+    from app.services.row_locks import lock_invoice
+    lock_invoice(db, invoice_id)
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice:
         raise ValueError("Invoice not found")
@@ -969,7 +945,7 @@ def correct_invoice_field(
         value=str(new_value),
         confidence=Decimal("1.000"),
         raw_confidence=existing.confidence if existing else None,
-        bbox=json.dumps({"page": 1, "norm_bbox": None, "bbox": None, "text": str(new_value), "source": "human"}),
+        bbox=_human_confirmation_evidence(existing, new_value),
         source="human",
         version=version,
         set_by=actor_id,
@@ -1077,8 +1053,12 @@ def correct_invoice_field(
         po_exists_flag = (po_obj is not None) if invoice.po_id else None
         po_sup_flag = (po_obj.supplier_id == invoice.supplier_id) if (po_obj is not None and invoice.supplier_id is not None) else (False if po_obj is not None else None)
         # Once human has corrected fields, evaluate pure checks (UID OCR review flag only enforced before review)
+        from app.services.invoice_assessment import assess_stored_invoice
+        corr_doc_text = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar() if invoice.document_id else None
+        corr_verdict = assess_stored_invoice(invoice, db_lines, doc_text=corr_doc_text or None)
         g_passed, g_failures, _ = evaluate_extraction_gate(
             latest_fields, li_list, "digital_pdf", po_exists=po_exists_flag, po_supplier_match=po_sup_flag,
+            tax_verdict=corr_verdict,
         )
         if g_passed and not has_pending:
             now_utc = datetime.now(timezone.utc)
@@ -1087,7 +1067,7 @@ def correct_invoice_field(
                 e.resolved_at = now_utc
                 db.add(e)
             remaining_open = [e for e in get_unresolved_exceptions(db, invoice.id) if e.type != "extraction_uncertainty"]
-            invoice.status = "exception" if remaining_open else "received"
+            set_invoice_status(invoice, INV_EXCEPTION if remaining_open else INV_RECEIVED)
         else:
             if not has_pending or not g_passed:
                 reason_txt = (
@@ -1102,14 +1082,14 @@ def correct_invoice_field(
                     recommended_resolution="Continue reviewing highlighted fields until all checks pass",
                 )
             if invoice.status != "exception":
-                invoice.status = "extraction_review"
+                set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
 
     # Item 2: keep invoice in exception while any non-extraction supplier/control exception remains open
     from app.services.exception_helpers import get_unresolved_exceptions as _get_unres
     unresolved_now = _get_unres(db, invoice.id)
     non_extraction_now = [e for e in unresolved_now if e.type != "extraction_uncertainty"]
     if non_extraction_now and invoice.status not in ("paid", "rejected"):
-        invoice.status = "exception"
+        set_invoice_status(invoice, INV_EXCEPTION)
 
     # Audit — always include printed value verbatim in structured after + reason
     prev_hash = get_last_audit_hash(db, invoice.org_id)

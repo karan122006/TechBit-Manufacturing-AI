@@ -9,11 +9,28 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.exceptions import ExceptionRecord
+from app.models.exceptions import ExceptionAction, ExceptionRecord
 from app.models.invoice import Invoice
 from app.models.payment import PaymentRecord
 from app.services.audit import create_audit_entry, get_last_audit_hash
 from app.services.exceptions import INV_PARTIALLY_PAID, INV_PAID
+from app.services.invoice_status import INV_PAID, INV_PARTIALLY_PAID, set_invoice_status  # noqa: F401
+
+
+def held_amount(db: Session, invoice_id: UUID) -> Decimal:
+    """Amount a person decided to hold back on this invoice (accept_partial with a hold)."""
+    held = (
+        db.query(func.coalesce(func.sum(ExceptionAction.hold_amount), 0))
+        .join(ExceptionRecord, ExceptionRecord.id == ExceptionAction.exception_id)
+        .filter(ExceptionRecord.invoice_id == invoice_id, ExceptionAction.action == "accept_partial")
+        .scalar()
+    )
+    return Decimal(str(held or 0))
+
+
+def payable_amount(db: Session, invoice: Invoice) -> Decimal:
+    """Invoice total minus any held amount: the most that may ever be paid on this invoice."""
+    return max(Decimal("0"), Decimal(str(invoice.total or 0)) - held_amount(db, invoice.id))
 
 
 def record_payment(
@@ -40,6 +57,10 @@ def record_payment(
     if payment_date is None:
         payment_date = date.today()
 
+    # Lock first: the balance check below must see every payment committed before this one,
+    # or two simultaneous payments can both pass it and overpay the invoice.
+    from app.services.row_locks import lock_invoice
+    lock_invoice(db, invoice_id)
     invoice = (
         db.query(Invoice)
         .filter(Invoice.id == invoice_id, Invoice.org_id == org_id)
@@ -47,6 +68,7 @@ def record_payment(
     )
     if not invoice:
         raise ValueError("Invoice not found in this organization")
+    db.refresh(invoice)
 
     # Validate payment amount
     amount_dec = Decimal(str(amount))
@@ -88,12 +110,15 @@ def record_payment(
         )
 
     existing_paid = get_invoice_payments_total(db, invoice_id)
+    payable = payable_amount(db, invoice)
+    held = inv_total - payable
     if status == "paid":
-        remaining = inv_total - existing_paid
+        remaining = payable - existing_paid
         if amount_dec > remaining + Decimal("0.01"):
             raise ValueError(
                 f"Payment amount {amount_dec} exceeds remaining balance {remaining} "
-                f"(invoice total {inv_total}, already paid {existing_paid})"
+                f"(invoice total {inv_total}, already paid {existing_paid}"
+                + (f", held back {held}" if held > 0 else "") + ")"
             )
 
     payment = PaymentRecord(
@@ -112,10 +137,10 @@ def record_payment(
     # Update invoice status based on total paid
     total_paid = get_invoice_payments_total(db, invoice_id)
     if status == "paid":
-        if total_paid >= inv_total - Decimal("0.01"):
-            invoice.status = INV_PAID
+        if total_paid >= payable - Decimal("0.01"):
+            set_invoice_status(invoice, INV_PAID)
         elif total_paid > Decimal("0"):
-            invoice.status = INV_PARTIALLY_PAID
+            set_invoice_status(invoice, INV_PARTIALLY_PAID)
 
     # Audit
     prev_hash = get_last_audit_hash(db, org_id)

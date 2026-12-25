@@ -16,7 +16,8 @@ from typing import Any, Optional
 
 from app.services.document_blocks import DocumentRead, TextBlock
 from app.services.money_locale import parse_money_decimal
-from app.services.tax_text_parse import _COMP_PATS, _TAX_ID_LABEL_RE, _TOTAL_TAX_LABEL_RE, _WHT_RE
+from app.services.label_synonyms import is_identifier_label
+from app.services.tax_text_parse import _COMP_PATS, _TOTAL_TAX_LABEL_RE, _WHT_RE
 
 _TOTAL_RE = re.compile(
     r"grand\s*total|total\s*(?:due|payable|amount|to\s*pay|inc\.?|incl\.?|including|ttc|brutto|\(inc)|"
@@ -33,23 +34,17 @@ _SUBTOTAL_RE = re.compile(
 _NET_TOTAL_RE = re.compile(r"\bnet\s*total\b", re.I)
 _GENERIC_TAX_RE = re.compile(r"\btax\b", re.I)
 # Registration-number lines carry long digit runs that must never be read as amounts.
-_EXTRA_ID_RE = re.compile(
-    r"N[°ºo]\.?\s*(?:de\s*)?TVA|TVA\s*intra|BTW-?(?:nummer|nr)|registration\s*(?:no|number)|reg\.?\s*no|\bABN\b|\bACN\b|\bUEN\b|\bCIF\b|\bNIF\b",
-    re.I,
-)
-_EU_AMOUNT = re.compile(r"\d{1,3}(?:\.\d{3})+,\d{2}\b|(?<![\d.,])\d+,\d{2}\b")
-_STD_AMOUNT = re.compile(r"\d{1,3}(?:,\d{3})+\.\d{2}\b|(?<![\d.,])\d+\.\d{2}\b")
 _NUM_IN_CELL = re.compile(r"-?\(?\d[\d.,\s]*\d\)?|-?\d")
 
 
 def number_style(rows: list[TextBlock]) -> str:
-    """'european' when amounts are written 1.234,56 / 12,50 more often than 1,234.56 / 12.50."""
-    text = "\n".join(r.text for r in rows)
-    return "european" if len(_EU_AMOUNT.findall(text)) > len(_STD_AMOUNT.findall(text)) else "standard"
+    """Number format of the document (see money_locale.document_number_style)."""
+    from app.services.money_locale import document_number_style
+    return document_number_style("\n".join(r.text for r in rows))
 
 
 def _is_identifier_row(text: str) -> bool:
-    return bool(_TAX_ID_LABEL_RE.search(text) or _EXTRA_ID_RE.search(text))
+    return is_identifier_label(text)
 
 
 def _cells(doc: DocumentRead, row: TextBlock) -> list[TextBlock]:

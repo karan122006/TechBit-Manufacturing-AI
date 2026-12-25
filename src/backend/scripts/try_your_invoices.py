@@ -18,7 +18,8 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
 from app.services.invoice_pipeline import run_invoice_extraction
-from app.services.tax_engine import validate_invoice_global
+from app.config import settings
+from app.services.invoice_assessment import assess_extracted
 
 
 def inspect(path: Path) -> dict:
@@ -30,7 +31,7 @@ def inspect(path: Path) -> dict:
     if mime == "application/octet-stream":
         raise ValueError(f"unsupported file type: {path.name}")
     result = run_invoice_extraction(
-        str(path), mime, ocr_option="hybrid", use_llm_fallback=False,
+        str(path), mime, ocr_option=settings.ocr_provider, use_llm_fallback=False,
     )
     fields = {
         key: {
@@ -44,11 +45,8 @@ def inspect(path: Path) -> dict:
         }
         for key, pf in result.fields.items()
     }
-    invoice = {k: fields.get(k, {}).get("value") for k in ("subtotal", "tax", "total", "currency")}
-    tax = validate_invoice_global(
-        invoice, result.line_items, doc_text=result.full_text,
-        currency=invoice.get("currency"),
-    )
+    # The same tax decision the app makes on upload (Malaysian or global rules, same inputs).
+    tax = assess_extracted(result.fields, result.line_items, result.full_text)
     return {
         "file": str(path),
         "source_type": result.source_type,

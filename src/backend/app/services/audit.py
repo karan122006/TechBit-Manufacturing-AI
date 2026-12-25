@@ -27,6 +27,13 @@ def create_audit_entry(
     import hashlib
     import json
 
+    # The chain link is read under the org lock, so two entries written at once cannot share a
+    # prev_hash (which would fork the tamper-evident chain). A prev_hash passed by the caller is
+    # replaced by the authoritative one.
+    from app.services.row_locks import lock_org
+    lock_org(db, org_id)
+    prev_hash = get_last_audit_hash(db, org_id)
+
     actor_str = str(actor_id) if actor_id else "system"
     at = datetime.now(timezone.utc)
 

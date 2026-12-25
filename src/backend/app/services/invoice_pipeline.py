@@ -393,9 +393,11 @@ def run_invoice_extraction(
         )
     elif gate_ccy and gate_ccy != "MYR":
         gate_rates = []
+    from app.services.invoice_assessment import assess_extracted
+    tax_verdict = assess_extracted(hdr_fields, line_items, doc.full_text)
     gate_passed, gate_failures, gate_review_fields = evaluate_extraction_gate(
         hdr_fields, line_items, doc.source_type, po_exists=po_exists, po_supplier_match=po_supplier_match,
-        allowed_tax_rates=gate_rates, tax_country=gate_det.get("country"),
+        allowed_tax_rates=gate_rates, tax_country=gate_det.get("country"), tax_verdict=tax_verdict,
     )
     for fname in gate_review_fields:
         if fname in hdr_fields and hdr_fields[fname].source != "human":

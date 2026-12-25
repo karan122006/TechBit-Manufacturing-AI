@@ -30,7 +30,9 @@ from app.services.document_blocks import read_digital_pdf_blocks, read_ocr_block
 from app.services.exception_helpers import get_unresolved_exceptions, upsert_open_exception
 from app.services.extraction_gate import evaluate_extraction_gate
 from app.services.supplier_identity import resolve_supplier_identity
-from app.services.tax_validation import extract_printed_tax_rate, validate_invoice_tax_and_math
+from app.services.invoice_assessment import assess_stored_invoice
+from app.services.tax_validation import extract_printed_tax_rate
+from app.services.invoice_status import set_invoice_status  # noqa: F401
 
 GROUP_SUPPLIER = "supplier"
 GROUP_TAX = "tax"
@@ -213,25 +215,13 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
         printed_rate = extract_printed_tax_rate(doc_text) if doc_text else None
         if printed_rate is not None:
             _store_printed_tax_rate(db, inv, latest_fields, printed_rate)
-        is_my_inv = (inv.currency in (None, "MYR") and (inv.tax_country in (None, "MY"))) or (inv.tax_country == "MY" and inv.currency == "MYR")
-        if is_my_inv and inv.subtotal is not None and (db_lines or inv.total is not None or doc_text):
-            tv = validate_invoice_tax_and_math(
-                inv, db_lines,
-                printed_tax_rate=printed_rate if printed_rate is not None else inv.tax_rate,
-                doc_text=doc_text or None,
-            )
-            tax_issues = [i for i in tv["issues"] if i["type"] == "incorrect_tax"]
-        elif not is_my_inv and (inv.subtotal is not None or inv.tax):
-            from app.services.tax_engine import validate_invoice_global
-            g_res = validate_invoice_global(
-                inv, db_lines, doc_text=doc_text or None, currency=inv.currency,
-                invoice_date=inv.invoice_date, printed_tax_rate=printed_rate if printed_rate is not None else inv.tax_rate,
-            )
-            tax_issues = [i for i in g_res["issues"] if i["type"] in ("incorrect_tax", "tax_id_format_invalid")] if g_res["verdict"] == "flag" else []
-            if inv.tax_country is None and g_res.get("country"):
-                inv.tax_country = g_res["country"]
-                inv.jurisdiction_confidence = Decimal(str(g_res["jurisdiction_confidence"])).quantize(Decimal("0.0001"))
-                inv.jurisdiction_evidence = json.dumps(g_res.get("jurisdiction_evidence", []), ensure_ascii=False)
+        tax_verdict = assess_stored_invoice(inv, db_lines, doc_text=doc_text or None, printed_tax_rate=printed_rate)
+        tax_issues = tax_verdict["tax_issues"]
+        g_res = tax_verdict["raw"] if tax_verdict["engine"] == "global" else None
+        if g_res and inv.tax_country is None and g_res.get("country"):
+            inv.tax_country = g_res["country"]
+            inv.jurisdiction_confidence = Decimal(str(g_res["jurisdiction_confidence"])).quantize(Decimal("0.0001"))
+            inv.jurisdiction_evidence = json.dumps(g_res.get("jurisdiction_evidence", []), ensure_ascii=False)
         if tax_issues:
             upsert_open_exception(
                 db, inv.org_id, inv.id, "incorrect_tax",
@@ -307,6 +297,7 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
         po_sup_match = (po_eff.supplier_id == inv.supplier_id) if (po_eff is not None and inv.supplier_id is not None) else (False if po_eff is not None else None)
         g_passed, g_failures, _ = evaluate_extraction_gate(
             gate_fields, li_list, "digital_pdf", po_exists=po_exists, po_supplier_match=po_sup_match,
+            tax_verdict=tax_verdict,
         )
         has_pending = any(pf.validation_status == "pending_review" for pf in latest_fields.values())
         if not g_passed or has_pending:
@@ -333,7 +324,7 @@ def run_controls_recheck(db: Session, actor_id=None) -> dict[str, Any]:
             failed_invoice_ids.append(inv.id)
             inv.gate_passed = False
             target_st = "extraction_review" if failed_groups == [GROUP_GATE] else "exception"
-            inv.status = target_st
+            set_invoice_status(inv, target_st)
             after_status = target_st
 
         after_exc_ids = {r[0] for r in db.query(ExceptionRecord.id).filter(ExceptionRecord.invoice_id == inv.id).all()}

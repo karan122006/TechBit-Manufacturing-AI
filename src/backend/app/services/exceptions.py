@@ -37,19 +37,12 @@ ACTION_NOT_DUPLICATE = "not_duplicate"
 
 TERMINAL_EXCEPTION_STATUSES = ("resolved", "rejected")
 
-# Invoice statuses
-INV_RECEIVED = "received"
-INV_PROCESSING = "processing"
-INV_EXTRACTION_REVIEW = "extraction_review"
-INV_MATCHING = "matching"
-INV_EXCEPTION = "exception"
-INV_AWAITING_APPROVAL = "awaiting_approval"
-INV_APPROVED = "approved"
-INV_SCHEDULED_FOR_PAYMENT = "scheduled_for_payment"
-INV_PARTIALLY_PAID = "partially_paid"
-INV_PAID = "paid"
-INV_REJECTED = "rejected"
-INV_OVERDUE = "overdue"
+# Invoice statuses live in invoice_status (single owner); re-exported here for existing imports.
+from app.services.invoice_status import (  # noqa: E402,F401
+    INV_APPROVED, INV_AWAITING_APPROVAL, INV_EXCEPTION, INV_EXTRACTION_REVIEW, INV_MATCHING,
+    INV_OVERDUE, INV_PAID, INV_PARTIALLY_PAID, INV_PROCESSING, INV_RECEIVED, INV_REJECTED,
+    INV_SCHEDULED_FOR_PAYMENT, set_invoice_status,
+)
 
 
 def _supplier_field_editor_ids(db: Session, exception: ExceptionRecord) -> set[str]:
@@ -146,6 +139,40 @@ def check_approval_permission(
     return False, "Unknown role"
 
 
+def _status_after_resolution(db: Session, inv: Invoice, exception: ExceptionRecord, hold_amount: Any) -> str:
+    """Invoice status once ``exception`` is resolved by a person (approve / accept partial).
+
+    Never approves while another exception is open, a field is still pending review, the supplier
+    is unknown or the invoice is a suspected duplicate.
+    """
+    from app.models.invoice import InvoiceField
+
+    if inv.status == INV_REJECTED:
+        return INV_REJECTED
+    other_open = (
+        db.query(ExceptionRecord)
+        .filter(
+            ExceptionRecord.invoice_id == inv.id,
+            ExceptionRecord.id != exception.id,
+            ExceptionRecord.status.notin_(TERMINAL_EXCEPTION_STATUSES),
+        )
+        .count()
+    )
+    pending_fields = (
+        db.query(InvoiceField)
+        .filter(InvoiceField.invoice_id == inv.id, InvoiceField.validation_status == "pending_review")
+        .count()
+    )
+    strict_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change", "contract_deviation", "extraction_uncertainty"}
+    if inv.supplier_id is None:
+        return INV_EXCEPTION
+    if other_open > 0 or pending_fields > 0 or inv.duplicate_of is not None:
+        return INV_EXCEPTION if other_open > 0 else (INV_EXTRACTION_REVIEW if pending_fields > 0 else INV_AWAITING_APPROVAL)
+    if exception.type in strict_types or hold_amount is not None and Decimal(str(hold_amount)) > 0:
+        return INV_AWAITING_APPROVAL
+    return INV_APPROVED
+
+
 def perform_exception_action(
     db: Session,
     exception: ExceptionRecord,
@@ -157,6 +184,11 @@ def perform_exception_action(
     hold_amount: Optional[Decimal] = None,
 ) -> ExceptionAction:
     """Perform one-click action on an exception with permission checks."""
+    # Lock the invoice and re-read the exception, so two people acting at once (approve vs reject,
+    # or a double click) cannot both pass the "still open" check below.
+    from app.services.row_locks import lock_invoice
+    lock_invoice(db, exception.invoice_id)
+    db.refresh(exception)
     # Normalise duplicate-override aliases; on a duplicate_invoice exception, "approve" is treated as
     # an attempted 'not a duplicate' override (subject to controller/admin role + mandatory comment).
     if action in ("not_duplicate", "not_a_duplicate"):
@@ -215,32 +247,7 @@ def perform_exception_action(
         # Update invoice status to approved ONLY if no unresolved (non-terminal) exceptions remain
         inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
         if inv:
-            other_open = (
-                db.query(ExceptionRecord)
-                .filter(
-                    ExceptionRecord.invoice_id == inv.id,
-                    ExceptionRecord.id != exception.id,
-                    ExceptionRecord.status.notin_(TERMINAL_EXCEPTION_STATUSES),
-                )
-                .count()
-            )
-            from app.models.invoice import InvoiceField
-            pending_fields = (
-                db.query(InvoiceField)
-                .filter(InvoiceField.invoice_id == inv.id, InvoiceField.validation_status == "pending_review")
-                .count()
-            )
-            strict_types = {"unknown_supplier", "supplier_mismatch", "bank_detail_change", "contract_deviation", "extraction_uncertainty"}
-            if inv.status == INV_REJECTED:
-                inv.status = INV_REJECTED
-            elif inv.supplier_id is None:
-                inv.status = INV_EXCEPTION
-            elif other_open > 0 or pending_fields > 0 or inv.duplicate_of is not None:
-                inv.status = INV_EXCEPTION if other_open > 0 else (INV_EXTRACTION_REVIEW if pending_fields > 0 else INV_AWAITING_APPROVAL)
-            elif exception.type in strict_types or hold_amount is not None and Decimal(str(hold_amount)) > 0:
-                inv.status = INV_AWAITING_APPROVAL
-            else:
-                inv.status = INV_APPROVED
+            set_invoice_status(inv, _status_after_resolution(db, inv, exception, hold_amount))
             inv.human_touches = (inv.human_touches or 0) + 1
 
     elif action == ACTION_NOT_DUPLICATE:
@@ -260,11 +267,11 @@ def perform_exception_action(
                 .count()
             )
             if inv.status == INV_REJECTED:
-                inv.status = INV_REJECTED
+                set_invoice_status(inv, INV_REJECTED)
             elif other_open > 0:
-                inv.status = INV_EXCEPTION
+                set_invoice_status(inv, INV_EXCEPTION)
             else:
-                inv.status = INV_AWAITING_APPROVAL
+                set_invoice_status(inv, INV_AWAITING_APPROVAL)
             inv.human_touches = (inv.human_touches or 0) + 1
 
     elif action == ACTION_REJECT:
@@ -272,13 +279,13 @@ def perform_exception_action(
         exception.resolved_at = now
         inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
         if inv:
-            inv.status = INV_REJECTED
+            set_invoice_status(inv, INV_REJECTED)
             inv.human_touches = (inv.human_touches or 0) + 1
 
     elif action == ACTION_HOLD_PAYMENT:
         inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
         if inv:
-            inv.status = INV_EXCEPTION
+            set_invoice_status(inv, INV_EXCEPTION)
             inv.human_touches = (inv.human_touches or 0) + 1
 
     elif action == ACTION_ACCEPT_PARTIAL:
@@ -286,14 +293,16 @@ def perform_exception_action(
         exception.resolved_at = now
         inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
         if inv:
-            inv.status = INV_PARTIAL if hold_amount and hold_amount > 0 else INV_APPROVED
+            # Partial acceptance approves paying pay_amount and holds the rest; the hold is enforced
+            # by payments.payable_amount. Anything else still open keeps the invoice blocked.
+            set_invoice_status(inv, _status_after_resolution(db, inv, exception, None))
             inv.human_touches = (inv.human_touches or 0) + 1
 
     elif action == ACTION_REQUEST_CLARIFICATION:
         exception.status = "awaiting_vendor"
         inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
         if inv:
-            inv.status = INV_AWAITING_APPROVAL
+            set_invoice_status(inv, INV_AWAITING_APPROVAL)
             inv.human_touches = (inv.human_touches or 0) + 1
 
     elif action == ACTION_ESCALATE:
