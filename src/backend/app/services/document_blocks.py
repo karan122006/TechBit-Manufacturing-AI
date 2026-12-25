@@ -57,7 +57,9 @@ class DocumentRead:
 
     @property
     def full_text(self) -> str:
-        return "\n".join(self.lines)
+        # Reading-order rows, so a label and its amount stay on one line ("IGST @18%  INR 7,380.00").
+        # Column segments split them onto separate lines when the amount is right-aligned.
+        return "\n".join(b.text for b in self.rows)
 
 
 def render_pdf_pages_png(pdf_path: str, dpi: int = 150, out_dir: Optional[str] = None) -> list[tuple[bytes, tuple[int, int]]]:
