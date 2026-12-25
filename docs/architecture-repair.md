@@ -16,10 +16,22 @@
 
 | # | Slice | Techniques | Risk | Done when | Status |
 |---|---|---|---|---|---|
-| 0 | Safety net: characterization capture of 52 fixtures + failing pattern tests | Characterization tests | low | captured; new tests fail for the right reason | done |
-| 1 | Digital PDFs: no tilt estimation | Introduce Parameter (`estimate_tilt`) | low | pattern rows correct; 227 still pass; fixture diff only improves | |
-| 2 | Identifier-aware amount extraction | Extract Function (`is_identifier_token`), Replace Inline Code with Function Call | medium | tax-ID digits never become amounts | |
-| 3 | Totals pairing on rows (if still needed after 1) | Substitute Algorithm | medium | right-hand totals read | |
+| 0 | Safety net: characterization capture of 52 fixtures; failing pattern tests | Characterization tests | low | captured; tests fail for the right reason | done |
+| 1 | Digital PDFs: no tilt estimation | Introduce Parameter (`estimate_tilt`) | low | rows correct; guarded by tests/test_layout_rows.py | done |
+| 2 | Line numbers read per column cell | Extract Function (`row_cells`) | low | "SB-2 150 8.20 1,230.00" no longer one token | done |
+| 3 | Money: "51,200" = 51200 | Substitute Algorithm (one rule) | low | money tests + fixtures unchanged | done |
+| 4 | One row-based totals reader, used only when current values don't add up | Extract Function, Substitute Algorithm (guarded) | medium | 52 fixtures unchanged; pattern tests pass | done |
+| 5 | full_text from rows; English "Consumption Tax"; line-triple ranking bug; legacy lines replaced only when global lines match subtotal | Substitute Algorithm | medium | 6 fixtures improve (all verified vs labels), none regress | done |
+| 6 | Jurisdiction detection: tax IDs with spaces (GB 123 4567 89), TRN + AED weight | — | low | AE/GB invoices detected | next |
+| 7 | Retire the legacy money section in field_parser once the row reader has run in production | Remove Dead Code | medium | legacy and row reader agree on all fixtures | later |
 
-**Bugs found, not fixed:** (filled in as found)
-**Next step:** slice 1
+**Result (independent holdout, 16 invoices):** 4/16 correct before (e12191a) -> 14/16 after; 0 false accepts before and after. Remaining 2 are slice 6 (sent to review, values read correctly).
+**Fixture diff vs baseline (52 docs):** 7 changed, all improvements verified field-by-field against labels; 0 regressions.
+**Tests:** 227 -> 237 passed (10 new), 0 failed.
+
+**Bugs found, not fixed:**
+- jurisdiction: GB tax-ID regex requires no spaces; AE TRN+AED below 0.50 confidence (slice 6).
+- OCR tilt estimator (document_blocks `_group_rows_and_segments`, estimate_tilt=True path) uses the same adjacent-row pairs and can shear rows on scans; needs scan fixtures to fix safely.
+- Two money parsers still exist (field_parser section 5 and tax_text_parse fallback); the row reader now arbitrates, but the duplication remains (slice 7).
+
+**Next step:** slice 6.
