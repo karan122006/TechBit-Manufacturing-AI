@@ -107,3 +107,14 @@ def get_dashboard_kpis(
         "total_invoices": total_invoices,
         "auto_processing_rate": round(auto_rate, 1),
     }
+
+
+@router.get("/overview", response_model=dict)
+def get_dashboard_overview(
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Decision queue, money protected and problems caught (money as strings)."""
+    from app.services.dashboard_overview import build_overview
+    return build_overview(db, current_org_id)
