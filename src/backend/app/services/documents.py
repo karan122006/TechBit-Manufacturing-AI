@@ -27,6 +27,7 @@ from app.models.purchase_order import PurchaseOrder, PurchaseOrderLine
 from app.models.supplier import Supplier
 from app.services.audit import create_audit_entry, get_last_audit_hash
 from app.services.matching import normalize_invoice_number
+from app.services import invoice_controls as ctl
 from app.services.invoice_status import INV_EXCEPTION, INV_EXTRACTION_REVIEW, INV_RECEIVED, set_invoice_status  # noqa: F401
 
 # Configuration
@@ -422,16 +423,7 @@ def create_invoice_from_document(
 
     if has_supplier_evidence or po_id is not None:
         if po_id is None:
-            po_reason = (
-                f"PO reference '{po_ref_val}' on invoice not found in purchase orders"
-                if po_ref_val else "Invoice has no purchase order (PO) number"
-            )
-            identity_issues.append({
-                "type": "missing_po",
-                "reason": po_reason,
-                "assigned_role": "controller",
-                "recommended_resolution": "Link invoice to an existing PO or obtain PO reference from supplier",
-            })
+            identity_issues.append(ctl.missing_po_finding(po_ref_val or None))
         elif po_obj is not None and (supplier_id is not None or supplier_name_val):
             po_sup = db.query(Supplier).filter(Supplier.id == po_obj.supplier_id).first()
             po_sname = po_sup.display_name if po_sup else None
@@ -542,18 +534,10 @@ def create_invoice_from_document(
 
     # Tax validation — one decision for the app, the re-check, the buyer kit and the benchmarks
     has_incorrect_tax = bool(tax_assessment["tax_issues"])
-    incorrect_tax_reason = tax_assessment["reason"]
     non_my_tax_flag = has_incorrect_tax and tax_assessment["engine"] == "global"
     tax_regime_review_needed = tax_assessment["regime_unverified"]
     if has_incorrect_tax:
-        if tax_assessment["engine"] == "MY":
-            resolution = "Verify printed SST rate and tax amount with supplier; obtain corrected invoice before matching"
-        else:
-            resolution = f"Verify {tax_assessment['country']} tax rate/regime and tax amount with supplier"
-        identity_issues.append({
-            "type": "incorrect_tax", "reason": incorrect_tax_reason,
-            "assigned_role": "manager", "recommended_resolution": resolution,
-        })
+        identity_issues.append(ctl.tax_finding(tax_assessment))
     if tax_regime_review_needed:
         gate_failures.append(f"tax regime not verified (jurisdiction unknown or low confidence, score {j_det.get('confidence')})")
         gate_failed = True
@@ -677,42 +661,24 @@ def create_invoice_from_document(
     db.flush()
 
     # Persist supplier/PO/bank control exceptions (idempotent per type)
-    from app.services.exception_helpers import upsert_open_exception
     from app.services.matching import check_duplicate_invoice
 
     # Stage 3 Part B: capture-everything entities persisted alongside core fields
     persist_invoice_entities(db, org_id=org_id, invoice_id=invoice.id, document=doc, ext=ext, field_records=field_records, line_items=line_items)
 
+    upload_risk = total if total is not None else Decimal("0")
     if gate_failed and gate_failures:
-        upsert_open_exception(
-            db, org_id, invoice.id, "extraction_uncertainty",
-            "Extraction review required — failed check(s): " + "; ".join(gate_failures),
-            amount_at_risk=total if total is not None else Decimal("0"),
-            assigned_role="controller",
-            recommended_resolution="Review highlighted fields against source document; confirm or correct each before matching",
-        )
+        ctl.apply_findings(db, invoice, [ctl.extraction_finding(gate_failures)], amount_at_risk=upload_risk)
         if invoice.status != "exception":
             set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
 
-    for iss in identity_issues:
-        upsert_open_exception(
-            db, org_id, invoice.id, iss["type"], iss["reason"],
-            amount_at_risk=total if total is not None else Decimal("0"),
-            assigned_role=iss.get("assigned_role") or "controller",
-            recommended_resolution=iss.get("recommended_resolution"),
-        )
+    ctl.apply_findings(db, invoice, identity_issues, amount_at_risk=upload_risk)
 
     # Duplicate invoice check at creation time (so batch upload & single upload both catch duplicates)
     dup = check_duplicate_invoice(db=db, invoice=invoice, actor_id=actor_id)
     if dup["hard_block"]:
         invoice.duplicate_of = UUID(dup["best_match_id"])
-        upsert_open_exception(
-            db, org_id, invoice.id, "duplicate_invoice",
-            f"Duplicate of invoice {dup['best_match_number']} (same supplier and invoice number)",
-            amount_at_risk=total if total is not None else Decimal("0"),
-            assigned_role="controller",
-            recommended_resolution="Reject duplicate or have controller/admin mark 'not_duplicate' with comment",
-        )
+        ctl.apply_findings(db, invoice, [ctl.duplicate_finding(dup)], amount_at_risk=upload_risk)
         if invoice.status not in ("paid", "rejected"):
             set_invoice_status(invoice, INV_EXCEPTION)
 
@@ -752,12 +718,14 @@ def create_invoice_from_document(
 
 
 def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optional[UUID] = None, include_missing: bool = True) -> None:
-    """Re-verify supplier/PO/bank/duplicate controls on stored invoice record.
+    """Re-verify supplier/PO/terms/tax/duplicate controls on a stored invoice record.
 
     Used before matching (/process, batch jobs, include_missing=True) and before approval
     (include_missing=False: only active mismatches & duplicates, never minting new missing checks).
+    The checks themselves live in ``invoice_controls``.
     """
-    from app.services.exception_helpers import upsert_open_exception, get_unresolved_exceptions
+    from app.services import invoice_controls as ctl
+    from app.services.invoice_assessment import assess_stored_invoice
     from app.services.matching import check_duplicate_invoice
 
     if invoice.status in ("paid", "rejected"):
@@ -767,12 +735,6 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
     dup = check_duplicate_invoice(db=db, invoice=invoice, actor_id=actor_id)
     if dup["hard_block"]:
         invoice.duplicate_of = UUID(dup["best_match_id"])
-        upsert_open_exception(
-            db, invoice.org_id, invoice.id, "duplicate_invoice",
-            f"Duplicate of invoice {dup['best_match_number']} (same supplier and invoice number)",
-            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-            recommended_resolution="Reject duplicate or have controller/admin mark 'not_duplicate' with comment",
-        )
     elif invoice.duplicate_of is not None:
         # Clear stale duplicate_of pointer (e.g. stamped against a later copy that was since rejected),
         # unless an unresolved duplicate_invoice exception is still open on this invoice.
@@ -791,68 +753,25 @@ def apply_record_control_checks(db: Session, invoice: Invoice, actor_id: Optiona
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == invoice.po_id, PurchaseOrder.org_id == invoice.org_id).first() if invoice.po_id else None
     sup = db.query(Supplier).filter(Supplier.id == invoice.supplier_id, Supplier.org_id == invoice.org_id).first() if invoice.supplier_id else None
 
-    # Active PO-supplier mismatch & terms contract deviation apply on both process and approve paths
-    if po is not None and sup is not None and po.supplier_id != sup.id:
+    # Active checks: run on both process and approve paths
+    findings = [ctl.duplicate_finding(dup)]
+    if po is not None and sup is not None:
         po_sup = db.query(Supplier).filter(Supplier.id == po.supplier_id).first()
-        po_sname = po_sup.display_name if po_sup else str(po.supplier_id)
-        upsert_open_exception(
-            db, invoice.org_id, invoice.id, "supplier_mismatch",
-            f"PO {po.po_number} belongs to a different supplier ({po_sname}) than the invoice supplier ({sup.display_name})",
-            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-            recommended_resolution="Correct PO link or verify invoice with supplier",
-        )
-    if po is not None:
-        from app.services.payment_terms import check_contract_deviation
-        cd = check_contract_deviation(invoice.payment_terms, invoice.due_date, invoice.invoice_date, po.payment_terms)
-        if cd:
-            upsert_open_exception(
-                db, invoice.org_id, invoice.id, cd["type"], cd["reason"],
-                amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role=cd["assigned_role"],
-                recommended_resolution=cd["recommended_resolution"],
-            )
-
-    # Tax check (incorrect_tax) on both /process and /approve when structured lines & subtotal exist
+        findings.append(ctl.po_supplier_finding(po, sup.id, sup.display_name, po_sup.display_name if po_sup else None))
+    findings.append(ctl.contract_finding(invoice.payment_terms, invoice.due_date, invoice.invoice_date, po))
     db_lines = db.query(InvoiceLine).filter(InvoiceLine.invoice_id == invoice.id).all()
-    from app.services.invoice_assessment import assess_stored_invoice
     doc_text_saved = db.query(Document.ocr_text).filter(Document.id == invoice.document_id).scalar() if invoice.document_id else None
-    tax_issues = assess_stored_invoice(invoice, db_lines, doc_text=doc_text_saved or None)["tax_issues"]
-    if tax_issues:
-        upsert_open_exception(
-            db, invoice.org_id, invoice.id, "incorrect_tax",
-            "Incorrect tax: " + "; ".join(i["detail"] for i in tax_issues),
-            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="manager",
-            recommended_resolution="Verify tax rate and recalculate invoice total with supplier",
-        )
+    findings.append(ctl.tax_finding(assess_stored_invoice(invoice, db_lines, doc_text=doc_text_saved or None)))
+    ctl.apply_findings(db, invoice, findings)
 
-    if not include_missing:
-        db.flush()
-        return
-
-    if invoice.supplier_id is None:
-        # Only create unknown_supplier if none exists — never overwrite specific impersonation reason
-        upsert_open_exception(
-            db, invoice.org_id, invoice.id, "unknown_supplier",
-            "Invoice supplier is not linked/verified against supplier master data",
-            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-            recommended_resolution="Confirm supplier identity via supplier master before matching/approving",
-            overwrite_reason=False,
-        )
-    if po is None:
-        upsert_open_exception(
-            db, invoice.org_id, invoice.id, "missing_po",
-            "Invoice has no linked purchase order (PO number missing or not found)",
-            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-            recommended_resolution="Link to an existing PO before approving",
-        )
-    elif sup is not None and po.supplier_id != sup.id:
-        po_sup = db.query(Supplier).filter(Supplier.id == po.supplier_id).first()
-        po_sname = po_sup.display_name if po_sup else str(po.supplier_id)
-        upsert_open_exception(
-            db, invoice.org_id, invoice.id, "supplier_mismatch",
-            f"PO {po.po_number} belongs to a different supplier ({po_sname}) than the invoice supplier ({sup.display_name})",
-            amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-            recommended_resolution="Correct PO link or verify invoice with supplier",
-        )
+    if include_missing:
+        missing = []
+        if invoice.supplier_id is None:
+            # Never overwrite a more specific reason (e.g. impersonation) already on the exception
+            missing.append(dict(ctl.unknown_supplier_finding(), keep_existing_reason=True))
+        if po is None:
+            missing.append(ctl.missing_po_finding())
+        ctl.apply_findings(db, invoice, missing)
     db.flush()
 
 
@@ -982,8 +901,7 @@ def correct_invoice_field(
     # Instead re-run supplier identity check and upsert open supplier exceptions (never close existing ones).
     if field_name == "supplier_name":
         from app.services.supplier_identity import resolve_supplier_identity, check_po_supplier_consistency
-        from app.services.exception_helpers import upsert_open_exception
-
+    
         sst_f = (
             db.query(InvoiceField)
             .filter(InvoiceField.invoice_id == invoice_id, InvoiceField.field == "sst_number")
@@ -1003,15 +921,11 @@ def correct_invoice_field(
             if po_iss:
                 edit_issues.append(po_iss)
 
-        seen_types: set[str] = set()
+        from app.services import invoice_controls as ctl
+        first_per_type = {}
         for iss in edit_issues:
-            if iss["type"] not in seen_types:
-                seen_types.add(iss["type"])
-                upsert_open_exception(
-                    db, invoice.org_id, invoice.id, iss["type"], iss["reason"],
-                    amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-                    recommended_resolution=iss.get("recommended_resolution"),
-                )
+            first_per_type.setdefault(iss["type"], dict(iss, assigned_role="controller"))
+        ctl.apply_findings(db, invoice, list(first_per_type.values()))
 
     # Learn supplier layout memory from correction
     learned = learn_from_correction(
@@ -1020,7 +934,7 @@ def correct_invoice_field(
 
     # Re-evaluate extraction review status & gate after human correction
     from app.services.extraction_gate import evaluate_extraction_gate
-    from app.services.exception_helpers import get_unresolved_exceptions, upsert_open_exception
+    from app.services.exception_helpers import get_unresolved_exceptions
 
     all_fields = db.query(InvoiceField).filter(InvoiceField.invoice_id == invoice_id).all()
     latest_fields: dict[str, InvoiceField] = {}
@@ -1070,17 +984,9 @@ def correct_invoice_field(
             set_invoice_status(invoice, INV_EXCEPTION if remaining_open else INV_RECEIVED)
         else:
             if not has_pending or not g_passed:
-                reason_txt = (
-                    "Extraction review required — failed check(s): " + "; ".join(g_failures)
-                    if g_failures else
-                    "Extraction review required — fields still pending_review: " +
-                    ", ".join(f for f, p in latest_fields.items() if p.validation_status == "pending_review")
-                )
-                upsert_open_exception(
-                    db, invoice.org_id, invoice.id, "extraction_uncertainty", reason_txt,
-                    amount_at_risk=Decimal(str(invoice.total or 0)), assigned_role="controller",
-                    recommended_resolution="Continue reviewing highlighted fields until all checks pass",
-                )
+                from app.services import invoice_controls as ctl
+                pending = [f for f, p in latest_fields.items() if p.validation_status == "pending_review"]
+                ctl.apply_findings(db, invoice, [ctl.extraction_finding(g_failures, pending)])
             if invoice.status != "exception":
                 set_invoice_status(invoice, INV_EXTRACTION_REVIEW)
 
