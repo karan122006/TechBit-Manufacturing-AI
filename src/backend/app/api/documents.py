@@ -65,72 +65,12 @@ def upload_document(
     }
 
 
-def _run_batch_job(job_id: UUID, org_id: UUID, items: list[dict], actor_id: UUID):
-    """Background task: processes each uploaded file in its own DB session."""
-    import json as _json
+def _run_batch_job(job_id: UUID, *_args: Any) -> None:
+    """Run a batch job in this process (JOB_RUNNER=inline)."""
     from app.database import SessionLocal
-    from app.models.batch_job import BatchJob
+    from app.services.jobs import run_batch_job
 
-    # Process sequentially — keeps CPU/GPU light on SME laptops
-    for item in items:
-        db = SessionLocal()
-        try:
-            # Load job and mark item processing
-            job = db.query(BatchJob).filter(BatchJob.id == job_id).first()
-            if not job:
-                db.close()
-                return
-            cur_items = _json.loads(job.items_json)
-            for ci in cur_items:
-                if ci["doc_id"] == item["doc_id"]:
-                    ci["status"] = "processing"
-            job.items_json = _json.dumps(cur_items)
-            job.status = "running"
-            db.commit()
-
-            # Extract fields via pipeline (never auto-approves)
-            invoice = create_invoice_from_document(
-                db=db, org_id=org_id, document_id=__import__("uuid").UUID(item["doc_id"]),
-                manual_overrides=None, actor_id=actor_id, use_llm_fallback=True,
-            )
-
-            # Same controls + matching as /process (never approves; po_number-only PO lookup)
-            from app.services.invoice_workflow import process_invoice
-            process_invoice(db, invoice, actor_id)
-
-            db.refresh(job)
-            cur_items = _json.loads(job.items_json)
-            for ci in cur_items:
-                if ci["doc_id"] == item["doc_id"]:
-                    ci["status"] = "done"
-                    ci["invoice_id"] = str(invoice.id)
-                    ci["invoice_number"] = invoice.invoice_number
-                    ci["invoice_status"] = invoice.status
-            job.done_files += 1
-            job.items_json = _json.dumps(cur_items)
-            if job.done_files + job.failed_files >= job.total_files:
-                job.status = "completed"
-            db.commit()
-
-        except Exception as e:
-            db.rollback()
-            try:
-                job = db.query(BatchJob).filter(BatchJob.id == job_id).first()
-                if job:
-                    job.failed_files += 1
-                    cur_items = _json.loads(job.items_json)
-                    for ci in cur_items:
-                        if ci["doc_id"] == item["doc_id"]:
-                            ci["status"] = "failed"
-                            ci["error"] = str(e)[:300]
-                    job.items_json = _json.dumps(cur_items)
-                    if job.done_files + job.failed_files >= job.total_files:
-                        job.status = "completed"
-                    db.commit()
-            except Exception:
-                pass
-        finally:
-            db.close()
+    run_batch_job(SessionLocal, job_id)
 
 
 @router.post("/batch-upload", status_code=status.HTTP_202_ACCEPTED)
@@ -165,15 +105,20 @@ async def batch_upload_documents(
             errors.append({"filename": f.filename, "error": str(e)})
 
     job = BatchJob(
-        org_id=current_org_id, status="queued" if items else "completed",
+        org_id=current_org_id, status="queued" if items else "completed", actor_id=current_user.id,
         total_files=len(items), done_files=0, failed_files=0, items_json=_json.dumps(items),
     )
     db.add(job)
     db.commit()
     db.refresh(job)
 
-    if items:
-        background_tasks.add_task(_run_batch_job, job.id, current_org_id, items, current_user.id)
+    from app.config import settings as _settings
+
+    if items and _settings.job_runner != "worker":
+        # claim it here so a worker started later does not take it as well
+        job.status, job.claimed_at = "running", datetime.now(timezone.utc)
+        db.commit()
+        background_tasks.add_task(_run_batch_job, job.id)
 
     return {"job_id": str(job.id), "queued": len(items), "errors": errors}
 

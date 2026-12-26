@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     # Failed sign-ins from one network address inside the window before it must wait.
     login_max_failures_per_ip: int = 20
 
+    # Batch invoice processing: "inline" runs in the API process after answering (local installs);
+    # "worker" only queues, and `python -m app.worker` runs the jobs (hosted).
+    job_runner: str = "inline"
+
     # Subscription: days of free trial for a new company, and days of grace after paid-until before
     # the company becomes read-only. Monthly price shown to customers.
     trial_days: int = 14
