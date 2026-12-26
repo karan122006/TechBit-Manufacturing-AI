@@ -46,6 +46,19 @@ if _PG_URL:
     sqlalchemy.create_engine = _create_engine
 
 
+import pytest as _pytest
+
+
+@_pytest.fixture(autouse=True)
+def _fresh_login_throttle():
+    """Every test starts with no failed sign-ins recorded for its (shared) test client address."""
+    from app.services.account_tokens import login_throttle
+
+    login_throttle.clear()
+    yield
+    login_throttle.clear()
+
+
 # Tests about SQLite files themselves (local-install backup, the legacy SQLite column migration,
 # reading sqlite_master). They have no PostgreSQL meaning; hosted backups are the database's job.
 _SQLITE_ONLY = {

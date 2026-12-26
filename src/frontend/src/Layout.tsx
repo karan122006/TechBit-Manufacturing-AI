@@ -13,6 +13,7 @@ export type PageKey =
   | 'exceptions'
   | 'payments'
   | 'integrations'
+  | 'team'
 
 interface NavItem { key: PageKey; label: string; icon: string; title: string; subtitle: string }
 
@@ -41,6 +42,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { key: 'matching', label: 'Matching', icon: 'scale', title: 'Matching', subtitle: 'Compare an invoice with its PO and goods receipt' },
       { key: 'integrations', label: 'Integrations', icon: 'plug', title: 'Integrations', subtitle: 'Connections to accounting and e-invoicing' },
+      { key: 'team', label: 'Team', icon: 'users', title: 'Team', subtitle: 'Who can sign in, their roles, and your password' },
     ],
   },
 ]

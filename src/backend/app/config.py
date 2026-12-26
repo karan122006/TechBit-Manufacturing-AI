@@ -50,6 +50,16 @@ class Settings(BaseSettings):
     invite_days: int = 7
     public_app_url: str = "http://localhost:3000"
 
+    # Outgoing email (password reset, invitations). Empty host = links are shown to admins instead.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "TechBit <no-reply@techbit.example>"
+    smtp_starttls: bool = True
+    # Failed sign-ins from one network address inside the window before it must wait.
+    login_max_failures_per_ip: int = 20
+
     # MyInvois (LHDN e-invoicing). Empty client id = not connected.
     myinvois_env: str = "sandbox"  # sandbox | production
     myinvois_client_id: str = ""

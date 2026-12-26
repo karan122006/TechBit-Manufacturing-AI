@@ -30,6 +30,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def limit_request_size(request, call_next):
+    """Refuse oversized bodies before they are read into memory (the web server has its own limit too)."""
+    from fastapi.responses import JSONResponse
+
+    length = request.headers.get("content-length")
+    if length and length.isdigit():
+        mb = 1024 * 1024
+        limit = settings.max_upload_mb * mb * (20 if request.url.path.endswith("/batch-upload") else 1) + 2 * mb
+        if int(length) > limit:
+            return JSONResponse(status_code=413, content={"detail": f"File too large (limit {settings.max_upload_mb} MB per file)"})
+    return await call_next(request)
+
+
 # Include API routers
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(orgs.router, prefix="/api/v1")

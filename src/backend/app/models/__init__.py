@@ -1,4 +1,5 @@
 """Domain models package."""
+from app.models.account_token import AccountToken
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.batch_job import BatchJob
@@ -16,6 +17,7 @@ from app.models.supplier_memory import SupplierLayoutMemory
 from app.models.user import User, UserMembership
 
 __all__ = [
+    "AccountToken",
     "Base",
     "BatchJob",
     "ExtractedEntity",

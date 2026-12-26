@@ -38,7 +38,11 @@ def create_access_token(data: dict[str, Any], expires_delta: Optional[timedelta]
         expire = datetime.now(timezone.utc) + timedelta(
             minutes=settings.access_token_expire_minutes
         )
-    to_encode.update({"exp": expire, "jti": str(to_encode.get("jti") or uuid4())})
+    to_encode.update({
+        "exp": expire,
+        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "jti": str(to_encode.get("jti") or uuid4()),
+    })
     return jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
 
 
@@ -50,3 +54,13 @@ def decode_access_token(token: str) -> Optional[dict[str, Any]]:
         return payload
     except JWTError:
         return None
+
+
+def password_version(user: Any) -> int:
+    """Changes whenever the password changes; carried in sign-in tokens so older tokens stop working."""
+    changed = getattr(user, "password_changed_at", None)
+    if changed is None:
+        return 0
+    if changed.tzinfo is None:
+        changed = changed.replace(tzinfo=timezone.utc)
+    return int(changed.timestamp() * 1000)

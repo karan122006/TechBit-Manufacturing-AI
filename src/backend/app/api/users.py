@@ -175,3 +175,84 @@ def update_user(
     db.commit()
     db.refresh(user)
     return user
+
+
+
+def _require_inviter(db: Session, user: Any, org_id: UUID, role: str) -> None:
+    my_role = member_role(db, user, org_id)
+    if my_role not in ("admin", "controller"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admin or controller can invite people")
+    if role not in ALLOWED_ROLES:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid role. Allowed: {ALLOWED_ROLES}")
+    if role in ("admin", "controller") and my_role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can give the admin or controller role")
+
+
+@router.post("/invite", status_code=status.HTTP_201_CREATED)
+def invite_user(
+    body: dict,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Invite a colleague: an inactive account in this company plus a one-time link to set a password.
+
+    The link is emailed when email is set up, and always returned so the admin can pass it on.
+    """
+    import secrets as _secrets
+
+    from app.models.org import Organization
+    from app.services.account_tokens import issue_token, link
+    from app.services.auth import get_password_hash
+    from app.services.mailer import send_email
+
+    email = str(body.get("email") or "").strip().lower()
+    full_name = str(body.get("full_name") or "").strip() or email
+    role = str(body.get("role") or "clerk")
+    if "@" not in email:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A valid email is required")
+    _require_inviter(db, current_user, current_org_id, role)
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That email already has an account")
+    user = User(email=email, full_name=full_name, role=role, is_active=False,
+                hashed_password=get_password_hash(_secrets.token_urlsafe(32)))
+    db.add(user)
+    db.flush()
+    db.add(UserMembership(user_id=user.id, org_id=current_org_id, role=role))
+    token = issue_token(db, user, "invite", created_by=current_user.id, org_id=current_org_id)
+    db.commit()
+    org = db.query(Organization).filter(Organization.id == current_org_id).first()
+    url = link("accept-invite", token)
+    sent = send_email(
+        email,
+        f"You're invited to {org.name} on TechBit",
+        f"Hello {full_name},\n\n{current_user.full_name} invited you to check supplier invoices for {org.name}.\n"
+        f"Choose your password here (the link works once):\n\n{url}\n",
+    )
+    return {"user_id": str(user.id), "invite_url": url, "emailed": sent}
+
+
+@router.post("/{user_id}/reset-link")
+def admin_reset_link(
+    user_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """An admin makes a one-time reset link for a member (for when email is not set up)."""
+    from app.services.account_tokens import issue_token, link
+
+    if member_role(db, current_user, current_org_id) != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required")
+    membership = (
+        db.query(UserMembership)
+        .filter(UserMembership.user_id == user_id, UserMembership.org_id == current_org_id)
+        .first()
+    )
+    if not membership:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not in this organization")
+    user = db.query(User).filter(User.id == user_id).first()
+    purpose = "reset" if user.is_active else "invite"
+    token = issue_token(db, user, purpose, created_by=current_user.id, org_id=current_org_id)
+    db.commit()
+    return {"url": link("reset-password" if purpose == "reset" else "accept-invite", token), "purpose": purpose}

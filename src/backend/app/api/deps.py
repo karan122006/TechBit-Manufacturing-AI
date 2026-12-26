@@ -61,6 +61,10 @@ async def get_current_user(
     user = db.query(User).filter(User.id == user_uuid).first()
     if user is None or not user.is_active:
         raise credentials_exception
+    from app.services.auth import password_version
+
+    if int(payload.get("pwv") or 0) != password_version(user):
+        raise credentials_exception  # signed in before the password changed
     return user
 
 

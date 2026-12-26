@@ -36,6 +36,10 @@ services:
       MYINVOIS_ENV: ${MYINVOIS_ENV:-sandbox}
       MYINVOIS_CLIENT_ID: ${MYINVOIS_CLIENT_ID:-}
       MYINVOIS_CLIENT_SECRET: ${MYINVOIS_CLIENT_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-TechBit <no-reply@techbit.example>}
     volumes:
       - uploads:/data/uploads
 
