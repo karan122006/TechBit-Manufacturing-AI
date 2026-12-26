@@ -52,10 +52,11 @@ def get_match_result(
     current_user: Any = Depends(get_current_user),
     current_org_id: UUID = Depends(get_current_user_org),
 ):
-    """Get match result for an invoice."""
+    """Get match result for an invoice of this company."""
     match_result = (
         db.query(MatchResult)
-        .filter(MatchResult.invoice_id == invoice_id)
+        .join(Invoice, Invoice.id == MatchResult.invoice_id)
+        .filter(MatchResult.invoice_id == invoice_id, Invoice.org_id == current_org_id)
         .first()
     )
     if not match_result:
@@ -74,11 +75,11 @@ def get_match_line_results(
     current_org_id: UUID = Depends(get_current_user_org),
 ):
     """Get per-line match results."""
-    # Verify match result belongs to this org
+    # The match result must belong to an invoice of this company
     match_result = (
         db.query(MatchResult)
-        .join(MatchResult.invoice)
-        .filter(MatchResult.id == match_result_id)
+        .join(Invoice, Invoice.id == MatchResult.invoice_id)
+        .filter(MatchResult.id == match_result_id, Invoice.org_id == current_org_id)
         .first()
     )
     if not match_result:

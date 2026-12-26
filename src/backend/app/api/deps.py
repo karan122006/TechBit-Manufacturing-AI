@@ -66,14 +66,24 @@ async def get_current_user(
 
 async def get_current_user_org(
     current_user: Annotated[User, Depends(get_current_user)],
+    token: Annotated[str, Depends(oauth2_scheme)],
     db: Session = Depends(get_db),
 ) -> UUID:
-    """Get the user's organisation. Raises 403 if user has no organisation."""
-    membership = (
-        db.query(UserMembership)
-        .filter(UserMembership.user_id == current_user.id)
-        .first()
-    )
+    """The company this request acts for. Raises 403 if the user belongs to none.
+
+    The company named in the sign-in token wins when the user is still a member of it; otherwise
+    the user's oldest membership. Every query that touches company data filters on this id.
+    """
+    memberships = db.query(UserMembership).filter(UserMembership.user_id == current_user.id)
+    membership = None
+    try:
+        claimed = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm]).get("org")
+        if claimed:
+            membership = memberships.filter(UserMembership.org_id == UUID(str(claimed))).first()
+    except (JWTError, ValueError):
+        membership = None
+    if membership is None:
+        membership = memberships.order_by(UserMembership.created_at).first()
     if not membership or not membership.org_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -99,4 +109,25 @@ async def require_admin_or_controller(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin or controller role required",
         )
+    return current_user
+
+
+def member_role(db: Session, user: User, org_id: UUID) -> str:
+    """The user's role in this company (from the membership, never the account-wide field)."""
+    m = (
+        db.query(UserMembership)
+        .filter(UserMembership.user_id == user.id, UserMembership.org_id == org_id)
+        .first()
+    )
+    return m.role if m else "viewer"
+
+
+async def require_admin(
+    current_user: Annotated[User, Depends(get_current_user)],
+    current_org_id: UUID = Depends(get_current_user_org),
+    db: Session = Depends(get_db),
+) -> User:
+    """Require the admin role in the current company."""
+    if member_role(db, current_user, current_org_id) != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required")
     return current_user

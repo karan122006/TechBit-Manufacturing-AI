@@ -23,7 +23,12 @@ def create_organization(
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_user),
 ):
-    """Create a new organization (company setup)."""
+    """Create a new organization (company setup). An account belongs to one company."""
+    if db.query(UserMembership).filter(UserMembership.user_id == current_user.id).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This account already belongs to a company. Ask its admin to invite you instead.",
+        )
     existing = (
         db.query(Organization).filter(Organization.slug == org_in.slug).first()
     )
@@ -142,6 +147,8 @@ def update_organization(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not a member of this organization",
         )
+    if membership.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change company settings")
     org = db.query(Organization).filter(Organization.id == org_id).first()
     if not org:
         raise HTTPException(

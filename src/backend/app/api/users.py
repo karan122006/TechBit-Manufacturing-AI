@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user, get_current_user_org
+from app.api.deps import get_db, get_current_user, get_current_user_org, member_role
 from app.models.user import User, UserMembership
 from app.schemas.user import (
     UserCreate, UserRead, UserUpdate,
@@ -13,6 +13,8 @@ from app.schemas.user import (
 )
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+ALLOWED_ROLES = ("viewer", "clerk", "manager", "controller", "admin")
 
 
 @router.get("/", response_model=List[UserRead])
@@ -42,18 +44,22 @@ def create_user(
     current_org_id: UUID = Depends(get_current_user_org),
 ):
     """Create a new user and add to current organization (admin only)."""
-    # Only admin or controller can create users with roles
-    if current_user.role not in ("admin", "controller"):
+    # Only an admin or controller of THIS company adds people; only an admin hands out admin/controller.
+    my_role = member_role(db, current_user, current_org_id)
+    if my_role not in ("admin", "controller"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only admin or controller can create users",
         )
-    # Validate role value
-    allowed_roles = ("viewer", "clerk", "manager", "controller", "admin")
-    if user_in.role not in allowed_roles:
+    if user_in.role not in ALLOWED_ROLES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid role. Allowed: {allowed_roles}",
+            detail=f"Invalid role. Allowed: {ALLOWED_ROLES}",
+        )
+    if user_in.role in ("admin", "controller") and my_role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only an admin can give the admin or controller role",
         )
     existing = db.query(User).filter(User.email == user_in.email).first()
     if existing:
@@ -142,8 +148,30 @@ def update_user(
             detail="User not found",
         )
     update_data = user_in.model_dump(exclude_unset=True)
+    is_self = user.id == current_user.id
+    my_role = member_role(db, current_user, current_org_id)
+    # Anyone may fix their own name; only a company admin changes names of others, roles or access.
+    if not is_self and my_role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change other users")
+    if ("role" in update_data or "is_active" in update_data) and my_role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change roles or access")
+    if "role" in update_data and update_data["role"] not in ALLOWED_ROLES:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid role. Allowed: {ALLOWED_ROLES}")
+    removes_admin = membership.role == "admin" and (
+        update_data.get("role", "admin") != "admin" or update_data.get("is_active") is False
+    )
+    if removes_admin:
+        admins = (
+            db.query(UserMembership)
+            .filter(UserMembership.org_id == current_org_id, UserMembership.role == "admin")
+            .count()
+        )
+        if admins <= 1:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A company needs at least one admin")
     for field, value in update_data.items():
         setattr(user, field, value)
+    if "role" in update_data:
+        membership.role = update_data["role"]
     db.commit()
     db.refresh(user)
     return user
