@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, dashboard, documents, entities, exceptions, goods_receipts, integrations, matching, orgs, payments, purchase_orders, suppliers, uom, users
+from app.api import auth, dashboard, platform, documents, entities, exceptions, goods_receipts, integrations, matching, orgs, payments, purchase_orders, suppliers, uom, users
 from app.config import check_production_settings, settings
 from app.database import engine, init_db
 from app.models.base import Base
@@ -64,6 +64,7 @@ app.include_router(integrations.admin_router, prefix="/api/v1")
 app.include_router(entities.custom_fields_router, prefix="/api/v1")
 app.include_router(entities.entities_router, prefix="/api/v1")
 app.include_router(entities.invoice_entities_router, prefix="/api/v1")
+app.include_router(platform.router, prefix="/api/v1")
 
 
 @app.get("/")

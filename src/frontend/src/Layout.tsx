@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
 import { User } from './types'
 import Icon, { LogoMark } from './Icon'
+import SubscriptionBanner from './components/SubscriptionBanner'
 
 export type PageKey =
   | 'dashboard'
@@ -117,6 +118,7 @@ export default function Layout({ currentPage, onNavigate, onLogout, user, childr
             </div>
             <button onClick={onLogout} className="md:hidden btn-ghost">Sign out</button>
           </header>
+          <SubscriptionBanner />
           {children}
         </div>
       </main>

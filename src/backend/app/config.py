@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     # Failed sign-ins from one network address inside the window before it must wait.
     login_max_failures_per_ip: int = 20
 
+    # Subscription: days of free trial for a new company, and days of grace after paid-until before
+    # the company becomes read-only. Monthly price shown to customers.
+    trial_days: int = 14
+    grace_days: int = 7
+    plan_price_usd: int = 300
+
     # MyInvois (LHDN e-invoicing). Empty client id = not connected.
     myinvois_env: str = "sandbox"  # sandbox | production
     myinvois_client_id: str = ""

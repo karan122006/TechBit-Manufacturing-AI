@@ -45,6 +45,9 @@ def create_organization(
         is_active=org_in.is_active,
         tax_id=org_in.tax_id,
     )
+    from app.services.subscription import start_trial
+
+    start_trial(org)
     db.add(org)
     db.flush()
 
@@ -93,6 +96,19 @@ def list_organizations(
         return []
     orgs = db.query(Organization).filter(Organization.id.in_(org_ids)).all()
     return orgs
+
+
+@router.get("/subscription", response_model=dict)
+def get_subscription(
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """This company's plan, paid-until date and whether it is read-only."""
+    from app.services.subscription import status as sub_status
+
+    org = db.query(Organization).filter(Organization.id == current_org_id).first()
+    return sub_status(org)
 
 
 @router.get("/{org_id}", response_model=OrganizationRead)
