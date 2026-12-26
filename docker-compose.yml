@@ -1,0 +1,52 @@
+# Hosted TechBit: PostgreSQL + API + web.  Copy .env.production.example to .env.production first.
+#   docker compose --env-file .env.production up -d --build
+# Put a TLS-terminating proxy (Caddy, a cloud load balancer) in front of the web service.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: techbit
+      POSTGRES_USER: techbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U techbit -d techbit"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./src/backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://techbit:${POSTGRES_PASSWORD}@db:5432/techbit
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+      CORS_ORIGINS: ${PUBLIC_APP_URL:?set PUBLIC_APP_URL}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL}
+      OCR_PROVIDER: ${OCR_PROVIDER:-hybrid}
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      MYINVOIS_ENV: ${MYINVOIS_ENV:-sandbox}
+      MYINVOIS_CLIENT_ID: ${MYINVOIS_CLIENT_ID:-}
+      MYINVOIS_CLIENT_SECRET: ${MYINVOIS_CLIENT_SECRET:-}
+    volumes:
+      - uploads:/data/uploads
+
+  web:
+    build: ./src/frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  uploads:

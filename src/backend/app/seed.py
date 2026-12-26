@@ -12,6 +12,10 @@ from app.services.auth import get_password_hash
 
 
 def seed(db: Session) -> None:
+    from app.config import settings
+
+    if settings.is_production:
+        raise SystemExit("Refusing to seed demo users (admin123) into a production database.")
     init_db()
 
     org = db.query(Organization).filter(Organization.slug == "precision-auto").first()

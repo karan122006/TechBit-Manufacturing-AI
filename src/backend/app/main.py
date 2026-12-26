@@ -3,11 +3,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth, dashboard, documents, entities, exceptions, goods_receipts, integrations, matching, orgs, payments, purchase_orders, suppliers, uom, users
-from app.config import settings
+from app.config import check_production_settings, settings
 from app.database import engine, init_db
 from app.models.base import Base
 
-# Create database tables on startup
+_problems = check_production_settings(settings)
+if _problems:
+    raise RuntimeError("Unsafe production settings: " + "; ".join(_problems))
+
+# Bring the database schema up to date on startup
 init_db()
 
 app = FastAPI(
@@ -20,7 +24,7 @@ app = FastAPI(
 # CORS middleware for frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
