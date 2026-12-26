@@ -49,6 +49,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error(text || `Request failed (${res.status})`)
   }
 
+  // Any change may alter the to-do counts in the menu (see Layout)
+  if (options.method !== 'GET') window.dispatchEvent(new Event('eunomic:changed'))
+
   if (res.status === 204) {
     return {} as T
   }

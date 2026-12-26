@@ -1,11 +1,19 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import Icon from '../Icon'
 import { api } from '../api'
-import { User } from '../types'
+import { Organization, User } from '../types'
+import StatusBadge from '../components/StatusBadge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import SelectField from '../components/SelectField'
+import { email, Field, need, TextField, tin, useForm } from '@/lib/form'
+import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-interface Member extends User { is_active: boolean }
-
-const ROLES: { value: string; label: string; what: string }[] = [
+export const ROLES: { value: string; label: string; what: string }[] = [
   { value: 'viewer', label: 'Viewer', what: 'Sees everything, changes nothing' },
   { value: 'clerk', label: 'Clerk', what: 'Uploads invoices and records' },
   { value: 'manager', label: 'Manager', what: 'Resolves exceptions' },
@@ -13,33 +21,43 @@ const ROLES: { value: string; label: string; what: string }[] = [
   { value: 'admin', label: 'Admin', what: 'Everything, including team and settings' },
 ]
 
-function CopyLink({ url, note }: { url: string; note: string }) {
+const SUGGESTED = ['Owner', 'Finance manager', 'Accounts executive', 'Purchasing manager', 'Storekeeper', 'Quality inspector']
+
+function CopyLink({ url, note, email }: { url: string; note: string; email: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+    <div className="rounded-lg border bg-white p-4 text-sm">
       <p className="text-slate-700">{note}</p>
       <div className="mt-2 flex gap-2">
-        <input readOnly value={url} aria-label="One-time link" className="flex-1 min-w-0 px-3 text-xs font-mono" onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className="btn-secondary" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true) }}>
+        <Input readOnly value={url} aria-label="One-time link" className="flex-1 min-w-0 text-xs font-mono" onFocus={(e) => e.currentTarget.select()} />
+        <Button variant="outline" type="button" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true) }}>
           <Icon name="copy" size={16} />{copied ? 'Copied' : 'Copy'}
-        </button>
+        </Button>
+        <Button asChild><a href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Your Eunomic link')}&body=${encodeURIComponent(`Hello,\n\nUse this link to choose your password. It works once:\n\n${url}\n`)}`}><Icon name="mail" />Email it</a></Button>
       </div>
     </div>
   )
 }
 
-export default function Team({ me }: { me: User }) {
-  const [members, setMembers] = useState<Member[]>([])
+export default function Team({ me, onCompanySaved }: { me: User; onCompanySaved?: () => void }) {
+  const [members, setMembers] = useState<User[]>([])
   const [error, setError] = useState('')
-  const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteName, setInviteName] = useState('')
-  const [inviteRole, setInviteRole] = useState('clerk')
-  const [link, setLink] = useState<{ url: string; note: string } | null>(null)
+  const [link, setLink] = useState<{ url: string; note: string; email: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [pw, setPw] = useState({ current: '', next: '' })
-  const [pwMsg, setPwMsg] = useState('')
-  const [company, setCompany] = useState<{ id: string; name: string; tax_id: string | null } | null>(null)
-  const [companyMsg, setCompanyMsg] = useState('')
+  const [company, setCompany] = useState<Organization | null>(null)
+  // Set while the "create a position" window is open: who gets the new position once it exists
+  const [assign, setAssign] = useState<{ to: (position: string) => void } | null>(null)
+
+  const business = useForm({ name: '', taxId: '' }, (v) => ({ name: need(v.name, 'your business name'), taxId: tin(v.taxId) }))
+  const invite = useForm({ email: '', name: '', position: '', role: 'clerk' }, (v) => ({
+    email: need(v.email, 'their work email') || email(v.email) || (members.some((m) => m.email.toLowerCase() === v.email.trim().toLowerCase()) && 'This person is already in your team'),
+    name: need(v.name, 'their name'),
+    position: !v.position && 'Choose a position',
+  }))
+  const positions = company?.positions ?? SUGGESTED
+  const newPosition = useForm({ position: '' }, (v) => ({
+    position: need(v.position, 'a position') || (positions.some((p) => p.toLowerCase() === v.position.trim().toLowerCase()) && 'This position already exists'),
+  }))
 
   const myRole = members.find((m) => m.id === me.id)?.role || me.role
   const canInvite = myRole === 'admin' || myRole === 'controller'
@@ -47,141 +65,162 @@ export default function Team({ me }: { me: User }) {
 
   async function load() {
     try {
-      setMembers(await api.get<Member[]>('/users/'))
-      const orgs = await api.get<{ id: string; name: string; tax_id: string | null }[]>('/orgs/')
-      if (orgs[0]) setCompany(orgs[0])
+      setMembers(await api.get<User[]>('/users/'))
+      const [org] = await api.get<Organization[]>('/orgs/')
+      if (org) { setCompany(org); business.reset({ name: org.name, taxId: org.tax_id || '' }) }
     } catch (e: any) { setError(e.message) }
   }
 
-  async function saveCompany(e: FormEvent) {
-    e.preventDefault()
+  const fail = (e: any) => toast.error('That did not work', { description: e.message })
+
+  async function saveCompany() {
     if (!company) return
-    setCompanyMsg('')
     try {
-      const r = await api.put(`/orgs/${company.id}`, { name: company.name, tax_id: (company.tax_id || '').trim() || null })
-      setCompany(r); setCompanyMsg('Saved.')
-    } catch (err: any) { setCompanyMsg(err.message) }
+      setCompany(await api.put(`/orgs/${company.id}`, { name: business.values.name, tax_id: business.values.taxId.trim().toUpperCase() || null }))
+      toast.success('Business details saved'); onCompanySaved?.()
+    } catch (err: any) { fail(err) }
+  }
+
+  async function savePositions(next: string[]) {
+    if (!company) return false
+    try { setCompany(await api.put(`/orgs/${company.id}`, { positions: next })); return true } catch (err: any) { fail(err); return false }
+  }
+
+  async function createPosition() {
+    const position = newPosition.values.position.trim()
+    if (!(await savePositions([...positions, position]))) return
+    toast.success(`Position "${position}" created`)
+    assign?.to(position)
+    setAssign(null); newPosition.reset()
   }
   useEffect(() => { load() }, [])
 
-  async function invite(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true); setError(''); setLink(null)
+  async function sendInvite() {
+    const { email, name, position, role } = invite.values
+    setBusy(true); setLink(null)
     try {
-      const r = await api.post<{ invite_url: string; emailed: boolean }>('/users/invite', { email: inviteEmail, full_name: inviteName, role: inviteRole })
-      setLink({ url: r.invite_url, note: r.emailed ? `Invitation emailed to ${inviteEmail}. You can also send this link yourself:` : `Send this one-time link to ${inviteEmail} (email is not set up yet):` })
-      setInviteEmail(''); setInviteName('')
+      const r = await api.post<{ invite_url: string; emailed: boolean; email_problem: string | null }>('/users/invite', { email: email.trim(), full_name: name.trim(), position, role })
+      setLink({ url: r.invite_url, note: r.emailed ? `Invitation emailed to ${email}. You can also send this link yourself:` : `The invitation was not emailed: ${r.email_problem}. Send this one-time link to ${email} yourself:`, email })
+      if (r.emailed) toast.warning(`Invitation sent to ${name}`, { description: 'Waiting for them to choose a password.' })
+      else toast.warning(`${name} added, but not emailed`, { description: r.email_problem })
+      invite.reset()
       load()
-    } catch (err: any) { setError(err.message) } finally { setBusy(false) }
+    } catch (err: any) { fail(err) } finally { setBusy(false) }
   }
 
-  async function update(m: Member, change: Partial<Member>) {
-    setError('')
-    try { await api.put(`/users/${m.id}`, change); load() } catch (err: any) { setError(err.message) }
+  async function update(m: User, change: Partial<User>) {
+    try { await api.put(`/users/${m.id}`, change); toast.success(`${m.full_name} updated`); load() } catch (err: any) { fail(err) }
   }
 
-  async function resetLink(m: Member) {
-    setError(''); setLink(null)
+  async function resetLink(m: User) {
+    setLink(null)
     try {
       const r = await api.post<{ url: string; purpose: string }>(`/users/${m.id}/reset-link`)
-      setLink({ url: r.url, note: r.purpose === 'invite' ? `New invitation link for ${m.email}:` : `One-time password reset link for ${m.email}:` })
-    } catch (err: any) { setError(err.message) }
-  }
-
-  async function changePassword(e: FormEvent) {
-    e.preventDefault()
-    setPwMsg('')
-    try {
-      const r = await api.post<{ message: string }>('/auth/change-password', { current_password: pw.current, new_password: pw.next })
-      setPwMsg(r.message); setPw({ current: '', next: '' })
-    } catch (err: any) { setPwMsg(err.message) }
+      setLink({ url: r.url, note: r.purpose === 'invite' ? `New invitation link for ${m.email}:` : `One-time password reset link for ${m.email}:`, email: m.email })
+    } catch (err: any) { fail(err) }
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-5xl">
       {error && <p role="alert" className="text-sm text-red-700 flex items-start gap-2"><Icon name="alert" size={16} className="mt-0.5" />{error}</p>}
 
-      <section className="card p-0 overflow-hidden" aria-labelledby="members-h">
+      {company && isAdmin && (
+        <Card role="region" className="p-5" aria-labelledby="co-h">
+          <h2 id="co-h" className="font-semibold">Your business</h2>
+          <form noValidate onSubmit={business.submit(saveCompany)} className="mt-4 grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
+            <TextField form={business} name="name" label="Business name" maxLength={255} />
+            <TextField form={business} name="taxId" label="Tax identification number (TIN)" hint="Needed to look up and reject e-invoices on MyInvois" />
+            <Button type="submit" className="sm:mt-7">Save</Button>
+          </form>
+        </Card>
+      )}
+
+      <Card role="region" className="p-0 overflow-hidden" aria-labelledby="members-h">
         <div className="px-5 py-4 border-b border-slate-200">
           <h2 id="members-h" className="font-semibold text-slate-900">People</h2>
-          <p className="text-sm text-slate-500">{members.length} {members.length === 1 ? 'person' : 'people'} can sign in to this company.</p>
+          <p className="text-sm text-slate-500">{members.filter((m) => m.is_active).length} can sign in{members.some((m) => m.invited) && `, ${members.filter((m) => m.invited).length} invited and not signed in yet`}.</p>
         </div>
-        <table className="w-full text-sm">
-          <thead className="text-left text-slate-500">
-            <tr><th className="px-5 py-2 font-medium">Name</th><th className="px-5 py-2 font-medium">Role</th><th className="px-5 py-2 font-medium">Status</th><th className="px-5 py-2" /></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
+        <Table>
+          <TableHeader className="text-left text-slate-500">
+            <TableRow><TableHead className="px-5 py-2">Name</TableHead><TableHead className="px-5 py-2">Position</TableHead><TableHead className="px-5 py-2">Access</TableHead><TableHead className="px-5 py-2">Status</TableHead><TableHead className="px-5 py-2" /></TableRow>
+          </TableHeader>
+          <TableBody>
             {members.map((m) => (
-              <tr key={m.id}>
-                <td className="px-5 py-3"><div className="font-medium text-slate-900">{m.full_name}{m.id === me.id && <span className="text-slate-500 font-normal"> (you)</span>}</div><div className="text-slate-500">{m.email}</div></td>
-                <td className="px-5 py-3">
+              <TableRow key={m.id}>
+                <TableCell className="px-5 py-3"><div className="font-medium text-slate-900">{m.full_name}{m.id === me.id && <span className="text-slate-500 font-normal"> (you)</span>}</div><div className="text-slate-500">{m.email}</div></TableCell>
+                <TableCell className="px-5 py-3">
                   {isAdmin ? (
-                    <select aria-label={`Role for ${m.full_name}`} value={m.role} onChange={(e) => update(m, { role: e.target.value })}>
-                      {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-                    </select>
+<SelectField aria-label={`Position of ${m.full_name}`} className="w-48" value={m.position || ''} onValueChange={(position) => update(m, { position })} placeholder="No position"
+                      options={[...new Set([...(m.position ? [m.position] : []), ...positions])].map((p) => ({ value: p, label: p }))}
+                      action={{ label: 'Create new position…', onSelect: () => setAssign({ to: (position) => update(m, { position }) }) }} />
+                  ) : m.position || '—'}
+                </TableCell>
+                <TableCell className="px-5 py-3">
+                  {isAdmin ? (
+                    <SelectField aria-label={`Access for ${m.full_name}`} className="w-32" value={m.role} onValueChange={(role) => update(m, { role })} options={ROLES} />
                   ) : <span className="capitalize">{m.role}</span>}
-                </td>
-                <td className="px-5 py-3">{m.is_active ? <span className="text-emerald-800">Active</span> : <span className="text-slate-500">Invited / off</span>}</td>
-                <td className="px-5 py-3 text-right whitespace-nowrap">
+                </TableCell>
+                <TableCell className="px-5 py-3"><StatusBadge status={m.is_active ? 'active' : m.invited ? 'invited' : 'turned off'} /></TableCell>
+                <TableCell className="px-5 py-3 text-right whitespace-nowrap">
                   {isAdmin && m.id !== me.id && (
                     <>
-                      <button className="btn-ghost" onClick={() => resetLink(m)}><Icon name="key" size={16} />Link</button>
-                      {m.is_active && <button className="btn-ghost" onClick={() => update(m, { is_active: false })}>Turn off</button>}
+                      <Button variant="ghost" onClick={() => resetLink(m)}><Icon name="key" size={16} />{m.invited ? 'New link' : 'Reset password'}</Button>
+                      {m.is_active && <Button variant="ghost" onClick={() => update(m, { is_active: false })}>Turn off</Button>}
                     </>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </section>
+          </TableBody>
+        </Table>
+      </Card>
 
-      {link && <CopyLink url={link.url} note={link.note} />}
+      {link && <CopyLink {...link} />}
 
       {canInvite && (
-        <section className="card p-5" aria-labelledby="invite-h">
-          <h2 id="invite-h" className="font-semibold text-slate-900">Invite someone</h2>
-          <form onSubmit={invite} className="mt-4 grid sm:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end">
-            <div className="space-y-1.5"><label htmlFor="inv-email" className="block text-sm font-medium text-slate-800">Work email</label>
-              <input id="inv-email" type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} required className="w-full px-3" /></div>
-            <div className="space-y-1.5"><label htmlFor="inv-name" className="block text-sm font-medium text-slate-800">Name</label>
-              <input id="inv-name" value={inviteName} onChange={(e) => setInviteName(e.target.value)} className="w-full px-3" /></div>
-            <div className="space-y-1.5"><label htmlFor="inv-role" className="block text-sm font-medium text-slate-800">Role</label>
-              <select id="inv-role" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
-                {ROLES.filter((r) => isAdmin || !['admin', 'controller'].includes(r.value)).map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select></div>
-            <button type="submit" disabled={busy || !inviteEmail} className="btn-primary">{busy ? 'Inviting…' : 'Invite'}</button>
+        <Card role="region" className="p-5" aria-labelledby="invite-h">
+          <h2 id="invite-h" className="font-semibold text-slate-900">Add a team member</h2>
+          <p className="mt-1 text-sm text-slate-500">They get an email with a link to choose their password.</p>
+          <form noValidate onSubmit={invite.submit(sendInvite)} className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.2fr_1.2fr_9rem_auto]">
+            <TextField form={invite} name="email" label="Work email" type="email" />
+            <TextField form={invite} name="name" label="Name" maxLength={255} />
+            <Field form={invite} name="position" label="Position">
+              <SelectField value={invite.values.position} onValueChange={(position) => invite.set({ position })} placeholder="Choose a position" options={positions.map((p) => ({ value: p, label: p }))}
+                action={isAdmin ? { label: 'Create new position…', onSelect: () => setAssign({ to: (position) => invite.set({ position }) }) } : undefined} />
+            </Field>
+            <Field form={invite} name="role" label="Access" hint={ROLES.find((r) => r.value === invite.values.role)?.what}>
+              <SelectField value={invite.values.role} onValueChange={(role) => invite.set({ role })} options={ROLES.filter((r) => isAdmin || !['admin', 'controller'].includes(r.value))} />
+            </Field>
+            <Button type="submit" disabled={busy} className="lg:mt-7"><Icon name="userPlus" />{busy ? 'Adding…' : 'Add and invite'}</Button>
           </form>
-          <p className="mt-3 text-xs text-slate-500">{ROLES.find((r) => r.value === inviteRole)?.what}</p>
-        </section>
+        </Card>
       )}
 
-      {company && isAdmin && (
-        <section className="card p-5" aria-labelledby="co-h">
-          <h2 id="co-h" className="font-semibold text-slate-900">Company</h2>
-          <form onSubmit={saveCompany} className="mt-4 grid sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
-            <div className="space-y-1.5"><label htmlFor="co-name" className="block text-sm font-medium text-slate-800">Company name</label>
-              <input id="co-name" value={company.name} onChange={(e) => setCompany({ ...company, name: e.target.value })} className="w-full px-3" /></div>
-            <div className="space-y-1.5"><label htmlFor="co-tin" className="block text-sm font-medium text-slate-800">Tax identification number (TIN)</label>
-              <input id="co-tin" value={company.tax_id || ''} onChange={(e) => setCompany({ ...company, tax_id: e.target.value })} className="w-full px-3" placeholder="e.g. C25845632020" /></div>
-            <button type="submit" className="btn-secondary">Save</button>
-          </form>
-          <p className="mt-3 text-xs text-slate-500">Your TIN lets Eunomic look up e-invoices on MyInvois and reject wrong ones within 72 hours.</p>
-          {companyMsg && <p role="status" className="mt-2 text-sm text-slate-700">{companyMsg}</p>}
-        </section>
+      {isAdmin && company && (
+        <Card role="region" className="p-5" aria-labelledby="pos-h">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 id="pos-h" className="font-semibold">Positions</h2><p className="mt-1 text-sm text-muted-foreground">The job titles you can give people. Removing one here does not change anyone who has it.</p></div>
+            <Button variant="outline" onClick={() => setAssign({ to: () => {} })}><Icon name="plus" />Create position</Button>
+          </div>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {positions.map((p) => (
+              <li key={p}><Badge variant="neutral" className="gap-1 py-1 text-sm font-medium">{p}
+                <button aria-label={`Remove ${p}`} onClick={() => savePositions(positions.filter((x) => x !== p))} className="rounded p-0.5 hover:bg-slate-200"><Icon name="x" size={12} /></button>
+              </Badge></li>
+            ))}
+          </ul>
+        </Card>
       )}
 
-      <section className="card p-5" aria-labelledby="pw-h">
-        <h2 id="pw-h" className="font-semibold text-slate-900">Your password</h2>
-        <form onSubmit={changePassword} className="mt-4 grid sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
-          <div className="space-y-1.5"><label htmlFor="pw-cur" className="block text-sm font-medium text-slate-800">Current password</label>
-            <input id="pw-cur" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} className="w-full px-3" /></div>
-          <div className="space-y-1.5"><label htmlFor="pw-new" className="block text-sm font-medium text-slate-800">New password</label>
-            <input id="pw-new" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} className="w-full px-3" /></div>
-          <button type="submit" disabled={!pw.current || !pw.next} className="btn-secondary">Change password</button>
-        </form>
-        {pwMsg && <p role="status" className="mt-3 text-sm text-slate-700">{pwMsg}</p>}
-      </section>
+      <Dialog open={!!assign} onOpenChange={(open) => { if (!open) { setAssign(null); newPosition.reset() } }}>
+        <DialogContent className="max-w-sm">
+          <form noValidate onSubmit={newPosition.submit(createPosition)} className="space-y-4">
+            <DialogHeader><DialogTitle>Create a position</DialogTitle><DialogDescription>It is added to the list for everyone you add later.</DialogDescription></DialogHeader>
+            <TextField form={newPosition} name="position" label="Position" placeholder="Production planner" maxLength={100} />
+            <DialogFooter><Button type="submit">Create position</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

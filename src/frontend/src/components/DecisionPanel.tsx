@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
+import Icon from '../Icon'
 import EInvoiceCard, { EInvoice } from './EInvoiceCard'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 // Shape returned by GET /invoices/{id}/decision (backend: services/payment_decision.py)
 type Amounts = { subtotal: string | null; tax?: string | null; total?: string | null; tax_note?: string | null }
@@ -62,42 +68,41 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
   const [d, setD] = useState<Decision | null>(null)
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
-  const [done, setDone] = useState('')
 
   async function load() {
     setErr('')
     try { setD(await api.get<Decision>(`/invoices/${invoiceId}/decision`)) } catch (e: any) { setErr(e.message) }
   }
-  useEffect(() => { setD(null); setDone(''); load() }, [invoiceId, refreshKey])
+  useEffect(() => { setD(null); load() }, [invoiceId, refreshKey])
 
   async function act(action: string) {
     if (!d || busy) return
     setBusy(action === 'process' ? 'Comparing with the PO and goods receipt…' : 'Recording your decision…')
-    setErr(''); setDone('')
     try {
       const next = await api.post<Decision>(`/invoices/${invoiceId}/decision`, { action })
       setD(next)
-      setDone(action === 'process' ? 'Checks finished.' : `Done — ${next.recommendation.headline}.`)
+      if (action === 'process') toast.success('Checks finished')
+      else if (action.startsWith('reject')) toast.error('Invoice rejected', { description: next.recommendation.headline })
+      else toast.success('Decision recorded', { description: next.recommendation.headline })
       onChanged?.()
-    } catch (e: any) { setErr(e.message) } finally { setBusy('') }
+    } catch (e: any) { toast.error('That did not work', { description: e.message }) } finally { setBusy('') }
   }
 
   async function confirmField(field: string, value: string) {
     if (busy) return
     setBusy(`Confirming ${label(field)}…`)
-    setErr('')
     try {
       await api.put(`/invoices/${invoiceId}/fields/${field}?value=${encodeURIComponent(value)}`, {})
       await load()
       onChanged?.()
-    } catch (e: any) { setErr(e.message) } finally { setBusy('') }
+    } catch (e: any) { toast.error('That did not work', { description: e.message }) } finally { setBusy('') }
   }
 
   if (!d) {
     return (
-      <div role="status" className="card p-6 text-sm text-slate-600 flex items-center gap-2">
+      <Card role="status" className="p-6 text-sm text-slate-600 flex items-center gap-2">
         {err ? <span className="text-red-700">{err}</span> : <><span className="inline-block h-4 w-4 rounded-full border-2 border-slate-300 border-t-slate-700 animate-spin" />Working out what to pay…</>}
-      </div>
+      </Card>
     )
   }
 
@@ -121,7 +126,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
       </div>
 
       {/* Decision */}
-      <section className="card p-6 flex flex-wrap gap-6 items-center justify-between">
+      <Card className="p-6 flex flex-wrap gap-6 items-center justify-between">
         <div className="flex-1 min-w-[300px] space-y-2">
           <div className="eyebrow">Eunomic recommends</div>
           <p className={`text-2xl md:text-[28px] leading-tight font-semibold tracking-tight tabular ${tone.text}`}>
@@ -135,31 +140,28 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
         </div>
         <div className="flex flex-wrap gap-2">
           {r.actions.filter((a) => a !== 'open_exceptions').map((a, i) => (
-            <button key={a} onClick={() => act(a)} disabled={!!busy || (a.startsWith('approve') && !d.payment.within_limit)}
-              className={i === 0
-                ? 'btn-primary !min-h-[46px] px-5 text-[15px] font-semibold'
-                : 'btn-secondary !min-h-[46px] text-[15px]'}>
+            <Button key={a} variant={a.startsWith('reject') ? 'danger' : i > 0 ? 'outline' : 'default'} onClick={() => act(a)}
+              disabled={!!busy || (a.startsWith('approve') && !d.payment.within_limit)} className="min-h-[46px] px-5 text-[15px]">
               {ACTION_LABEL[a]?.(d) || a}
-            </button>
+            </Button>
           ))}
           {(r.actions.includes('open_exceptions') || d.open_exceptions.length > 0) && onOpenExceptions && (
-            <button onClick={onOpenExceptions} className="min-h-[46px] px-4 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium text-[15px] hover:bg-slate-50">
+            <Button variant="warning" onClick={onOpenExceptions} className="min-h-[46px] text-[15px]"><Icon name="alert" />
               Resolve {d.open_exceptions.length} exception{d.open_exceptions.length === 1 ? '' : 's'}
-            </button>
+            </Button>
           )}
         </div>
         {r.actions.some((a) => a.startsWith('approve')) && !d.payment.within_limit && (
           <p className="w-full text-sm text-amber-800">This amount is above your approval limit ({money(d.payment.limit, ccy)}). A controller needs to approve it.</p>
         )}
-      </section>
+      </Card>
 
       {busy && <div role="status" aria-live="polite" className="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-sm flex items-center gap-2"><span className="inline-block h-4 w-4 rounded-full border-2 border-indigo-300 border-t-indigo-700 animate-spin" />{busy}</div>}
-      {err && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{err}</div>}
-      {done && !busy && <div className="p-3 rounded-lg bg-emerald-50 text-emerald-800 text-sm">{done}</div>}
+      {err && <Alert variant="destructive">{err}</Alert>}
 
       {/* Values to confirm */}
       {d.uncertain_fields.length > 0 && (
-        <section className="card !border-amber-300 p-5 space-y-3">
+        <Card className="!border-amber-300 p-5 space-y-3">
           <h3 className="text-base font-semibold text-slate-900">Check these against the document</h3>
           <div className="flex flex-col divide-y divide-slate-100">
             {d.uncertain_fields.map((f) => (
@@ -170,89 +172,89 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-semibold text-slate-900">{f.value}</span>
-                  <button onClick={() => confirmField(f.field, f.value)} disabled={!!busy}
-                    className="min-h-[36px] px-3 rounded-lg border border-amber-600 bg-amber-50 text-amber-900 text-sm font-semibold hover:bg-amber-100 disabled:opacity-50">
+                  <Button variant="outline" onClick={() => confirmField(f.field, f.value)} disabled={!!busy}
+                    className="min-h-[36px] border-amber-600 bg-amber-50 text-amber-900 font-semibold">
                     Confirm
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
           <p className="text-xs text-slate-600">Wrong value? Correct it in the field list below, next to the document.</p>
-        </section>
+        </Card>
       )}
 
       <div className="flex flex-wrap gap-5 items-start">
         <div className="flex-[999_1_640px] min-w-0 space-y-5">
           {/* Claimed vs known */}
-          <section className="card overflow-hidden">
+          <Card className="overflow-hidden">
             <div className="px-5 pt-4 pb-1"><h3 className="text-base font-semibold text-slate-900">What the invoice claims vs what we know</h3></div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm tabular-nums">
-                <thead>
-                  <tr className="text-[11px] uppercase tracking-wider text-slate-600 text-left">
-                    <th scope="col" className="px-4 py-3 font-semibold w-[18%]">Item</th>
-                    <th scope="col" className="px-4 py-3 font-semibold w-[21%]">Invoice says</th>
-                    <th scope="col" className="px-4 py-3 font-semibold w-[19%]">We ordered · PO</th>
-                    <th scope="col" className="px-4 py-3 font-semibold w-[21%]">Received &amp; accepted</th>
-                    <th scope="col" className="px-4 py-3 font-semibold w-[21%] text-right text-emerald-800">We'll pay</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="tabular-nums">
+                <TableHeader>
+                  <TableRow className="text-[11px] uppercase tracking-wider text-slate-600 text-left">
+                    <TableHead scope="col" className="px-4 py-3 font-semibold w-[18%]">Item</TableHead>
+                    <TableHead scope="col" className="px-4 py-3 font-semibold w-[21%]">Invoice says</TableHead>
+                    <TableHead scope="col" className="px-4 py-3 font-semibold w-[19%]">We ordered · PO</TableHead>
+                    <TableHead scope="col" className="px-4 py-3 font-semibold w-[21%]">Received &amp; accepted</TableHead>
+                    <TableHead scope="col" className="px-4 py-3 font-semibold w-[21%] text-right text-emerald-800">We'll pay</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {d.lines.map((ln) => {
                     const short = ln.payable && num(ln.payable.hold) > 0
                     const priceOff = ln.status === 'price_variance'
                     return (
-                      <tr key={ln.line_no} className="border-t border-slate-200 align-top">
-                        <th scope="row" className="px-4 py-3 text-left font-semibold text-slate-900">{ln.description}<div className="text-xs font-normal text-slate-600">{[ln.sku, ln.uom].filter(Boolean).join(' · ')}</div></th>
-                        <td className="px-4 py-3"><div className="font-semibold whitespace-nowrap">{qty(ln.invoice.qty)} × {money(ln.invoice.unit_price, ccy)}</div><div>{money(ln.invoice.amount, ccy)}</div></td>
-                        <td className="px-4 py-3">{ln.po
+                      <TableRow key={ln.line_no} className="border-t border-slate-200 [&>*]:align-top">
+                        <TableHead scope="row" className="px-4 py-3 font-semibold text-slate-900">{ln.description}<div className="text-xs font-normal text-slate-600">{[ln.sku, ln.uom].filter(Boolean).join(' · ')}</div></TableHead>
+                        <TableCell className="px-4 py-3"><div className="font-semibold whitespace-nowrap">{qty(ln.invoice.qty)} × {money(ln.invoice.unit_price, ccy)}</div><div>{money(ln.invoice.amount, ccy)}</div></TableCell>
+                        <TableCell className="px-4 py-3">{ln.po
                           ? <><div className="font-semibold whitespace-nowrap">{qty(ln.po.qty)} × {money(ln.po.unit_price, ccy)}</div><div className={priceOff ? 'text-amber-800' : 'text-slate-600'}>{priceOff ? 'price differs' : 'price matches'}</div></>
-                          : <span className="text-red-700">No matching PO line</span>}</td>
-                        <td className="px-4 py-3">{ln.received
+                          : <span className="text-red-700">No matching PO line</span>}</TableCell>
+                        <TableCell className="px-4 py-3">{ln.received
                           ? <><div className={`font-semibold ${short ? 'text-amber-800' : ''}`}>{qty(ln.received.accepted_qty)} accepted</div><div className="text-xs text-slate-600">{qty(ln.received.received_qty)} received on PO line</div></>
-                          : <span className="text-slate-600">Not checked yet</span>}</td>
-                        <td className="px-4 py-3 text-right">{ln.payable
+                          : <span className="text-slate-600">Not checked yet</span>}</TableCell>
+                        <TableCell className="px-4 py-3 text-right">{ln.payable
                           ? <><div className="font-semibold whitespace-nowrap">{qty(ln.payable.qty)} × {money(ln.payable.unit_price, ccy)}</div><div className="font-semibold text-emerald-700">{money(ln.payable.amount, ccy)}</div></>
-                          : <span className="text-slate-600">—</span>}</td>
-                      </tr>
+                          : <span className="text-slate-600">—</span>}</TableCell>
+                      </TableRow>
                     )
                   })}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-slate-200">
-                    <th scope="row" className="px-4 py-2.5 text-left font-medium text-slate-600">Subtotal</th>
-                    <td className="px-4 py-2.5">{money(d.totals.invoice.subtotal, ccy)}</td>
-                    <td className="px-4 py-2.5">{money(d.totals.po.subtotal, ccy)}</td>
-                    <td className="px-4 py-2.5">{money(d.totals.received.subtotal, ccy)}</td>
-                    <td className="px-4 py-2.5 text-right font-semibold">{money(d.totals.payable.subtotal, ccy)}</td>
-                  </tr>
-                  <tr className="border-t border-slate-200">
-                    <th scope="row" className="px-4 py-2.5 text-left font-medium text-slate-600">Tax</th>
-                    <td className="px-4 py-2.5">{money(d.totals.invoice.tax, ccy)}</td>
-                    <td className="px-4 py-2.5 text-slate-600">{d.totals.po.tax_note || '—'}</td>
-                    <td className="px-4 py-2.5">{money(d.totals.received.tax, ccy)}</td>
-                    <td className="px-4 py-2.5 text-right font-semibold">{money(d.totals.payable.tax, ccy)}</td>
-                  </tr>
-                  <tr className="border-t border-slate-200">
-                    <th scope="row" className="px-4 py-3 text-left font-bold">Total</th>
-                    <td className="px-4 py-3 font-bold">{money(d.totals.invoice.total, ccy)}</td>
-                    <td className="px-4 py-3 text-slate-600">{d.totals.po.subtotal ? `${money(d.totals.po.subtotal, ccy)} + tax` : '—'}</td>
-                    <td className="px-4 py-3 font-semibold">{money(d.totals.received.total, ccy)}</td>
-                    <td className="px-4 py-3 text-right font-bold text-emerald-700 text-base">{money(d.totals.payable.total, ccy)}</td>
-                  </tr>
-                </tfoot>
-              </table>
+                </TableBody>
+                <TableFooter>
+                  <TableRow className="border-t border-slate-200">
+                    <TableHead scope="row" className="px-4 py-2.5 text-slate-600">Subtotal</TableHead>
+                    <TableCell className="px-4 py-2.5">{money(d.totals.invoice.subtotal, ccy)}</TableCell>
+                    <TableCell className="px-4 py-2.5">{money(d.totals.po.subtotal, ccy)}</TableCell>
+                    <TableCell className="px-4 py-2.5">{money(d.totals.received.subtotal, ccy)}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-right font-semibold">{money(d.totals.payable.subtotal, ccy)}</TableCell>
+                  </TableRow>
+                  <TableRow className="border-t border-slate-200">
+                    <TableHead scope="row" className="px-4 py-2.5 text-slate-600">Tax</TableHead>
+                    <TableCell className="px-4 py-2.5">{money(d.totals.invoice.tax, ccy)}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-slate-600">{d.totals.po.tax_note || '—'}</TableCell>
+                    <TableCell className="px-4 py-2.5">{money(d.totals.received.tax, ccy)}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-right font-semibold">{money(d.totals.payable.tax, ccy)}</TableCell>
+                  </TableRow>
+                  <TableRow className="border-t border-slate-200">
+                    <TableHead scope="row" className="px-4 py-3 font-bold">Total</TableHead>
+                    <TableCell className="px-4 py-3 font-bold">{money(d.totals.invoice.total, ccy)}</TableCell>
+                    <TableCell className="px-4 py-3 text-slate-600">{d.totals.po.subtotal ? `${money(d.totals.po.subtotal, ccy)} + tax` : '—'}</TableCell>
+                    <TableCell className="px-4 py-3 font-semibold">{money(d.totals.received.total, ccy)}</TableCell>
+                    <TableCell className="px-4 py-3 text-right font-bold text-emerald-700 text-base">{money(d.totals.payable.total, ccy)}</TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
             </div>
             {holdNum > 0 && (
               <div className="mx-5 mb-5 mt-1 p-3 rounded-lg bg-amber-50 text-amber-900 text-sm">
                 <b>{money(r.hold_amount, ccy)} held</b> — billed but not accepted (with its share of tax). It stays held until the supplier sends a credit note or replacement goods pass inspection.
               </div>
             )}
-          </section>
+          </Card>
 
           {/* Checks */}
-          <section className="card p-5 space-y-3">
+          <Card className="p-5 space-y-3">
             <h3 className="text-base font-semibold text-slate-900">What Eunomic checked · {d.checks_passed} of {d.checks.length} pass</h3>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
               {d.checks.map((c) => (
@@ -262,7 +264,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
                 </li>
               ))}
             </ul>
-          </section>
+          </Card>
         </div>
 
         <aside className="flex-[1_1_320px] min-w-0 space-y-5">
@@ -270,15 +272,15 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
             <EInvoiceCard key={`${invoiceId}-${refreshKey}`} invoiceId={invoiceId} initial={d.einvoice}
               canReject={['admin', 'controller', 'manager'].includes(d.payment.role || '')} onChanged={load} />
           )}
-          <section className="card p-5 space-y-2.5 text-sm">
+          <Card className="p-5 space-y-2.5 text-sm">
             <h3 className="text-base font-semibold text-slate-900">If you approve</h3>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Pay</span><b className="text-emerald-700">{money(r.pay_amount, ccy)}</b></div>
             {holdNum > 0 && <div className="flex justify-between gap-3"><span className="text-slate-600">Held</span><span className="font-semibold text-amber-800">{money(r.hold_amount, ccy)}</span></div>}
             <div className="flex justify-between gap-3"><span className="text-slate-600">To</span><span>{d.payment.pay_to || 'Supplier account on file'}</span></div>
             <div className="flex justify-between gap-3"><span className="text-slate-600">By</span><span>{d.payment.due_date || 'No due date'}</span></div>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Your limit</span><span>{d.payment.limit ? money(d.payment.limit, ccy) : 'No limit'} · {d.payment.within_limit ? 'within limit' : 'above limit'}</span></div>
-          </section>
-          <section className="card p-5 space-y-2 text-sm">
+          </Card>
+          <Card className="p-5 space-y-2 text-sm">
             <h3 className="text-base font-semibold text-slate-900">Trail</h3>
             {d.trail.length === 0 && <p className="text-slate-600">No recorded steps yet.</p>}
             {d.trail.map((t, i) => (
@@ -287,7 +289,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
                 <span><span className="text-slate-600">{t.at ? new Date(t.at).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span> · {t.reason || t.action}</span>
               </div>
             ))}
-          </section>
+          </Card>
         </aside>
       </div>
     </div>

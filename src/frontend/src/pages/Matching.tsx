@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
-import { Invoice } from '../types'
+import { Invoice, fmtMoney } from '../types'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import SelectField from '../components/SelectField'
 
 export default function Matching() {
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -24,54 +29,44 @@ export default function Matching() {
 
   async function runMatch() {
     if (!selectedId) return
-    setError('')
     try {
       const match = await api.post(`/matching/invoices/${selectedId}/match`, {})
       setResult(match)
-      if (match.verdict !== 'clean') {
+      if (match.verdict === 'clean') toast.success('Matched clean')
+      else {
+        toast.warning('Differences found', { description: 'An exception was opened for someone to decide.' })
         await api.post(`/matching/invoices/${selectedId}/exceptions`, {})
       }
       await loadInvoices()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     }
   }
 
   return (
     <div className="space-y-6">
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
+        <Alert variant="destructive">{error}</Alert>
       )}
 
-      <div className="card p-5">
+      <Card className="p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
           Run matching
         </h2>
-        <div className="flex gap-3">
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm flex-1"
-          >
-            <option value="">Select invoice...</option>
-            {invoices.map((inv) => (
-              <option key={inv.id} value={inv.id}>
-                {inv.invoice_number} — RM {inv.total?.toLocaleString()}
-              </option>
-            ))}
-          </select>
-          <button
+        <div className="flex max-w-2xl gap-3">
+          <SelectField aria-label="Invoice" value={selectedId} onValueChange={setSelectedId} placeholder="Choose an invoice"
+            options={invoices.map((inv) => ({ value: inv.id, label: `${inv.invoice_number}, ${fmtMoney(inv.total)}` }))} />
+          <Button
             onClick={runMatch}
             disabled={!selectedId}
-            className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800 disabled:opacity-50"
           >
             Run matching
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {result && (
-        <div className="card p-5">
+        <Card className="p-5">
           <h3 className="text-[15px] font-semibold text-slate-900 mb-3">
             Result
           </h3>
@@ -97,7 +92,7 @@ export default function Matching() {
               </div>
             </div>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   )

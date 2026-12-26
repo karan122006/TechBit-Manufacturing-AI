@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { Invoice, InvoiceEntity } from '../types'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import SelectField from './SelectField'
 
 // Everything else read from the invoice, search across invoices, CSV export, and custom fields.
 // Split out of Review.tsx: it has its own state and does not affect the payment decision.
@@ -67,13 +72,14 @@ export default function CapturedData({ invoice, onOpenInvoice, onError, onMessag
   }
 
   async function addCustomField() {
-    if (!cfName.trim()) return
+    if (!cfName.trim()) { toast.error('Enter a name for the new field'); return }
     try {
       const syns = cfSynonyms.split(/[,;]/).map((s) => s.trim()).filter(Boolean)
       await api.post('/custom-fields', { name: cfName.trim(), synonyms: syns, field_type: cfType })
       const list = await api.get<any[]>('/custom-fields')
       setCustomFields(list)
       setCfName(''); setCfSynonyms('')
+      toast.success(`Field "${cfName.trim()}" saved`)
       setMsg('Custom field saved — it will be extracted on newly processed invoices (no code change).')
     } catch (e: any) {
       setErr(e.message)
@@ -91,11 +97,11 @@ export default function CapturedData({ invoice, onOpenInvoice, onError, onMessag
 
 
   return (
-            <details className="card p-4 group">
+            <details className="rounded-xl border bg-card shadow-card p-4 group">
               <summary className="cursor-pointer text-[15px] font-semibold text-slate-900">Captured data &amp; custom fields <span className="font-normal text-slate-500">(search, export, define new fields)</span></summary>
               <div className="mt-3 space-y-4">
             {/* Capture-everything extra fields, tables & custom fields */}
-            <div className="card p-4" data-testid="review-extra-entities">
+            <Card className="p-4" data-testid="review-extra-entities">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <h3 className="text-[15px] font-semibold text-slate-900">
                   Other captured fields ({allExtraEntities.length})
@@ -104,24 +110,21 @@ export default function CapturedData({ invoice, onOpenInvoice, onError, onMessag
                   <span className="text-[11px] px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200" data-testid="review-tax-jurisdiction">
                     Tax regime: {invoice.tax_country || 'not verified'} ({invoice.jurisdiction_confidence || '-'})
                   </span>
-                  <button onClick={downloadCaptureCsv} className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-slate-800" data-testid="export-entities-csv">
+                  <Button size="sm" onClick={downloadCaptureCsv} data-testid="export-entities-csv">
                     Export CSV
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 mb-3">
-                <input
+                <Input
                   value={entityFilter}
                   onChange={(e) => { setEntityFilter(e.target.value); setOrgSearchResults(null) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') runOrgSearch() }}
                   placeholder="Filter captured values/labels, or press Enter to search all invoices..."
-                  className="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-2.5 py-1 text-xs"
+                  className="flex-1 min-w-[200px] px-2.5 text-xs"
                   data-testid="extra-entities-filter"
                 />
-                <select value={entityTypeFilter} onChange={(e) => setEntityTypeFilter(e.target.value)} className="border border-slate-300 rounded-lg px-2 py-1 text-xs">
-                  <option value="all">All types</option>
-                  {entityTypes.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                <SelectField aria-label="Type" className="w-40" value={entityTypeFilter} onValueChange={setEntityTypeFilter} options={[{ value: 'all', label: 'All types' }, ...entityTypes.map((t) => ({ value: t, label: t }))]} />
               </div>
 
               {filteredEntities.length === 0 ? (
@@ -163,10 +166,10 @@ export default function CapturedData({ invoice, onOpenInvoice, onError, onMessag
                   )}
                 </div>
               )}
-            </div>
+            </Card>
 
             {/* Admin custom-field manager */}
-            <div className="card p-4" data-testid="custom-fields-panel">
+            <Card className="p-4" data-testid="custom-fields-panel">
               <h3 className="text-[15px] font-semibold text-slate-900 mb-2">Custom fields</h3>
               {customFields.length > 0 && (
                 <div className="space-y-1 mb-3">
@@ -182,20 +185,14 @@ export default function CapturedData({ invoice, onOpenInvoice, onError, onMessag
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder="Field name (e.g. Delivery Note No)" className="border border-slate-300 rounded-lg px-2 py-1 text-xs sm:col-span-2" />
-                <select value={cfType} onChange={(e) => setCfType(e.target.value)} className="border border-slate-300 rounded-lg px-2 py-1 text-xs">
-                  <option value="text">text</option>
-                  <option value="number">number</option>
-                  <option value="money">money</option>
-                  <option value="date">date</option>
-                  <option value="email">email</option>
-                </select>
+                <Input value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder="Field name (e.g. Delivery Note No)" className="text-xs sm:col-span-2" />
+                <SelectField aria-label="Field type" value={cfType} onValueChange={setCfType} options={['text', 'number', 'money', 'date', 'email'].map((t) => ({ value: t, label: t }))} />
               </div>
               <div className="mt-2 flex gap-2">
-                <input value={cfSynonyms} onChange={(e) => setCfSynonyms(e.target.value)} placeholder="Synonyms in any language, comma-separated (e.g. 送货单号, Lieferschein-Nr)" className="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs" />
-                <button onClick={addCustomField} className="bg-slate-900 text-white text-xs px-3 py-1 rounded hover:bg-slate-900" data-testid="add-custom-field-btn">Add Field</button>
+                <Input value={cfSynonyms} onChange={(e) => setCfSynonyms(e.target.value)} placeholder="Synonyms in any language, comma-separated (e.g. 送货单号, Lieferschein-Nr)" className="flex-1 text-xs" />
+                <Button size="sm" onClick={addCustomField} data-testid="add-custom-field-btn">Add Field</Button>
               </div>
-            </div>
+            </Card>
               </div>
             </details>
   )

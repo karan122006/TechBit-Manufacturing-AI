@@ -1,5 +1,9 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Textarea } from '@/components/ui/textarea'
 
 // The e-invoice behind this invoice on MyInvois, and the 72-hour window to reject it.
 export interface EInvoice {
@@ -30,27 +34,27 @@ export default function EInvoiceCard({ invoiceId, initial, canReject, onChanged 
 
   async function check() {
     setBusy('Asking MyInvois…'); setErr('')
-    try { setE(await api.post<EInvoice>(`/invoices/${invoiceId}/einvoice/check`)) } catch (x: any) { setErr(x.message) } finally { setBusy('') }
+    try { setE(await api.post<EInvoice>(`/invoices/${invoiceId}/einvoice/check`)); toast.success('Checked on MyInvois') } catch (x: any) { setErr(x.message) } finally { setBusy('') }
   }
   async function reject() {
     setBusy('Sending the rejection to MyInvois…'); setErr('')
-    try { setE({ ...e, ...(await api.post<EInvoice>(`/invoices/${invoiceId}/einvoice/reject`, { reason })) }); setAsking(false); onChanged?.() }
+    try { setE({ ...e, ...(await api.post<EInvoice>(`/invoices/${invoiceId}/einvoice/reject`, { reason })) }); setAsking(false); toast.error('E-invoice rejected', { description: 'MyInvois will tell the supplier.' }); onChanged?.() }
     catch (x: any) { setErr(x.message) } finally { setBusy('') }
   }
 
   if (!e.uid) {
     return (
-      <section className="card p-5 text-sm space-y-1.5" aria-labelledby="einv-h">
+      <Card role="region" className="p-5 text-sm space-y-1.5" aria-labelledby="einv-h">
         <h3 id="einv-h" className="text-base font-semibold text-slate-900">E-invoice</h3>
         <p className="text-slate-600">No MyInvois UID found on this invoice. Ask the supplier for the validated e-invoice if they are required to issue one.</p>
-      </section>
+      </Card>
     )
   }
 
   const urgent = e.open && e.hours_left != null && e.hours_left < 24
   const problems = (e.checks || []).filter((c) => c.ok === false)
   return (
-    <section className={`card p-5 text-sm space-y-3 ${urgent && problems.length ? '!border-amber-300' : ''}`} aria-labelledby="einv-h">
+    <section className={`rounded-xl border bg-card shadow-card p-5 text-sm space-y-3 ${urgent && problems.length ? '!border-amber-300' : ''}`} aria-labelledby="einv-h">
       <div className="flex items-baseline justify-between gap-3">
         <h3 id="einv-h" className="text-base font-semibold text-slate-900">E-invoice</h3>
         {e.open != null && !e.rejected_at && (
@@ -86,20 +90,20 @@ export default function EInvoiceCard({ invoiceId, initial, canReject, onChanged 
       {busy && <p role="status" className="text-slate-600">{busy}</p>}
 
       <div className="flex flex-wrap gap-2">
-        {e.connected && !e.rejected_at && <button className="btn-secondary" disabled={!!busy} onClick={check}>{e.checked_at ? 'Check again' : 'Check on MyInvois'}</button>}
+        {e.connected && !e.rejected_at && <Button variant="outline" disabled={!!busy} onClick={check}>{e.checked_at ? 'Check again' : 'Check on MyInvois'}</Button>}
         {e.connected && canReject && e.open && !e.rejected_at && !asking && (
-          <button className="btn-ghost text-red-700" disabled={!!busy} onClick={() => setAsking(true)}>Reject e-invoice…</button>
+          <Button variant="ghost" className="text-red-700" disabled={!!busy} onClick={() => setAsking(true)}>Reject e-invoice…</Button>
         )}
       </div>
       {asking && (
         <div className="space-y-2">
           <label htmlFor="einv-reason" className="block font-medium text-slate-800">Why is it wrong? The supplier sees this.</label>
-          <textarea id="einv-reason" rows={2} value={reason} onChange={(x) => setReason(x.target.value)} className="w-full px-3 py-2"
+          <Textarea id="einv-reason" rows={2} value={reason} onChange={(x) => setReason(x.target.value)}
             placeholder="e.g. Billed 1,000 pcs; only 600 passed inspection" />
           <p className="text-xs text-slate-500">You can reject only once. The supplier then cancels it on MyInvois.</p>
           <div className="flex gap-2">
-            <button className="btn-primary" disabled={!!busy || reason.trim().length < 5} onClick={reject}>Send rejection</button>
-            <button className="btn-ghost" onClick={() => setAsking(false)}>Cancel</button>
+            <Button disabled={!!busy || reason.trim().length < 5} onClick={reject}>Send rejection</Button>
+            <Button variant="ghost" onClick={() => setAsking(false)}>Cancel</Button>
           </div>
         </div>
       )}

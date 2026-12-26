@@ -4,6 +4,22 @@
 
 /* Eunomic: quiet, productive UI. Tokens live in tailwind.config.js. */
 @layer base {
+  /* shadcn/ui tokens, set from the Eunomic palette */
+  :root {
+    --background: 0 0% 100%; --foreground: 213 68% 15%;
+    --card: 0 0% 100%; --card-foreground: 213 68% 15%;
+    --popover: 0 0% 100%; --popover-foreground: 213 68% 15%;
+    --primary: 163 64% 31%; --primary-foreground: 0 0% 100%;
+    --secondary: 200 17% 94%; --secondary-foreground: 213 68% 15%;
+    --muted: 200 17% 94%; --muted-foreground: 214 18% 39%;
+    --accent: 200 17% 94%; --accent-foreground: 213 68% 15%;
+    --destructive: 0 72% 45%; --destructive-foreground: 0 0% 100%;
+    --success: 163 64% 31%; --success-foreground: 0 0% 100%;
+    --border: 213 18% 90%; --input: 212 17% 83%; --ring: 163 55% 40%;
+    /* Chart colours: one meaning each, checked for colour-blind separation in this order */
+    --chart-good: #0c9a6e; --chart-info: #257de0; --chart-warn: #f2a600; --chart-ready: #6a4ce2; --chart-bad: #ec4647;
+  }
+  * { @apply border-border; }
   html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
   body {
     @apply bg-brand-pale text-slate-900 font-sans;
@@ -13,25 +29,12 @@
   h1, h2, .font-display { font-family: theme('fontFamily.display'); letter-spacing: -0.01em; }
   ::selection { background: theme('colors.blue.100'); }
 
-  /* One look for every form control in the app */
-  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), select, textarea {
-    @apply rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400;
-    min-height: 2.25rem;
-    transition: border-color 120ms ease, box-shadow 120ms ease;
-  }
-  input:not([type='checkbox']):not([type='radio']):not([type='file']):focus, select:focus, textarea:focus {
-    @apply border-blue-500 outline-none;
-    box-shadow: 0 0 0 3px theme('colors.blue.100');
-  }
-  input:disabled, select:disabled, textarea:disabled { @apply bg-slate-100 text-slate-500; }
-
   button, [role='button'], summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   a, button, summary { transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
 
   /* Keyboard focus is always visible */
   :focus-visible { outline: 2px solid theme('colors.blue.500'); outline-offset: 2px; border-radius: 6px; }
-  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -39,11 +42,5 @@
 }
 
 @layer components {
-  .card { @apply bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(16,16,20,0.04)]; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium min-h-[2.5rem] disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand-navy text-white hover:bg-slate-800; }
-  .btn-accent { @apply btn bg-blue-600 text-white hover:bg-blue-700; }
-  .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50; }
-  .btn-ghost { @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900; }
-  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500; }
+  .eyebrow { @apply text-sm font-medium text-slate-500; }
 }

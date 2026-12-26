@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Layout, { PageKey } from './Layout'
 import { api, setToken } from './api'
 import { Organization, User } from './types'
+import { Toaster } from '@/components/ui/sonner'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Suppliers from './pages/Suppliers'
@@ -14,11 +15,12 @@ import Exceptions from './pages/Exceptions'
 import Payments from './pages/Payments'
 import Integrations from './pages/Integrations'
 import Team from './pages/Team'
+import Profile from './pages/Profile'
 import AccountLink, { linkFromLocation } from './pages/AccountLink'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
-  const [, setOrgs] = useState<Organization[]>([])
+  const [orgs, setOrgs] = useState<Organization[]>([])
   const [currentPage, setCurrentPage] = useState<PageKey>('dashboard')
   const [pageFilter, setPageFilter] = useState<string | undefined>(undefined)
   const [reviewInvoiceId, setReviewInvoiceId] = useState<string | null>(null)
@@ -51,6 +53,11 @@ export default function App() {
   async function handleLogin(email: string, password: string) {
     const res = await api.post<{ access_token: string }>('/auth/login', { email, password })
     setToken(res.access_token)
+    await loadUser()
+  }
+
+  async function handleToken(token: string) {
+    setToken(token)
     await loadUser()
   }
 
@@ -93,16 +100,17 @@ export default function App() {
   }
 
   if (!user) {
-    return <Login onLogin={handleLogin} onSignup={handleSignup} />
+    return <Login onLogin={handleLogin} onSignup={handleSignup} onToken={handleToken} />
   }
 
   return (
     <Layout
       currentPage={currentPage}
-      onNavigate={(p) => navigate(p, undefined)}
+      onNavigate={navigate}
       onLogout={handleLogout}
       user={user}
     >
+      <Toaster />
       {currentPage === 'dashboard' && <Dashboard onNavigate={navigate} onOpenReview={(id) => { setReviewInvoiceId(id); navigate('review') }} />}
       {currentPage === 'suppliers' && <Suppliers />}
       {currentPage === 'purchase-orders' && <PurchaseOrders />}
@@ -114,7 +122,8 @@ export default function App() {
       {currentPage === 'matching' && <Matching />}
       {currentPage === 'exceptions' && <Exceptions user={user} filter={pageFilter} onNavigate={navigate} />}
       {currentPage === 'payments' && <Payments />}
-      {currentPage === 'integrations' && <Integrations />}
+      {currentPage === 'integrations' && <Integrations user={user} />}
+      {currentPage === 'profile' && <Profile user={user} org={orgs[0]} onChanged={loadUser} onLogout={handleLogout} />}
       {currentPage === 'team' && <Team me={user} />}
     </Layout>
   )

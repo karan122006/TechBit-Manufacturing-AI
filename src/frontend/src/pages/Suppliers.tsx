@@ -1,36 +1,38 @@
-import { FormEvent, useState } from 'react'
+import { useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { rowState, useApi } from '../useApi'
 import { Supplier } from '../types'
+import StatusBadge from '../components/StatusBadge'
+import Icon from '../Icon'
+import { email, need, TextField, useForm } from '@/lib/form'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 export default function Suppliers() {
   const list = useApi<Supplier[]>('/suppliers/', [])
   const suppliers = list.data
-  const [name, setName] = useState('')
-  const [taxId, setTaxId] = useState('')
-  const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
-  const loadSuppliers = list.reload
+  const form = useForm({ name: '', taxId: '', email: '' }, (v) => ({
+    name: need(v.name, 'the supplier name') || (suppliers.some((s) => s.display_name.toLowerCase() === v.name.trim().toLowerCase()) && 'This supplier is already on your list'),
+    taxId: !!v.taxId.trim() && !/^[A-Za-z0-9-]{5,20}$/.test(v.taxId.trim()) && 'Use 5 to 20 letters and numbers, like C25845632020',
+    email: email(v.email),
+  }))
 
-  async function handleCreate(e: FormEvent) {
-    e.preventDefault()
+  async function create() {
     setLoading(true)
-    setError('')
+    const { name, taxId, email } = form.values
     try {
       await api.post('/suppliers/', {
-        display_name: name,
-        tax_id: taxId || undefined,
-        sst_number: taxId || undefined,
-        contact_email: email || undefined,
+        display_name: name.trim(), tax_id: taxId.trim() || undefined, sst_number: taxId.trim() || undefined, contact_email: email.trim() || undefined,
       })
-      setName('')
-      setTaxId('')
-      setEmail('')
-      await loadSuppliers()
+      toast.success(`${name.trim()} added`)
+      form.reset()
+      await list.reload()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     } finally {
       setLoading(false)
     }
@@ -38,83 +40,54 @@ export default function Suppliers() {
 
   return (
     <div className="space-y-6">
-      {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
-      )}
-
-      <div className="card p-5">
+      <Card className="p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
           Add a supplier
         </h2>
-        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <input
-            placeholder="Supplier Name *"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-          />
-          <input
-            placeholder="Tax ID"
-            value={taxId}
-            onChange={(e) => setTaxId(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-          />
-          <input
-            placeholder="Contact Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800 disabled:opacity-50"
-          >
-            {loading ? 'Saving...' : 'Add Supplier'}
-          </button>
+        <form noValidate onSubmit={form.submit(create)} className="grid grid-cols-1 items-start gap-4 md:grid-cols-[1.4fr_1fr_1.4fr_auto]">
+          <TextField form={form} name="name" label="Supplier name" maxLength={255} />
+          <TextField form={form} name="taxId" label="Tax ID (optional)" />
+          <TextField form={form} name="email" label="Contact email (optional)" type="email" hint="Used when you escalate a problem to them" />
+          <Button type="submit" disabled={loading} className="md:mt-7"><Icon name="plus" />{loading ? 'Adding…' : 'Add supplier'}</Button>
         </form>
-      </div>
+      </Card>
 
-      <div className="card overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>
-              <th className="text-left px-4 py-3 font-medium">Name</th>
-              <th className="text-left px-4 py-3 font-medium">Tax ID</th>
-              <th className="text-left px-4 py-3 font-medium">Email</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader className="bg-slate-50 text-slate-600">
+            <TableRow>
+              <TableHead className="px-4 py-3">Name</TableHead>
+              <TableHead className="px-4 py-3">Tax ID</TableHead>
+              <TableHead className="px-4 py-3">Email</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rowState(list.loading, list.error, suppliers.length === 0, 'No suppliers yet. Add one above, or import them on the Integrations page.') ? (
-              <tr>
-                <td colSpan={4} role="status" className="px-4 py-6 text-center text-slate-500">
+              <TableRow>
+                <TableCell colSpan={4} role="status" className="px-4 py-6 text-center text-slate-500">
                   {rowState(list.loading, list.error, suppliers.length === 0, 'No suppliers yet. Add one above, or import them on the Integrations page.')}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               suppliers.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-800">
+                <TableRow key={s.id}>
+                  <TableCell className="px-4 py-3 font-medium text-slate-800">
                     {s.display_name}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">{s.tax_id || '-'}</td>
-                  <td className="px-4 py-3 text-slate-600">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-slate-600">{s.tax_id || '-'}</TableCell>
+                  <TableCell className="px-4 py-3 text-slate-600">
                     {s.contact_email || '-'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-block px-2 py-0.5 rounded-lg text-xs bg-emerald-50 text-emerald-800">
-                      Active
-                    </span>
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    <StatusBadge status="active" />
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   )
 }

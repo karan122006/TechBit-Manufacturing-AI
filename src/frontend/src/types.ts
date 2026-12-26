@@ -10,6 +10,14 @@ export interface User {
   email: string
   full_name: string
   role: string
+  position?: string | null
+  invited: boolean
+  is_active: boolean
+  created_at: string
+}
+
+export function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
 }
 
 export interface Organization {
@@ -17,6 +25,8 @@ export interface Organization {
   name: string
   slug: string
   currency: string
+  tax_id: string | null
+  positions: string[] | null
 }
 
 export interface Supplier {
@@ -162,6 +172,10 @@ export interface ExceptionItem {
   type: string
   status: string
   assigned_role?: string
+  escalated_to_id?: string | null
+  escalated_to_name?: string | null
+  priority?: string | null
+  serious: boolean
   amount_at_risk: Money
   reason: string
   recommended_resolution?: string
