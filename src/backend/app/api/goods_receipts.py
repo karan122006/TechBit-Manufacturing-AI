@@ -141,5 +141,15 @@ def list_quality_inspections(
     current_user: Any = Depends(get_current_user),
     current_org_id: UUID = Depends(get_current_user_org),
 ):
-    """List all quality inspections for a GRN line (historical, no overwrites)."""
+    """List all quality inspections for a GRN line of this company (historical, no overwrites)."""
+    from app.models.goods_receipt import GoodsReceipt, GoodsReceiptLine
+
+    owned = (
+        db.query(GoodsReceiptLine.id)
+        .join(GoodsReceipt, GoodsReceiptLine.grn_id == GoodsReceipt.id)
+        .filter(GoodsReceiptLine.id == grn_line_id, GoodsReceipt.org_id == current_org_id)
+        .first()
+    )
+    if owned is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="GRN line not found")
     return get_quality_inspections_for_grn_line(db, grn_line_id, current_org_id)

@@ -23,7 +23,12 @@ def create_organization(
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_user),
 ):
-    """Create a new organization (company setup)."""
+    """Create a new organization (company setup). An account belongs to one company."""
+    if db.query(UserMembership).filter(UserMembership.user_id == current_user.id).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This account already belongs to a company. Ask its admin to invite you instead.",
+        )
     existing = (
         db.query(Organization).filter(Organization.slug == org_in.slug).first()
     )
@@ -38,7 +43,11 @@ def create_organization(
         currency=org_in.currency,
         timezone=org_in.timezone,
         is_active=org_in.is_active,
+        tax_id=org_in.tax_id,
     )
+    from app.services.subscription import start_trial
+
+    start_trial(org)
     db.add(org)
     db.flush()
 
@@ -87,6 +96,19 @@ def list_organizations(
         return []
     orgs = db.query(Organization).filter(Organization.id.in_(org_ids)).all()
     return orgs
+
+
+@router.get("/subscription", response_model=dict)
+def get_subscription(
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """This company's plan, paid-until date and whether it is read-only."""
+    from app.services.subscription import status as sub_status
+
+    org = db.query(Organization).filter(Organization.id == current_org_id).first()
+    return sub_status(org)
 
 
 @router.get("/{org_id}", response_model=OrganizationRead)
@@ -142,6 +164,8 @@ def update_organization(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not a member of this organization",
         )
+    if membership.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change company settings")
     org = db.query(Organization).filter(Organization.id == org_id).first()
     if not org:
         raise HTTPException(

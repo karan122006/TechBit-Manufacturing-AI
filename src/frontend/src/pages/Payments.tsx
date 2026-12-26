@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
+import { rowState } from '../useApi'
 import { api } from '../api'
 import { Invoice, Payment } from '../types'
 
@@ -9,12 +10,14 @@ export default function Payments() {
   const [amount, setAmount] = useState('')
   const [reference, setReference] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     loadData()
   }, [])
 
   async function loadData() {
+    setLoading(true)
     try {
       const [payList, invList] = await Promise.all([
         api.get<Payment[]>('/payments'),
@@ -31,6 +34,8 @@ export default function Payments() {
       }
     } catch (e: any) {
       setError(e.message)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -122,10 +127,10 @@ export default function Payments() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {payments.length === 0 ? (
+            {rowState(loading, '', payments.length === 0, 'No payments recorded yet.') ? (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
-                  No payments recorded yet.
+                <td colSpan={5} role="status" className="px-4 py-6 text-center text-slate-500">
+                  {rowState(loading, '', payments.length === 0, 'No payments recorded yet.')}
                 </td>
               </tr>
             ) : (

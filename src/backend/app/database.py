@@ -8,10 +8,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 from app.models.base import Base
 
-# SQLite engine with check_same_thread=False for FastAPI compatibility
+# SQLite (local installs) needs check_same_thread=False for FastAPI's worker threads.
+# PostgreSQL (hosted) checks pooled connections before use so a database restart is survived.
 engine: Engine = create_engine(
     settings.database_url,
-    connect_args={"check_same_thread": False} if "sqlite" in settings.database_url else {},
+    connect_args={"check_same_thread": False} if settings.is_sqlite else {},
+    pool_pre_ping=not settings.is_sqlite,
     echo=settings.app_debug,
 )
 
@@ -28,9 +30,28 @@ def get_db() -> Session:
 
 
 def init_db() -> None:
-    """Create all tables defined in SQLAlchemy models, then apply safe additive migrations."""
+    """Bring the schema up to date.
+
+    Production: Alembic migrations (``alembic upgrade head``), the only way the hosted schema changes.
+    Local installs and tests: create missing tables, then add missing columns (never drops data).
+    """
+    if settings.is_production:
+        run_alembic_upgrade()
+        return
     Base.metadata.create_all(bind=engine)
     run_safe_migrations()
+
+
+def run_alembic_upgrade(url: str | None = None) -> None:
+    """Apply every Alembic migration up to the newest one."""
+    from alembic import command
+    from alembic.config import Config
+
+    backend_dir = Path(__file__).resolve().parent.parent
+    cfg = Config(str(backend_dir / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", (url or settings.database_url).replace("%", "%%"))
+    command.upgrade(cfg, "head")
 
 
 def _fix_sqlite_audit_pk_if_needed() -> None:
@@ -95,7 +116,7 @@ def _fix_sqlite_audit_pk_if_needed() -> None:
 
 
 def run_safe_migrations() -> None:
-    """Non-destructive, additive schema migrations for SQLite.
+    """Non-destructive, additive schema migrations for local databases (any engine).
 
     Inspects every ORM table in Base.metadata and adds any missing columns via
     ALTER TABLE ... ADD COLUMN. Never drops, renames, or rewrites existing data.
@@ -109,17 +130,17 @@ def run_safe_migrations() -> None:
 
     _fix_sqlite_audit_pk_if_needed()
 
+    from sqlalchemy import inspect
+
     with engine.begin() as conn:
-        existing_tables = {
-            r[0] for r in conn.execute(text("SELECT name FROM sqlite_master WHERE type='table'")).fetchall()
-        }
+        inspector = inspect(conn)
+        existing_tables = set(inspector.get_table_names())
         for table_name, table in Base.metadata.tables.items():
             if table_name not in existing_tables:
                 continue  # newly added table — already handled by create_all
-            rows = conn.execute(text(f'PRAGMA table_info("{table_name}")')).fetchall()
-            if not rows:
+            existing_cols = {c["name"] for c in inspector.get_columns(table_name)}
+            if not existing_cols:
                 continue
-            existing_cols = {r[1] for r in rows}
             for col in table.columns:
                 if col.name in existing_cols or col.primary_key:
                     continue

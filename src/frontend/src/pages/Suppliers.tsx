@@ -1,27 +1,18 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useState } from 'react'
 import { api } from '../api'
+import { rowState, useApi } from '../useApi'
 import { Supplier } from '../types'
 
 export default function Suppliers() {
-  const [suppliers, setSuppliers] = useState<Supplier[]>([])
+  const list = useApi<Supplier[]>('/suppliers/', [])
+  const suppliers = list.data
   const [name, setName] = useState('')
   const [taxId, setTaxId] = useState('')
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    loadSuppliers()
-  }, [])
-
-  async function loadSuppliers() {
-    try {
-      const data = await api.get<Supplier[]>('/suppliers/')
-      setSuppliers(data)
-    } catch (e: any) {
-      setError(e.message)
-    }
-  }
+  const loadSuppliers = list.reload
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -97,10 +88,10 @@ export default function Suppliers() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {suppliers.length === 0 ? (
+            {rowState(list.loading, list.error, suppliers.length === 0, 'No suppliers yet. Add one above, or import them on the Integrations page.') ? (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
-                  No suppliers yet. Add one above.
+                <td colSpan={4} role="status" className="px-4 py-6 text-center text-slate-500">
+                  {rowState(list.loading, list.error, suppliers.length === 0, 'No suppliers yet. Add one above, or import them on the Integrations page.')}
                 </td>
               </tr>
             ) : (

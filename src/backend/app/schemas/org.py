@@ -11,6 +11,7 @@ class OrganizationBase(BaseModel):
     currency: str = "MYR"
     timezone: str = "Asia/Kuala_Lumpur"
     is_active: bool = True
+    tax_id: Optional[str] = None
 
 
 class OrganizationCreate(OrganizationBase):
@@ -22,6 +23,7 @@ class OrganizationUpdate(BaseModel):
     currency: Optional[str] = None
     timezone: Optional[str] = None
     is_active: Optional[bool] = None
+    tax_id: Optional[str] = None
 
 
 class OrganizationRead(OrganizationBase):

@@ -29,3 +29,6 @@ src/data/external/
 rendered_pages/
 .manual_verify/
 .pytest_cache/
+.env.production
+Dockerfile.localtest
+.ci-ca.crt

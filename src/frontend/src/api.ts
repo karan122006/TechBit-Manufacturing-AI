@@ -32,15 +32,21 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers,
   })
 
-  if (res.status === 401) {
+  if (res.status === 401 && token) {
+    // A signed-in session ended (expired, signed out elsewhere, or the password changed).
     setToken(null)
     window.location.reload()
-    throw new Error('Session expired. Please log in again.')
+    throw new Error('Session expired. Please sign in again.')
   }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new Error(err.detail || `Request failed (${res.status})`)
+    const d = err.detail
+    const text = typeof d === 'string' ? d
+      : Array.isArray(d) ? d.map((x: any) => x.msg || String(x)).join('; ')
+      : d && typeof d === 'object' ? (d.message || d.code || JSON.stringify(d))
+      : ''
+    throw new Error(text || `Request failed (${res.status})`)
   }
 
   if (res.status === 204) {

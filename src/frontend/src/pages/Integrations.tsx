@@ -4,6 +4,7 @@ import { api } from '../api'
 export default function Integrations() {
   const [msg, setMsg] = useState('')
   const [deadlineResult, setDeadlineResult] = useState<any>(null)
+  const [imported, setImported] = useState<{ what: string; file: string; r: any } | null>(null)
   const supplierFileRef = useRef<HTMLInputElement>(null)
   const poFileRef = useRef<HTMLInputElement>(null)
 
@@ -35,14 +36,26 @@ export default function Integrations() {
   }
 
   async function uploadImport(path: string, file: File) {
+    setMsg('')
+    setImported(null)
     try {
       const form = new FormData()
       form.append('file', file)
       const res = await api.postForm(path, form)
-      setMsg(`Import complete: ${JSON.stringify(res)}`)
+      const what = path.endsWith('suppliers') ? 'Suppliers' : path.endsWith('purchase-orders') ? 'Purchase orders' : 'Goods receipts'
+      setImported({ what, file: file.name, r: res })
     } catch (e: any) {
       setMsg(`Import error: ${e.message}`)
     }
+  }
+
+  function importSummary(r: any): string {
+    const parts: string[] = []
+    if (r.created !== undefined) parts.push(`${r.created} added`, `${r.updated} updated`)
+    if (r.pos_created !== undefined) parts.push(`${r.pos_created} purchase orders added`)
+    if (r.grns_created !== undefined) parts.push(`${r.grns_created} goods receipts added`)
+    if (r.skipped_existing) parts.push(`${r.skipped_existing} already here, skipped`)
+    return parts.join(' · ')
   }
 
   async function runDeadlines() {
@@ -72,11 +85,36 @@ export default function Integrations() {
         </div>
       )}
 
+      {imported && (
+        <section className="card p-5" aria-live="polite" aria-labelledby="import-result-h">
+          <h2 id="import-result-h" className="text-[15px] font-semibold text-slate-900">{imported.what} from {imported.file}</h2>
+          <p className="mt-1 text-sm text-slate-700">{importSummary(imported.r)}</p>
+          {imported.r.columns_recognised && (
+            <p className="mt-3 text-xs text-slate-600">
+              Read columns: {Object.entries(imported.r.columns_recognised).map(([f, h]) => `${h} → ${f.replace(/_/g, ' ')}`).join(', ')}
+              {imported.r.header_row > 1 && ` (header found on row ${imported.r.header_row})`}
+            </p>
+          )}
+          {imported.r.columns_ignored?.length > 0 && (
+            <p className="mt-1 text-xs text-slate-500">Not used: {imported.r.columns_ignored.join(', ')}</p>
+          )}
+          {imported.r.errors?.length > 0 && (
+            <div className="mt-3">
+              <p className="text-sm font-medium text-amber-800">{imported.r.errors.length} {imported.r.errors.length === 1 ? 'row needs' : 'rows need'} fixing in the file:</p>
+              <ul className="mt-1 list-disc pl-5 text-sm text-slate-700 space-y-0.5">
+                {imported.r.errors.slice(0, 20).map((e: string, i: number) => <li key={i}>{e}</li>)}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Excel / CSV Import */}
       <div className="card p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-3">Import from Excel or CSV</h2>
         <p className="text-xs text-slate-500 mb-4">
-          Import master data from your existing accounting software exports — no retyping needed.
+          Upload an export from AutoCount, SQL Account or your own spreadsheet. Column names are recognised
+          automatically, and importing the same file twice adds nothing twice.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="border border-slate-200 rounded-lg p-4">
@@ -92,7 +130,7 @@ export default function Integrations() {
               className="text-xs"
             />
             <div className="text-xs text-slate-500 mt-2">
-              Columns: name, tax_id, contact_email
+              AutoCount creditor listing, SQL Account supplier list, or columns like name, code, tax ID, email
             </div>
           </div>
 
@@ -109,7 +147,7 @@ export default function Integrations() {
               className="text-xs"
             />
             <div className="text-xs text-slate-500 mt-2">
-              Columns: po_number, supplier_name, ordered_at, description, qty_ordered, uom, unit_price
+              One row per PO line: PO number, supplier code or name, date, item code, quantity, unit price
             </div>
           </div>
 
@@ -125,7 +163,7 @@ export default function Integrations() {
               className="text-xs"
             />
             <div className="text-xs text-slate-500 mt-2">
-              Columns: grn_number, po_number, received_at, qty_received, [qty_accepted], [qty_rejected], [uom] (admin/controller only)
+              One row per line: GRN number, PO number, item code or line number, quantity received, rejected (admin or controller)
             </div>
           </div>
         </div>

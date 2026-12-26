@@ -36,15 +36,14 @@ ALLOWED_MIME_TYPES = {
     "image/png": [".png"],
     "image/jpeg": [".jpg", ".jpeg"],
 }
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_FILE_SIZE_BYTES = settings.max_upload_mb * 1024 * 1024
 CONFIDENCE_FIELD_FLOOR = Decimal("0.75")  # Below this enters review
 CONFIDENCE_DOC_GATE = Decimal("0.90")
 
 
 def get_uploads_dir(org_id: UUID) -> Path:
     """Get the upload directory for an organization inside the workspace."""
-    base_dir = Path(settings.database_url.replace("sqlite:///", "")).parent
-    uploads_dir = base_dir / "uploads" / str(org_id)
+    uploads_dir = settings.uploads_root / str(org_id)
     uploads_dir.mkdir(parents=True, exist_ok=True)
     return uploads_dir
 

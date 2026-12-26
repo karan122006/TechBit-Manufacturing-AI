@@ -94,22 +94,33 @@ Each step is a small, separately tested slice. Behaviour is pinned first (charac
 | B2 | upload-and-process reported awaiting_approval with control exceptions open | Fixed (test fails on old code) |
 | C1 | Benchmark scorer read the wrong "expected total" (largest d.dd number anywhere) | Per-dataset total field + app money parser; review reasons reported. Katanaml totals 0% → 96% (also fixed: net/tax/gross totals row), Czech 2% → 48% |
 
+### Done (launch readiness, 2026-12-26)
+
+| # | Slice | Result |
+|---|---|---|
+| H1 | Hosting: PostgreSQL, Alembic migrations, Docker images + compose, CI on SQLite and PostgreSQL | Whole suite passes on both engines; migrations are the only way the hosted schema changes (test keeps them equal to the models) |
+| H2 | Company isolation | Every route that takes an id is called with another company's ids (test fails on a new unfilled route). Fixed: match result readable across companies, match-line results crashing with no company check, any member able to make themselves admin |
+| H3 | Accounts | Company sign-up, invitations, password reset/change (other sessions end), per-address sign-in limit, request size limit |
+| H4 | Accounting imports | AutoCount / SQL Account / spreadsheet column names, report headers, day-first dates; supplier accounting code; exports post only approved invoices |
+| H5 | MyInvois | Check the e-invoice (status, amount, number, both TINs) and reject within 72 hours; off until credentials are set |
+| H6 | Subscriptions | Trial, paid-until, grace, read-only when lapsed; staff record payments |
+| H7 | Background worker | Batch uploads queued for `python -m app.worker` in hosted mode; resumable, one worker per job |
+| A5 | Frontend data layer (first part) | `useApi` / `rowState`: pages say "Loading…" or the error instead of an empty list; Review split (CapturedData) |
+| E1 | Czech totals | Phone, account and reference numbers and dates are never totals; Czech total labels. Czech total accuracy 40.4% -> 67.7% (100 docs), false accepts still 0 |
+
 ### Next
 
 | # | Slice | Why |
 |---|---|---|
 | A4 | Retire the legacy money reader in `field_parser` once the row reader agrees on all fixtures | One money reader |
-| A5 | Frontend data layer: shared `useInvoice`/`useInvoices` hooks with loading/error state; split `Review.tsx` | Consistent "processing" feedback on every page |
-| E1 | Czech invoices: long identifiers (bank account, variable symbol) read as the total | Remaining Czech total misses (all caught by review, none accepted) |
-| E2 | Re-run the full C1 benchmark (all datasets, 100 docs each) and replace `docs/layout_repair_c1_results.json` | Published numbers predate the scorer fix |
+| A5b | Move the remaining pages (Invoices, Exceptions, POs, GRNs) to `useApi` | Same loading/error behaviour everywhere |
+| V1 | Validate the AutoCount / SQL Account import names on real customer exports; MyInvois sandbox run with real credentials | Both are built to the published layouts and tested against fakes |
+| B1 | Online card/FPX payment for subscriptions | Manual recording is fine for the first customers |
 
 ### Later (when customers require it)
 
 | Trigger | Change |
 |---|---|
-| More than one company on one server, or cloud hosting | Postgres instead of SQLite; row-level org scoping test on every query |
-| Uploads of many invoices at once | Background job queue for OCR and assessment; UI polls job status |
-| Malaysia e-invoicing (MyInvois) go-live for customers | Integration adapter in `integrations`, behind the same findings model |
 | A second country goes live | Its tax pack + vocabulary + 20 fixtures + holdout set before launch |
 
 **Not doing:** microservices, a rewrite, or a new framework. The current stack fits the product; the problems are duplication and oversized functions, which slices fix.

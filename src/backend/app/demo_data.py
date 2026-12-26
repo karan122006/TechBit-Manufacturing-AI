@@ -491,6 +491,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true", help="Regenerate demo org only (other orgs untouched)")
     args = parser.parse_args()
+    from app.config import settings
+
+    if settings.is_production:
+        raise SystemExit("Refusing to generate demo data in a production database.")
     db = SessionLocal()
     try:
         print("Demo data:", generate_demo_data(db, force=args.force))

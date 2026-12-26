@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import EInvoiceCard, { EInvoice } from './EInvoiceCard'
 
 // Shape returned by GET /invoices/{id}/decision (backend: services/payment_decision.py)
 type Amounts = { subtotal: string | null; tax?: string | null; total?: string | null; tax_note?: string | null }
@@ -23,6 +24,7 @@ export interface Decision {
   open_exceptions: { id: string; type: string; reason: string; amount_at_risk: string | null }[]
   payment: { pay_to: string | null; due_date: string | null; role: string | null; limit: string | null; within_limit: boolean }
   trail: { at: string | null; action: string; actor: string; reason: string | null }[]
+  einvoice?: EInvoice
 }
 
 const num = (v: string | null | undefined) => Number(v || 0)
@@ -264,6 +266,10 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
         </div>
 
         <aside className="flex-[1_1_320px] min-w-0 space-y-5">
+          {d.einvoice && (
+            <EInvoiceCard key={`${invoiceId}-${refreshKey}`} invoiceId={invoiceId} initial={d.einvoice}
+              canReject={['admin', 'controller', 'manager'].includes(d.payment.role || '')} onChanged={load} />
+          )}
           <section className="card p-5 space-y-2.5 text-sm">
             <h3 className="text-base font-semibold text-slate-900">If you approve</h3>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Pay</span><b className="text-emerald-700">{money(r.pay_amount, ccy)}</b></div>

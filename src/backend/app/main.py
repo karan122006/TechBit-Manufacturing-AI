@@ -2,12 +2,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, dashboard, documents, entities, exceptions, goods_receipts, integrations, matching, orgs, payments, purchase_orders, suppliers, uom, users
-from app.config import settings
+from app.api import auth, dashboard, platform, documents, entities, exceptions, goods_receipts, integrations, matching, orgs, payments, purchase_orders, suppliers, uom, users
+from app.config import check_production_settings, settings
 from app.database import engine, init_db
 from app.models.base import Base
 
-# Create database tables on startup
+_problems = check_production_settings(settings)
+if _problems:
+    raise RuntimeError("Unsafe production settings: " + "; ".join(_problems))
+
+# Bring the database schema up to date on startup
 init_db()
 
 app = FastAPI(
@@ -20,11 +24,25 @@ app = FastAPI(
 # CORS middleware for frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def limit_request_size(request, call_next):
+    """Refuse oversized bodies before they are read into memory (the web server has its own limit too)."""
+    from fastapi.responses import JSONResponse
+
+    length = request.headers.get("content-length")
+    if length and length.isdigit():
+        mb = 1024 * 1024
+        limit = settings.max_upload_mb * mb * (20 if request.url.path.endswith("/batch-upload") else 1) + 2 * mb
+        if int(length) > limit:
+            return JSONResponse(status_code=413, content={"detail": f"File too large (limit {settings.max_upload_mb} MB per file)"})
+    return await call_next(request)
+
 
 # Include API routers
 app.include_router(auth.router, prefix="/api/v1")
@@ -46,6 +64,7 @@ app.include_router(integrations.admin_router, prefix="/api/v1")
 app.include_router(entities.custom_fields_router, prefix="/api/v1")
 app.include_router(entities.entities_router, prefix="/api/v1")
 app.include_router(entities.invoice_entities_router, prefix="/api/v1")
+app.include_router(platform.router, prefix="/api/v1")
 
 
 @app.get("/")

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Optional
@@ -25,6 +26,7 @@ from app.models.goods_receipt import GoodsReceipt, GoodsReceiptLine
 from app.models.invoice import Invoice, InvoiceLine
 from app.models.purchase_order import PurchaseOrder, PurchaseOrderLine
 from app.models.supplier import Supplier
+from app.services.import_columns import normalise, parse_date, parse_number
 from app.services.purchase_order import create_purchase_order
 
 
@@ -88,137 +90,114 @@ def to_xlsx_bytes(headers: list[str], rows: list[list[Any]]) -> bytes:
 # ---------------------------------------------------------------------------
 
 
+def _report(norm: dict[str, Any], **counts: Any) -> dict[str, Any]:
+    return {**counts, "columns_recognised": norm.get("recognised", {}), "columns_ignored": norm.get("ignored", []),
+            "header_row": norm.get("header_row")}
+
+
+def _find_supplier(db: Session, org_id: UUID, code: str = "", name: str = "", supplier_id: str = "") -> Optional[Supplier]:
+    q = db.query(Supplier).filter(Supplier.org_id == org_id)
+    if supplier_id:
+        try:
+            hit = q.filter(Supplier.id == UUID(supplier_id)).first()
+            if hit:
+                return hit
+        except ValueError:
+            pass
+    if code:
+        hit = q.filter(Supplier.accounting_code == code.strip()).first()
+        if hit:
+            return hit
+    if name:
+        return q.filter(Supplier.display_name.ilike(name.strip())).first()
+    return None
+
+
 def import_suppliers_from_tabular(
     db: Session, org_id: UUID, file_bytes: bytes, filename: str, actor_id: Optional[UUID] = None
 ) -> dict[str, Any]:
-    """Import suppliers from CSV/Excel. Expects column 'name' or 'supplier_name'."""
-    rows = read_tabular_file(file_bytes, filename)
-    created = 0
-    updated = 0
+    """Import suppliers (creditors) from CSV/Excel, including AutoCount and SQL Account exports.
+
+    Matched by accounting code, then by name; existing suppliers get missing details filled in.
+    """
+    norm = normalise(file_bytes, filename, "supplier")
+    if norm.get("error"):
+        return _report(norm, created=0, updated=0, errors=[norm["error"]])
+    created = updated = 0
     errors: list[str] = []
-
-    for idx, row in enumerate(rows, start=2):
-        name = row.get("name") or row.get("supplier_name") or row.get("display_name")
+    for row in norm["rows"]:
+        name = row.get("name", "").strip()
+        code = row.get("code", "").strip()
         if not name:
-            errors.append(f"Row {idx}: missing supplier name")
+            errors.append(f"Row {row['_row']}: missing supplier name")
             continue
-
-        existing = (
-            db.query(Supplier)
-            .filter(Supplier.org_id == org_id, Supplier.display_name.ilike(name.strip()))
-            .first()
-        )
-        tax_id = row.get("tax_id") or row.get("sst_number") or row.get("gstin")
-        email = row.get("email") or row.get("contact_email")
-        bank_last4 = (row.get("bank_account_last4") or row.get("bank_last4") or "")[-4:] or None
-
-        if existing:
-            if tax_id:
-                existing.tax_id = tax_id
-            if email:
-                existing.contact_email = email
+        sup = _find_supplier(db, org_id, code=code, name=name)
+        bank = re.sub(r"\D", "", row.get("bank_last4", ""))[-4:] or None
+        details = {
+            "accounting_code": code or None, "legal_name": row.get("legal_name") or None,
+            "tax_id": row.get("tax_id") or None, "sst_number": row.get("sst_number") or None,
+            "contact_email": row.get("email") or None, "bank_last4": bank,
+        }
+        if sup:
+            for k, v in details.items():
+                if v and k != "bank_last4":  # bank details change only through the supplier screen
+                    setattr(sup, k, v)
             updated += 1
         else:
-            s = Supplier(
-                org_id=org_id,
-                display_name=name.strip(),
-                tax_id=tax_id or None,
-                contact_email=email or None,
-                bank_last4=bank_last4,
-                is_active=True,
-            )
-            db.add(s)
+            db.add(Supplier(org_id=org_id, display_name=name, is_active=True, **details))
             created += 1
-
     db.commit()
-    return {"created": created, "updated": updated, "errors": errors}
+    return _report(norm, created=created, updated=updated, errors=errors)
 
 
 def import_pos_from_tabular(
     db: Session, org_id: UUID, file_bytes: bytes, filename: str, actor_id: Optional[UUID] = None
 ) -> dict[str, Any]:
-    """Import purchase orders from CSV/Excel.
+    """Import purchase orders from CSV/Excel, including AutoCount and SQL Account PO exports.
 
-    Expected columns (case-insensitive, flexible names supported):
-      po_number, supplier_name (or supplier_id), ordered_at (YYYY-MM-DD),
-      description, qty_ordered, uom, unit_price, [delivery_date], [currency]
-
-    Multiple rows with the same po_number become line items of one PO.
+    One row per PO line; rows with the same PO number become one PO. A PO number that already exists
+    is skipped (imports can be repeated). The supplier is found by accounting code, then name, and
+    created when it does not exist yet.
     """
-    rows = read_tabular_file(file_bytes, filename)
+    norm = normalise(file_bytes, filename, "po")
+    if norm.get("error"):
+        return _report(norm, pos_created=0, errors=[norm["error"]])
     grouped: dict[str, list[dict[str, str]]] = {}
+    for row in norm["rows"]:
+        grouped.setdefault(row["po_number"].strip(), []).append(row)
+
     errors: list[str] = []
-
-    for idx, row in enumerate(rows, start=2):
-        po_num = row.get("po_number") or row.get("po_no") or row.get("PO Number")
-        if not po_num:
-            errors.append(f"Row {idx}: missing po_number")
-            continue
-        grouped.setdefault(po_num, []).append(row)
-
-    pos_created = 0
+    pos_created = skipped = 0
     for po_num, prows in grouped.items():
-        # Skip if PO number already exists in this org (idempotent import)
-        existing = (
-            db.query(PurchaseOrder)
-            .filter(PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == po_num)
-            .first()
-        )
-        if existing:
+        if db.query(PurchaseOrder).filter(PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == po_num).first():
+            skipped += 1
             continue
-
         first = prows[0]
-        # Resolve supplier
-        supplier_id_str = first.get("supplier_id")
-        supplier_name = first.get("supplier_name") or first.get("supplier")
-        supplier = None
-        if supplier_id_str:
-            try:
-                supplier = db.query(Supplier).filter(Supplier.id == UUID(supplier_id_str), Supplier.org_id == org_id).first()
-            except ValueError:
-                pass
-        if not supplier and supplier_name:
-            supplier = (
-                db.query(Supplier)
-                .filter(Supplier.org_id == org_id, Supplier.display_name.ilike(supplier_name.strip()))
-                .first()
-            )
-        if not supplier and supplier_name:
-            # Auto-create supplier from import
-            supplier = Supplier(org_id=org_id, display_name=supplier_name.strip(), is_active=True)
+        code, name = first.get("supplier_code", "").strip(), first.get("supplier_name", "").strip()
+        supplier = _find_supplier(db, org_id, code=code, name=name, supplier_id=first.get("supplier_id", ""))
+        if not supplier and (name or code):
+            supplier = Supplier(org_id=org_id, display_name=name or code, accounting_code=code or None, is_active=True)
             db.add(supplier)
             db.flush()
-
         if not supplier:
-            errors.append(f"PO {po_num}: supplier not found")
+            errors.append(f"PO {po_num}: no supplier code or name")
             continue
-
-        ordered_at_str = first.get("ordered_at") or first.get("date") or first.get("po_date") or date.today().isoformat()
-        try:
-            ordered_at = date.fromisoformat(ordered_at_str[:10])
-        except ValueError:
-            ordered_at = date.today()
-
-        delivery_date = None
-        if first.get("delivery_date"):
-            try:
-                delivery_date = date.fromisoformat(first["delivery_date"][:10])
-            except ValueError:
-                pass
 
         lines = []
         total = Decimal("0")
-        for pr in prows:
-            try:
-                qty = Decimal(str(pr.get("qty_ordered") or pr.get("quantity") or pr.get("qty") or "0"))
-                price = Decimal(str(pr.get("unit_price") or pr.get("price") or "0"))
-            except Exception:
-                errors.append(f"PO {po_num}: invalid qty/price in line")
+        bad = False
+        for n, pr in enumerate(prows, start=1):
+            qty, price = parse_number(pr.get("qty")), parse_number(pr.get("unit_price"))
+            if qty is None or price is None:
+                errors.append(f"PO {po_num} row {pr['_row']}: quantity or unit price missing")
+                bad = True
                 continue
             amount = (qty * price).quantize(Decimal("0.01"))
             total += amount
+            ln = parse_number(pr.get("line_no"))
             lines.append({
-                "description": pr.get("description") or pr.get("item") or "Item",
+                "line_no": int(ln) if ln is not None and ln == ln.to_integral() and ln > 0 else n,
+                "description": pr.get("description") or pr.get("sku") or "Item",
                 "sku": pr.get("sku") or None,
                 "supplier_item_code": pr.get("supplier_item_code") or None,
                 "qty_ordered": float(qty),
@@ -226,23 +205,24 @@ def import_pos_from_tabular(
                 "unit_price": float(price),
                 "amount": float(amount),
             })
+        if not lines or bad:
+            errors.append(f"PO {po_num}: not imported (fix the lines above and import again)")
+            continue
+        if len({l["line_no"] for l in lines}) != len(lines):
+            for n, l in enumerate(lines, start=1):
+                l["line_no"] = n
 
-        po = create_purchase_order(
-            db=db,
-            org_id=org_id,
-            supplier_id=supplier.id,
-            po_number=po_num,
-            ordered_at=ordered_at,
-            currency=(first.get("currency") or "MYR").upper(),
+        create_purchase_order(
+            db=db, org_id=org_id, supplier_id=supplier.id, po_number=po_num,
+            ordered_at=parse_date(first.get("ordered_at")) or date.today(),
+            currency=(first.get("currency") or "MYR").upper()[:3],
             total_amount=float(total),
-            delivery_date=delivery_date,
+            delivery_date=parse_date(first.get("delivery_date")),
             payment_terms=first.get("payment_terms") or None,
-            actor_id=actor_id,
-            lines=lines,
+            actor_id=actor_id, lines=lines,
         )
         pos_created += 1
-
-    return {"pos_created": pos_created, "errors": errors}
+    return _report(norm, pos_created=pos_created, skipped_existing=skipped, errors=errors)
 
 
 # ---------------------------------------------------------------------------
@@ -252,8 +232,8 @@ def import_pos_from_tabular(
 
 def export_suppliers(db: Session, org_id: UUID) -> tuple[list[str], list[list[Any]]]:
     sups = db.query(Supplier).filter(Supplier.org_id == org_id).all()
-    headers = ["name", "tax_id", "contact_email", "bank_last4", "is_active"]
-    rows = [[s.display_name, s.tax_id, s.contact_email, s.bank_last4, s.is_active] for s in sups]
+    headers = ["name", "code", "tax_id", "sst_number", "contact_email", "bank_last4", "is_active"]
+    rows = [[s.display_name, s.accounting_code, s.tax_id, s.sst_number, s.contact_email, s.bank_last4, s.is_active] for s in sups]
     return headers, rows
 
 
@@ -358,13 +338,33 @@ class TallyConnector:
 # ---------------------------------------------------------------------------
 
 
+# Only invoices a person approved go into the accounting software; the rest are still being checked.
+POSTABLE_STATUSES = ("approved", "scheduled_for_payment", "partially_paid", "paid", "overdue")
+
+
+def _postable_invoices(db: Session, org_id: UUID) -> list[Invoice]:
+    return (
+        db.query(Invoice)
+        .filter(Invoice.org_id == org_id, Invoice.status.in_(POSTABLE_STATUSES))
+        .order_by(Invoice.invoice_date)
+        .all()
+    )
+
+
+def _creditor_code(sup: Optional[Supplier], fallback: str = "") -> str:
+    """The supplier's code in the accounting software; old records without one fall back as before."""
+    if sup is None:
+        return fallback
+    return sup.accounting_code or (sup.tax_id or fallback or sup.display_name)[:15]
+
+
 class AutoCountConnector:
     """AutoCount Accounting purchase invoice CSV export."""
 
     name = "autocount"
 
     def export_purchase_invoices_csv(self, db: Session, org_id: UUID) -> bytes:
-        invs = db.query(Invoice).filter(Invoice.org_id == org_id).all()
+        invs = _postable_invoices(db, org_id)
         headers = ["DocNo", "DocDate", "SupplierCode", "SupplierName", "CurrencyCode", "NetTotal", "TaxAmount", "Total", "Description"]
         rows = []
         for inv in invs:
@@ -372,7 +372,7 @@ class AutoCountConnector:
             rows.append([
                 inv.invoice_number,
                 inv.invoice_date.isoformat() if inv.invoice_date else date.today().isoformat(),
-                (sup.tax_id or "")[:12] if sup else "",
+                _creditor_code(sup),
                 sup.display_name if sup else "",
                 inv.currency or "MYR",
                 inv.subtotal if inv.subtotal is not None else (inv.total or 0),
@@ -385,7 +385,7 @@ class AutoCountConnector:
     def export_suppliers_csv(self, db: Session, org_id: UUID) -> bytes:
         sups = db.query(Supplier).filter(Supplier.org_id == org_id).all()
         headers = ["SupplierCode", "Name", "TaxRegistrationNo", "EmailAddress"]
-        rows = [[(s.tax_id or s.display_name[:10])[:20], s.display_name, s.tax_id or "", s.contact_email or ""] for s in sups]
+        rows = [[s.accounting_code or (s.tax_id or s.display_name[:10])[:20], s.display_name, s.tax_id or "", s.contact_email or ""] for s in sups]
         return to_csv_bytes(headers, rows)
 
 
@@ -395,7 +395,7 @@ class SQLAccountConnector:
     name = "sqlaccount"
 
     def export_purchase_invoices_csv(self, db: Session, org_id: UUID) -> bytes:
-        invs = db.query(Invoice).filter(Invoice.org_id == org_id).all()
+        invs = _postable_invoices(db, org_id)
         headers = ["InvoiceNo", "InvoiceDate", "CreditorCode", "CreditorName", "CurrCode", "SubTotal", "GSTAmount", "Total", "Memo"]
         rows = []
         for inv in invs:
@@ -403,7 +403,7 @@ class SQLAccountConnector:
             rows.append([
                 inv.invoice_number,
                 inv.invoice_date.isoformat() if inv.invoice_date else date.today().isoformat(),
-                (sup.tax_id or "SUPP")[:15] if sup else "SUPP",
+                _creditor_code(sup, "SUPP"),
                 sup.display_name if sup else "",
                 inv.currency or "MYR",
                 inv.subtotal if inv.subtotal is not None else (inv.total or 0),
@@ -417,44 +417,62 @@ class SQLAccountConnector:
 def import_grns_from_tabular(
     db: Session, org_id: UUID, file_bytes: bytes, filename: str, actor_id: Optional[UUID] = None
 ) -> dict[str, Any]:
-    """Import goods receipts from CSV/Excel into GRNs + quality inspections."""
+    """Import goods receipts (GRNs) with their inspection results from CSV/Excel.
+
+    Includes AutoCount and SQL Account goods-received exports, where the PO number is in the
+    "transferred from" column. Lines link to PO lines by line number, then item code; a line that
+    cannot be linked is reported, never guessed.
+    """
     from app.models.goods_receipt import GoodsReceipt, GoodsReceiptLine, QualityInspection
     from app.services.audit import create_audit_entry, get_last_audit_hash
 
-    rows = read_tabular_file(file_bytes, filename)
+    norm = normalise(file_bytes, filename, "grn")
+    if norm.get("error"):
+        return _report(norm, grns_created=0, errors=[norm["error"]])
     grouped: dict[str, list[dict[str, str]]] = {}
+    for row in norm["rows"]:
+        grouped.setdefault(row["grn_number"].strip(), []).append(row)
+
     errors: list[str] = []
-
-    for idx, row in enumerate(rows, start=2):
-        grn_no = row.get("grn_number") or row.get("grn_no") or row.get("grn")
-        if not grn_no:
-            errors.append(f"Row {idx}: missing grn_number")
-            continue
-        grouped.setdefault(grn_no, []).append(row)
-
-    created = 0
+    created = skipped = 0
     for grn_no, grows in grouped.items():
-        existing = db.query(GoodsReceipt).filter(
-            GoodsReceipt.org_id == org_id, GoodsReceipt.grn_number == grn_no
-        ).first()
-        if existing:
+        if db.query(GoodsReceipt).filter(GoodsReceipt.org_id == org_id, GoodsReceipt.grn_number == grn_no).first():
+            skipped += 1
             continue
-
         first = grows[0]
-        po_no = first.get("po_number") or first.get("po_no")
-        po = db.query(PurchaseOrder).filter(
-            PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == po_no
-        ).first() if po_no else None
+        po_no = first.get("po_number", "").strip()
+        po = db.query(PurchaseOrder).filter(PurchaseOrder.org_id == org_id, PurchaseOrder.po_number == po_no).first() if po_no else None
         if not po:
-            errors.append(f"GRN {grn_no}: PO {po_no} not found")
+            errors.append(f"GRN {grn_no}: PO {po_no or '(none given)'} not found; import the PO first")
             continue
 
-        rec_at_str = first.get("received_at") or ""
-        try:
-            rec_at = datetime.fromisoformat(rec_at_str) if rec_at_str else datetime.now(timezone.utc)
-        except ValueError:
-            rec_at = datetime.now(timezone.utc)
+        links = []
+        for gr in grows:
+            po_line = None
+            ln = parse_number(gr.get("line_no"))
+            if ln is not None and ln == ln.to_integral():
+                po_line = next((l for l in po.lines if l.line_no == int(ln)), None)
+            if not po_line and gr.get("sku"):
+                po_line = next((l for l in po.lines if (l.sku or "").lower() == gr["sku"].strip().lower()), None)
+            if not po_line and len(po.lines) == 1:
+                po_line = po.lines[0]
+            if not po_line:
+                errors.append(f"GRN {grn_no} row {gr['_row']}: cannot tell which PO line this is (give the line number or item code)")
+                continue
+            qty_rec = parse_number(gr.get("qty_received"))
+            if qty_rec is None:
+                errors.append(f"GRN {grn_no} row {gr['_row']}: quantity received missing")
+                continue
+            qty_rej = parse_number(gr.get("qty_rejected")) or Decimal("0")
+            qty_acc = parse_number(gr.get("qty_accepted"))
+            if qty_acc is None:
+                qty_acc = qty_rec - qty_rej
+            links.append((gr, po_line, qty_rec, qty_acc, qty_rej))
+        if not links:
+            continue
 
+        rec_date = parse_date(first.get("received_at"))
+        rec_at = datetime(rec_date.year, rec_date.month, rec_date.day, tzinfo=timezone.utc) if rec_date else datetime.now(timezone.utc)
         grn = GoodsReceipt(
             org_id=org_id, po_id=po.id, grn_number=grn_no, received_at=rec_at,
             delivery_reference=first.get("delivery_reference") or None,
@@ -463,56 +481,23 @@ def import_grns_from_tabular(
         )
         db.add(grn)
         db.flush()
-
-        for gr in grows:
-            po_line = None
-            pl_no = gr.get("po_line_no") or gr.get("line_no")
-            if pl_no and str(pl_no).isdigit():
-                po_line = next((l for l in po.lines if l.line_no == int(pl_no)), None)
-            if not po_line and gr.get("sku"):
-                po_line = next((l for l in po.lines if (l.sku or "").lower() == gr["sku"].lower()), None)
-            if not po_line and po.lines:
-                po_line = po.lines[0]
-            if not po_line:
-                errors.append(f"GRN {grn_no}: no PO line to link")
-                continue
-
-            try:
-                qty_rec = Decimal(str(gr.get("qty_received") or gr.get("qty") or "0"))
-                qty_acc = Decimal(str(gr.get("qty_accepted") or gr.get("accepted") or str(qty_rec)))
-                qty_rej = Decimal(str(gr.get("qty_rejected") or gr.get("rejected") or "0"))
-            except Exception:
-                errors.append(f"GRN {grn_no}: invalid quantity")
-                continue
-
-            qty_pend = max(qty_rec - qty_acc - qty_rej, Decimal("0"))
-            grn_line = GoodsReceiptLine(
-                grn_id=grn.id, po_line_id=po_line.id,
-                qty_received=float(qty_rec), uom=(gr.get("uom") or po_line.uom or "pieces"),
-            )
+        for gr, po_line, qty_rec, qty_acc, qty_rej in links:
+            grn_line = GoodsReceiptLine(grn_id=grn.id, po_line_id=po_line.id, qty_received=float(qty_rec),
+                                        uom=(gr.get("uom") or po_line.uom or "pieces"))
             db.add(grn_line)
             db.flush()
-
-            insp = QualityInspection(
-                grn_line_id=grn_line.id,
-                qty_inspected=float(qty_rec),
-                qty_accepted=float(qty_acc),
-                qty_rejected=float(qty_rej),
-                qty_pending=float(qty_pend),
-                inspection_date=rec_at.date(),
-                inspected_by=actor_id,
-                notes="Imported from spreadsheet",
-            )
-            db.add(insp)
-
-        prev_hash = get_last_audit_hash(db, org_id)
+            db.add(QualityInspection(
+                grn_line_id=grn_line.id, qty_inspected=float(qty_rec), qty_accepted=float(qty_acc),
+                qty_rejected=float(qty_rej), qty_pending=float(max(qty_rec - qty_acc - qty_rej, Decimal("0"))),
+                inspection_date=rec_at.date(), inspected_by=actor_id, notes="Imported from spreadsheet",
+            ))
         create_audit_entry(
             db=db, org_id=org_id, actor_type="user", actor_id=str(actor_id) if actor_id else "system",
             action="grn.imported", entity_type="goods_receipt", entity_id=str(grn.id),
-            before=None, after={"grn_number": grn_no, "po_id": str(po.id), "lines": len(grows)},
-            reason="GRN imported from spreadsheet", prev_hash=prev_hash, hash_value="",
+            before=None, after={"grn_number": grn_no, "po_id": str(po.id), "lines": len(links)},
+            reason="GRN imported from spreadsheet", prev_hash=get_last_audit_hash(db, org_id), hash_value="",
         )
         created += 1
 
     db.commit()
-    return {"grns_created": created, "errors": errors}
+    return _report(norm, grns_created=created, skipped_existing=skipped, errors=errors)

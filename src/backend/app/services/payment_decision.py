@@ -228,6 +228,7 @@ def build_decision(db: Session, inv: Invoice, role: Optional[str] = None) -> dic
             "within_limit": approve_amount <= limit,
         },
         "trail": trail,
+        "einvoice": _einvoice_summary(db, inv),
     }
 
 
@@ -282,3 +283,9 @@ def decide(db: Session, inv: Invoice, actor_id: UUID, role: str, action: str, co
         raise DecisionError(400, str(e))
     db.refresh(inv)
     return build_decision(db, inv, role)
+
+
+def _einvoice_summary(db: Session, inv: Invoice) -> dict[str, Any]:
+    from app.services.einvoice import summary
+
+    return summary(db, inv)

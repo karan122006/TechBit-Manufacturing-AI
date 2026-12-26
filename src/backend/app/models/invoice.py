@@ -1,5 +1,5 @@
 """Document and invoice models."""
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -56,6 +56,11 @@ class Invoice(Base):
     due_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     payment_terms: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     myinvois_uid: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    # What MyInvois says about that e-invoice (filled by an e-invoice check)
+    myinvois_validated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    myinvois_checked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    myinvois_rejected_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    myinvois_reject_reason: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     myinvois_status: Mapped[Optional[str]] = mapped_column(String(30), default="not_submitted", nullable=True)
     tax_rate: Mapped[Optional[float]] = mapped_column(Numeric(6, 5), nullable=True)
     tax_country: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)

@@ -13,6 +13,8 @@ import Matching from './pages/Matching'
 import Exceptions from './pages/Exceptions'
 import Payments from './pages/Payments'
 import Integrations from './pages/Integrations'
+import Team from './pages/Team'
+import AccountLink, { linkFromLocation } from './pages/AccountLink'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -21,6 +23,7 @@ export default function App() {
   const [pageFilter, setPageFilter] = useState<string | undefined>(undefined)
   const [reviewInvoiceId, setReviewInvoiceId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [accountLink, setAccountLink] = useState(linkFromLocation)
 
   useEffect(() => {
     const token = localStorage.getItem('techbit_token')
@@ -51,6 +54,19 @@ export default function App() {
     await loadUser()
   }
 
+  async function handleSignup(f: { full_name: string; email: string; password: string; company: string }) {
+    if (!f.company.trim()) throw new Error('Company name is required')
+    await api.post('/auth/register', { email: f.email, full_name: f.full_name || f.email, password: f.password })
+    const res = await api.post<{ access_token: string }>('/auth/login', { email: f.email, password: f.password })
+    setToken(res.access_token)
+    const base = f.company.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'company'
+    await api.post('/orgs/', { name: f.company.trim(), slug: `${base}-${Math.random().toString(36).slice(2, 7)}` })
+    // sign in again so the session carries the new company
+    const again = await api.post<{ access_token: string }>('/auth/login', { email: f.email, password: f.password })
+    setToken(again.access_token)
+    await loadUser()
+  }
+
   async function handleLogout() {
     try { await api.post('/auth/logout', {}) } catch { /* still clear local session */ }
     setToken(null)
@@ -72,8 +88,12 @@ export default function App() {
     )
   }
 
+  if (accountLink) {
+    return <AccountLink kind={accountLink.kind} token={accountLink.token} onDone={() => setAccountLink(null)} />
+  }
+
   if (!user) {
-    return <Login onLogin={handleLogin} />
+    return <Login onLogin={handleLogin} onSignup={handleSignup} />
   }
 
   return (
@@ -95,6 +115,7 @@ export default function App() {
       {currentPage === 'exceptions' && <Exceptions user={user} filter={pageFilter} onNavigate={navigate} />}
       {currentPage === 'payments' && <Payments />}
       {currentPage === 'integrations' && <Integrations />}
+      {currentPage === 'team' && <Team me={user} />}
     </Layout>
   )
 }
