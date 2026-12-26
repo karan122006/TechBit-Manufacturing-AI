@@ -77,6 +77,32 @@ class ParsedField:
 # ---------------------------------------------------------------------------
 
 
+# Lines that carry contact or payment identifiers, not amounts (any language the vocabulary covers).
+NOT_AMOUNT_CONTEXT_RE = re.compile(
+    r"\b(?:tel(?:efon|ephone)?|phone|fax|mobil|hp|iban|swift|bic|account|acc(?:ount)?\s*no|"
+    r"[uú][cč]et|[cč][ií]slo\s*[uú][cč]tu|v(?:ar(?:iabiln[ií])?)?\.?\s*symbol|konstantn[ií]\s*symbol|"
+    r"spec(?:ifick[yý])?\.?\s*symbol|i[cč]o?|di[cč]|tisk|print(?:ed)?)\b\s*[:.]",
+    re.I,
+)
+
+
+def looks_like_identifier_number(token: str) -> bool:
+    """True for number-shaped text that is not an amount: dates (10.02.2026), long digit runs without
+    separators (phone 051288900, account 8153304599, variable symbol 2025003140), bank-code suffixes
+    (…/2010) and IBAN-like runs. A grouped or decimal number (1 032 790,12) is never refused."""
+    t = token.strip()
+    if re.fullmatch(r"\d{1,2}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{2,4}", t):
+        return True
+    if re.search(r"\d/\d{4}\b", t):
+        return True
+    digits = re.sub(r"\D", "", t)
+    if re.fullmatch(r"\d{7,}", t):
+        return True  # seven or more digits with no separator at all
+    if len(digits) >= 13 and not re.search(r"[.,]\d{1,2}$", t):
+        return True
+    return False
+
+
 def parse_decimal(val: Any) -> Optional[Decimal]:
     if val is None:
         return None
@@ -440,9 +466,9 @@ def parse_header_fields_deterministic(
         m = total_re.search(b.text)
         if m:
             tail = re.sub(r"\d+(?:\.\d+)?\s*%", "", b.text[m.end():])
-            nums = num_re.findall(tail)
+            nums = [n for n in num_re.findall(tail) if not looks_like_identifier_number(n)]
             if not nums:
-                nums = num_re.findall(b.text[:m.start()])
+                nums = [n for n in num_re.findall(b.text[:m.start()]) if not looks_like_identifier_number(n)]
             if nums:
                 val = parse_decimal(nums[0])
                 if val is not None:
@@ -464,9 +490,15 @@ def parse_header_fields_deterministic(
                     break
 
     if "total" not in out and blocks:
+        # Last resort: the largest amount near the end. Identifiers (phone, account and reference
+        # numbers, IBANs, dates) are never amounts, so they are left out.
         cand_vals = []
         for b in blocks[-10:]:
+            if NOT_AMOUNT_CONTEXT_RE.search(b.text):
+                continue
             for tok in num_re.findall(b.text):
+                if looks_like_identifier_number(tok):
+                    continue
                 d = parse_decimal(tok)
                 if d is not None:
                     cand_vals.append((d, b))

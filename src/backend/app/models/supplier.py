@@ -19,6 +19,8 @@ class Supplier(Base):
         UUID(as_uuid=True), nullable=False, index=True
     )
     display_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # The supplier's code in the customer's accounting software (AutoCount creditor code, SQL Account code)
+    accounting_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
     legal_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     tax_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     sst_number: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)

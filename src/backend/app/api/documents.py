@@ -65,72 +65,12 @@ def upload_document(
     }
 
 
-def _run_batch_job(job_id: UUID, org_id: UUID, items: list[dict], actor_id: UUID):
-    """Background task: processes each uploaded file in its own DB session."""
-    import json as _json
+def _run_batch_job(job_id: UUID, *_args: Any) -> None:
+    """Run a batch job in this process (JOB_RUNNER=inline)."""
     from app.database import SessionLocal
-    from app.models.batch_job import BatchJob
+    from app.services.jobs import run_batch_job
 
-    # Process sequentially — keeps CPU/GPU light on SME laptops
-    for item in items:
-        db = SessionLocal()
-        try:
-            # Load job and mark item processing
-            job = db.query(BatchJob).filter(BatchJob.id == job_id).first()
-            if not job:
-                db.close()
-                return
-            cur_items = _json.loads(job.items_json)
-            for ci in cur_items:
-                if ci["doc_id"] == item["doc_id"]:
-                    ci["status"] = "processing"
-            job.items_json = _json.dumps(cur_items)
-            job.status = "running"
-            db.commit()
-
-            # Extract fields via pipeline (never auto-approves)
-            invoice = create_invoice_from_document(
-                db=db, org_id=org_id, document_id=__import__("uuid").UUID(item["doc_id"]),
-                manual_overrides=None, actor_id=actor_id, use_llm_fallback=True,
-            )
-
-            # Same controls + matching as /process (never approves; po_number-only PO lookup)
-            from app.services.invoice_workflow import process_invoice
-            process_invoice(db, invoice, actor_id)
-
-            db.refresh(job)
-            cur_items = _json.loads(job.items_json)
-            for ci in cur_items:
-                if ci["doc_id"] == item["doc_id"]:
-                    ci["status"] = "done"
-                    ci["invoice_id"] = str(invoice.id)
-                    ci["invoice_number"] = invoice.invoice_number
-                    ci["invoice_status"] = invoice.status
-            job.done_files += 1
-            job.items_json = _json.dumps(cur_items)
-            if job.done_files + job.failed_files >= job.total_files:
-                job.status = "completed"
-            db.commit()
-
-        except Exception as e:
-            db.rollback()
-            try:
-                job = db.query(BatchJob).filter(BatchJob.id == job_id).first()
-                if job:
-                    job.failed_files += 1
-                    cur_items = _json.loads(job.items_json)
-                    for ci in cur_items:
-                        if ci["doc_id"] == item["doc_id"]:
-                            ci["status"] = "failed"
-                            ci["error"] = str(e)[:300]
-                    job.items_json = _json.dumps(cur_items)
-                    if job.done_files + job.failed_files >= job.total_files:
-                        job.status = "completed"
-                    db.commit()
-            except Exception:
-                pass
-        finally:
-            db.close()
+    run_batch_job(SessionLocal, job_id)
 
 
 @router.post("/batch-upload", status_code=status.HTTP_202_ACCEPTED)
@@ -165,15 +105,20 @@ async def batch_upload_documents(
             errors.append({"filename": f.filename, "error": str(e)})
 
     job = BatchJob(
-        org_id=current_org_id, status="queued" if items else "completed",
+        org_id=current_org_id, status="queued" if items else "completed", actor_id=current_user.id,
         total_files=len(items), done_files=0, failed_files=0, items_json=_json.dumps(items),
     )
     db.add(job)
     db.commit()
     db.refresh(job)
 
-    if items:
-        background_tasks.add_task(_run_batch_job, job.id, current_org_id, items, current_user.id)
+    from app.config import settings as _settings
+
+    if items and _settings.job_runner != "worker":
+        # claim it here so a worker started later does not take it as well
+        job.status, job.claimed_at = "running", datetime.now(timezone.utc)
+        db.commit()
+        background_tasks.add_task(_run_batch_job, job.id)
 
     return {"job_id": str(job.id), "queued": len(items), "errors": errors}
 
@@ -582,7 +527,7 @@ def approve_invoice_human(
 def _member_role(db: Session, user: Any, org_id: UUID) -> str:
     from app.models.user import UserMembership
     m = db.query(UserMembership).filter(UserMembership.user_id == user.id, UserMembership.org_id == org_id).first()
-    return m.role if m else user.role
+    return m.role if m else "viewer"
 
 
 @invoice_router.get("/{invoice_id}/decision", response_model=dict)
@@ -620,6 +565,74 @@ def post_payment_decision(
                       str(body.get("action") or ""), body.get("comment"))
     except DecisionError as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail)
+
+
+# Tests replace this with a fake MyInvois; None = the real API with the server's credentials.
+einvoice_client_factory = None
+
+
+def _einvoice_error(e: Any) -> HTTPException:
+    code = 400 if e.status in (0, 400, 404, 403) else 502
+    return HTTPException(status_code=code if e.status else 502, detail={"code": e.code, "message": e.message})
+
+
+@invoice_router.get("/{invoice_id}/einvoice", response_model=dict)
+def get_einvoice(
+    invoice_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """What TechBit knows about this invoice's e-invoice and the 72-hour rejection window."""
+    from app.services.einvoice import summary
+
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    return summary(db, inv)
+
+
+@invoice_router.post("/{invoice_id}/einvoice/check", response_model=dict)
+def check_einvoice(
+    invoice_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Look the e-invoice up on MyInvois and compare it with the invoice and supplier records."""
+    from app.services.einvoice import check
+    from app.services.myinvois import MyInvoisError
+
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    try:
+        return check(db, inv, einvoice_client_factory)
+    except MyInvoisError as e:
+        raise _einvoice_error(e)
+
+
+@invoice_router.post("/{invoice_id}/einvoice/reject", response_model=dict)
+def reject_einvoice(
+    invoice_id: UUID,
+    body: dict,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Ask the supplier, via MyInvois, to cancel a wrong e-invoice (admin, controller or manager)."""
+    from app.services.einvoice import reject
+    from app.services.myinvois import MyInvoisError
+
+    if _member_role(db, current_user, current_org_id) not in ("admin", "controller", "manager"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin, controller or manager role required")
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    try:
+        return reject(db, inv, current_user.id, str(body.get("reason") or ""), einvoice_client_factory)
+    except MyInvoisError as e:
+        raise _einvoice_error(e)
 
 
 @invoice_router.get("/{invoice_id}", response_model=dict)
