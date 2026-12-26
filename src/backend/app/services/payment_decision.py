@@ -165,7 +165,7 @@ def build_decision(db: Session, inv: Invoice, role: Optional[str] = None) -> dic
     elif uncertain:
         kind = "confirm_fields"
         headline = f"Confirm {len(uncertain)} value{'s' if len(uncertain) != 1 else ''} before deciding"
-        reason = "TechBit isn't sure it read these correctly. Check each against the document, then it will finish the checks."
+        reason = "Eunomic isn't sure it read these correctly. Check each against the document, then it will finish the checks."
     elif not checked and not blocking:
         kind, headline = "not_checked", "Run the checks"
         reason = "This invoice hasn't been compared with its purchase order and goods receipt yet."

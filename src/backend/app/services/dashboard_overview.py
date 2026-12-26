@@ -1,4 +1,4 @@
-"""Dashboard overview: what needs a decision, what is ready, and what TechBit protected."""
+"""Dashboard overview: what needs a decision, what is ready, and what Eunomic protected."""
 from __future__ import annotations
 
 from collections import Counter

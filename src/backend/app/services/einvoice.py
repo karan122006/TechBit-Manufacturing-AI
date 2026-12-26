@@ -1,7 +1,7 @@
 """The e-invoice behind a supplier invoice: is it valid on MyInvois, does it match, and the 72-hour window.
 
 A Malaysian buyer can ask the supplier to cancel a wrong e-invoice only within 72 hours of MyInvois
-validating it; after that it stands and must be corrected with a credit or debit note. So TechBit
+validating it; after that it stands and must be corrected with a credit or debit note. So Eunomic
 checks the e-invoice as soon as an invoice carrying its UID arrives, compares what MyInvois holds
 with what the invoice and the company's records say, and shows the time left to reject.
 """
@@ -57,7 +57,7 @@ def window(inv: Invoice, now: Optional[datetime] = None) -> dict[str, Any]:
 
 
 def summary(db: Session, inv: Invoice, now: Optional[datetime] = None) -> dict[str, Any]:
-    """What TechBit knows about the invoice's e-invoice, without calling MyInvois."""
+    """What Eunomic knows about the invoice's e-invoice, without calling MyInvois."""
     org = db.query(Organization).filter(Organization.id == inv.org_id).first()
     connected = MyInvoisClient.configured() and bool(org and org.tax_id)
     if not inv.myinvois_uid:
@@ -86,7 +86,7 @@ def _client_for(db: Session, inv: Invoice, factory: Optional[ClientFactory]) -> 
         raise MyInvoisError(400, "NoCompanyTin", "Add your company's TIN in company settings to use MyInvois")
     if factory is None:
         if not MyInvoisClient.configured():
-            raise MyInvoisError(400, "NotConnected", "MyInvois is not connected on this TechBit server")
+            raise MyInvoisError(400, "NotConnected", "MyInvois is not connected on this Eunomic server")
         return MyInvoisClient(org.tax_id)
     return factory(org.tax_id)
 

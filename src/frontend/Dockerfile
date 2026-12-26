@@ -1,4 +1,4 @@
-# TechBit web app: built once, served by nginx, which also forwards /api to the API container.
+# Eunomic web app: built once, served by nginx, which also forwards /api to the API container.
 FROM node:20-alpine AS build
 WORKDIR /web
 COPY package.json package-lock.json ./

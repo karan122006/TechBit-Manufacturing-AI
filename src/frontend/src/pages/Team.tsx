@@ -166,7 +166,7 @@ export default function Team({ me }: { me: User }) {
               <input id="co-tin" value={company.tax_id || ''} onChange={(e) => setCompany({ ...company, tax_id: e.target.value })} className="w-full px-3" placeholder="e.g. C25845632020" /></div>
             <button type="submit" className="btn-secondary">Save</button>
           </form>
-          <p className="mt-3 text-xs text-slate-500">Your TIN lets TechBit look up e-invoices on MyInvois and reject wrong ones within 72 hours.</p>
+          <p className="mt-3 text-xs text-slate-500">Your TIN lets Eunomic look up e-invoices on MyInvois and reject wrong ones within 72 hours.</p>
           {companyMsg && <p role="status" className="mt-2 text-sm text-slate-700">{companyMsg}</p>}
         </section>
       )}

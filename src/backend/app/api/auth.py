@@ -192,7 +192,7 @@ def request_password_reset(body: dict, db: Session = Depends(get_db)):
     db.commit()
     send_email(
         user.email,
-        "Reset your TechBit password",
+        "Reset your Eunomic password",
         f"Hello {user.full_name},\n\nUse this link to choose a new password. It works once and expires in "
         f"{settings.password_reset_minutes} minutes:\n\n{link('reset-password', token)}\n\n"
         "If you did not ask for this, ignore this email; your password stays the same.",

@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 import { User } from './types'
-import Icon, { LogoMark } from './Icon'
+import Icon, { Wordmark } from './Icon'
 import SubscriptionBanner from './components/SubscriptionBanner'
 
 export type PageKey =
@@ -23,7 +23,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Work',
     items: [
-      { key: 'dashboard', label: 'Overview', icon: 'home', title: 'Overview', subtitle: 'What needs you today, and what TechBit caught' },
+      { key: 'dashboard', label: 'Overview', icon: 'home', title: 'Overview', subtitle: 'What needs you today, and what Eunomic caught' },
       { key: 'review', label: 'Review & approve', icon: 'check', title: 'Review & approve', subtitle: 'What the invoice claims, what we know, what we pay' },
       { key: 'exceptions', label: 'Exceptions', icon: 'alert', title: 'Exceptions', subtitle: 'Problems found before payment, each with the money at risk' },
       { key: 'payments', label: 'Payments', icon: 'wallet', title: 'Payments', subtitle: 'Approved amounts, due dates and recorded payments' },
@@ -63,14 +63,11 @@ export default function Layout({ currentPage, onNavigate, onLogout, user, childr
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
 
   return (
-    <div className="min-h-screen flex flex-wrap md:flex-nowrap bg-slate-50">
+    <div className="min-h-screen flex flex-wrap md:flex-nowrap bg-brand-pale">
       <aside className="w-full md:w-60 md:shrink-0 md:h-screen md:sticky md:top-0 bg-white md:border-r border-b md:border-b-0 border-slate-200 flex flex-col">
-        <div className="px-4 h-16 flex items-center gap-2.5">
-          <LogoMark />
-          <div className="leading-tight">
-            <div className="text-[15px] font-semibold tracking-tight text-slate-900">TechBit</div>
-            <div className="text-[11px] text-slate-500">Finance operations</div>
-          </div>
+        <div className="px-4 h-16 flex flex-col justify-center gap-1">
+          <Wordmark height={22} />
+          <div className="text-[11px] text-slate-500 pl-0.5">Finance operations</div>
         </div>
 
         <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-3 flex md:flex-col gap-4 md:gap-5 overflow-x-auto">

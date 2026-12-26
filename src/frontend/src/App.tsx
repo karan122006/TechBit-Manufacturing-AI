@@ -83,7 +83,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-slate-600">Loading TechBit...</div>
+        <div className="text-slate-600">Loading Eunomic…</div>
       </div>
     )
   }

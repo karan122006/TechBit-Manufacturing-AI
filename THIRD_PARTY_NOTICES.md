@@ -94,3 +94,7 @@ Other small transitive packages in `.venv` verified via `importlib.metadata` cla
 - `references/invoice-to-pay-agent` — MIT License, Copyright (c) 2026 mshojaei77
 
 No source code was copied verbatim from either repository.
+
+## Figtree (font)
+
+Figtree by Erik Kennedy, loaded from Google Fonts. SIL Open Font License 1.1. Used for headings and the Eunomic wordmark.

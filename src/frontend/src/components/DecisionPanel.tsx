@@ -123,7 +123,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
       {/* Decision */}
       <section className="card p-6 flex flex-wrap gap-6 items-center justify-between">
         <div className="flex-1 min-w-[300px] space-y-2">
-          <div className="eyebrow">TechBit recommends</div>
+          <div className="eyebrow">Eunomic recommends</div>
           <p className={`text-2xl md:text-[28px] leading-tight font-semibold tracking-tight tabular ${tone.text}`}>
             {r.kind === 'pay_part'
               ? <>Pay <span className="text-emerald-700">{money(r.pay_amount, ccy)}</span> · hold <span className="text-amber-800">{money(r.hold_amount, ccy)}</span></>
@@ -253,7 +253,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
 
           {/* Checks */}
           <section className="card p-5 space-y-3">
-            <h3 className="text-base font-semibold text-slate-900">What TechBit checked · {d.checks_passed} of {d.checks.length} pass</h3>
+            <h3 className="text-base font-semibold text-slate-900">What Eunomic checked · {d.checks_passed} of {d.checks.length} pass</h3>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
               {d.checks.map((c) => (
                 <li key={c.key} className="flex gap-2.5">

@@ -378,7 +378,7 @@ class AutoCountConnector:
                 inv.subtotal if inv.subtotal is not None else (inv.total or 0),
                 inv.tax or 0,
                 inv.total or 0,
-                f"Imported from TechBit — {inv.invoice_number}",
+                f"Imported from Eunomic — {inv.invoice_number}",
             ])
         return to_csv_bytes(headers, rows)
 
@@ -409,7 +409,7 @@ class SQLAccountConnector:
                 inv.subtotal if inv.subtotal is not None else (inv.total or 0),
                 inv.tax or 0,
                 inv.total or 0,
-                f"TechBit sync {inv.invoice_number}",
+                f"Eunomic sync {inv.invoice_number}",
             ])
         return to_csv_bytes(headers, rows)
 

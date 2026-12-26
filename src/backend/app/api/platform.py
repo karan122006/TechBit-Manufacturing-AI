@@ -1,4 +1,4 @@
-"""TechBit staff only: every company's subscription, and recording payments while billing is manual."""
+"""Eunomic staff only: every company's subscription, and recording payments while billing is manual."""
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/platform", tags=["platform"])
 
 def require_staff(current_user: User = Depends(get_current_user)) -> User:
     if not current_user.is_superuser:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="TechBit staff only")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Eunomic staff only")
     return current_user
 
 
@@ -56,7 +56,7 @@ def add_payment(org_id: UUID, body: dict, db: Session = Depends(get_db), staff: 
         entity_type="organization", entity_id=str(org.id), before={"paid_until": before},
         after={"paid_until": result["paid_until"], "months": months, "reference": reference,
                "amount": str(body.get("amount") or "")},
-        reason="Subscription payment recorded by TechBit", prev_hash=get_last_audit_hash(db, org.id), hash_value="",
+        reason="Subscription payment recorded by Eunomic", prev_hash=get_last_audit_hash(db, org.id), hash_value="",
     )
     db.commit()
     return result

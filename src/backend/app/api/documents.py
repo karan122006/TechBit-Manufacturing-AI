@@ -583,7 +583,7 @@ def get_einvoice(
     current_user: Any = Depends(get_current_user),
     current_org_id: UUID = Depends(get_current_user_org),
 ):
-    """What TechBit knows about this invoice's e-invoice and the 72-hour rejection window."""
+    """What Eunomic knows about this invoice's e-invoice and the 72-hour rejection window."""
     from app.services.einvoice import summary
 
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()

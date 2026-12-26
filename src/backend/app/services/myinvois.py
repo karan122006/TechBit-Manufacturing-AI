@@ -1,6 +1,6 @@
 """MyInvois (LHDN e-invoicing) API client.
 
-TechBit connects as an intermediary system: one client id and secret for TechBit, and every call is
+Eunomic connects as an intermediary system: one client id and secret for Eunomic, and every call is
 made on behalf of one customer company (its TIN in the ``onbehalfof`` header). Endpoints follow the
 MyInvois SDK (sdk.myinvois.hasil.gov.my):
 

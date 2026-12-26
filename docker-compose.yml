@@ -1,4 +1,4 @@
-# Hosted TechBit: PostgreSQL + API + web.  Copy .env.production.example to .env.production first.
+# Hosted Eunomic: PostgreSQL + API + web.  Copy .env.production.example to .env.production first.
 #   docker compose --env-file .env.production up -d --build
 # Put a TLS-terminating proxy (Caddy, a cloud load balancer) in front of the web service.
 services:
@@ -40,7 +40,7 @@ services:
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-TechBit <no-reply@techbit.example>}
+      SMTP_FROM: ${SMTP_FROM:-Eunomic <no-reply@eunomic.example>}
     volumes:
       - uploads:/data/uploads
 

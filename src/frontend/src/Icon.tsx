@@ -29,12 +29,18 @@ export default function Icon({ name, size = 18, className = '' }: { name: keyof 
   )
 }
 
-export function LogoMark({ size = 28 }: { size?: number }) {
-  // A plain monogram: a rounded square with a check stroke ("checked before you pay")
+export function LogoMark({ size = 28, dark = false }: { size?: number; dark?: boolean }) {
+  // The Eunomic symbol, from the brand files in public/brand (never redrawn or recoloured here)
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#17171B" />
-      <path d="M9.5 16.5l4 4 9-9" fill="none" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <img src={dark ? '/brand/eunomic-symbol-dark-background.svg' : '/brand/eunomic-symbol-full-colour.svg'}
+      width={size} height={size} alt="" aria-hidden="true" className="shrink-0" />
+  )
+}
+
+// The full Eunomic logo (symbol + name). The file's artwork is 4841 x 1112, so width follows height.
+export function Wordmark({ height = 24, dark = false }: { height?: number; dark?: boolean }) {
+  return (
+    <img src={dark ? '/brand/eunomic-logo-dark-background.svg' : '/brand/eunomic-logo-full-colour.svg'}
+      height={height} width={Math.round(height * 4841 / 1112)} alt="Eunomic" className="shrink-0" />
   )
 }
