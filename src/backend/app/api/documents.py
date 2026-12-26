@@ -582,7 +582,7 @@ def approve_invoice_human(
 def _member_role(db: Session, user: Any, org_id: UUID) -> str:
     from app.models.user import UserMembership
     m = db.query(UserMembership).filter(UserMembership.user_id == user.id, UserMembership.org_id == org_id).first()
-    return m.role if m else user.role
+    return m.role if m else "viewer"
 
 
 @invoice_router.get("/{invoice_id}/decision", response_model=dict)
@@ -620,6 +620,74 @@ def post_payment_decision(
                       str(body.get("action") or ""), body.get("comment"))
     except DecisionError as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail)
+
+
+# Tests replace this with a fake MyInvois; None = the real API with the server's credentials.
+einvoice_client_factory = None
+
+
+def _einvoice_error(e: Any) -> HTTPException:
+    code = 400 if e.status in (0, 400, 404, 403) else 502
+    return HTTPException(status_code=code if e.status else 502, detail={"code": e.code, "message": e.message})
+
+
+@invoice_router.get("/{invoice_id}/einvoice", response_model=dict)
+def get_einvoice(
+    invoice_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """What TechBit knows about this invoice's e-invoice and the 72-hour rejection window."""
+    from app.services.einvoice import summary
+
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    return summary(db, inv)
+
+
+@invoice_router.post("/{invoice_id}/einvoice/check", response_model=dict)
+def check_einvoice(
+    invoice_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Look the e-invoice up on MyInvois and compare it with the invoice and supplier records."""
+    from app.services.einvoice import check
+    from app.services.myinvois import MyInvoisError
+
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    try:
+        return check(db, inv, einvoice_client_factory)
+    except MyInvoisError as e:
+        raise _einvoice_error(e)
+
+
+@invoice_router.post("/{invoice_id}/einvoice/reject", response_model=dict)
+def reject_einvoice(
+    invoice_id: UUID,
+    body: dict,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Ask the supplier, via MyInvois, to cancel a wrong e-invoice (admin, controller or manager)."""
+    from app.services.einvoice import reject
+    from app.services.myinvois import MyInvoisError
+
+    if _member_role(db, current_user, current_org_id) not in ("admin", "controller", "manager"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin, controller or manager role required")
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    try:
+        return reject(db, inv, current_user.id, str(body.get("reason") or ""), einvoice_client_factory)
+    except MyInvoisError as e:
+        raise _einvoice_error(e)
 
 
 @invoice_router.get("/{invoice_id}", response_model=dict)

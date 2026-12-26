@@ -38,13 +38,29 @@ export default function Team({ me }: { me: User }) {
   const [busy, setBusy] = useState(false)
   const [pw, setPw] = useState({ current: '', next: '' })
   const [pwMsg, setPwMsg] = useState('')
+  const [company, setCompany] = useState<{ id: string; name: string; tax_id: string | null } | null>(null)
+  const [companyMsg, setCompanyMsg] = useState('')
 
   const myRole = members.find((m) => m.id === me.id)?.role || me.role
   const canInvite = myRole === 'admin' || myRole === 'controller'
   const isAdmin = myRole === 'admin'
 
   async function load() {
-    try { setMembers(await api.get<Member[]>('/users/')) } catch (e: any) { setError(e.message) }
+    try {
+      setMembers(await api.get<Member[]>('/users/'))
+      const orgs = await api.get<{ id: string; name: string; tax_id: string | null }[]>('/orgs/')
+      if (orgs[0]) setCompany(orgs[0])
+    } catch (e: any) { setError(e.message) }
+  }
+
+  async function saveCompany(e: FormEvent) {
+    e.preventDefault()
+    if (!company) return
+    setCompanyMsg('')
+    try {
+      const r = await api.put(`/orgs/${company.id}`, { name: company.name, tax_id: (company.tax_id || '').trim() || null })
+      setCompany(r); setCompanyMsg('Saved.')
+    } catch (err: any) { setCompanyMsg(err.message) }
   }
   useEffect(() => { load() }, [])
 
@@ -137,6 +153,21 @@ export default function Team({ me }: { me: User }) {
             <button type="submit" disabled={busy || !inviteEmail} className="btn-primary">{busy ? 'Inviting…' : 'Invite'}</button>
           </form>
           <p className="mt-3 text-xs text-slate-500">{ROLES.find((r) => r.value === inviteRole)?.what}</p>
+        </section>
+      )}
+
+      {company && isAdmin && (
+        <section className="card p-5" aria-labelledby="co-h">
+          <h2 id="co-h" className="font-semibold text-slate-900">Company</h2>
+          <form onSubmit={saveCompany} className="mt-4 grid sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            <div className="space-y-1.5"><label htmlFor="co-name" className="block text-sm font-medium text-slate-800">Company name</label>
+              <input id="co-name" value={company.name} onChange={(e) => setCompany({ ...company, name: e.target.value })} className="w-full px-3" /></div>
+            <div className="space-y-1.5"><label htmlFor="co-tin" className="block text-sm font-medium text-slate-800">Tax identification number (TIN)</label>
+              <input id="co-tin" value={company.tax_id || ''} onChange={(e) => setCompany({ ...company, tax_id: e.target.value })} className="w-full px-3" placeholder="e.g. C25845632020" /></div>
+            <button type="submit" className="btn-secondary">Save</button>
+          </form>
+          <p className="mt-3 text-xs text-slate-500">Your TIN lets TechBit look up e-invoices on MyInvois and reject wrong ones within 72 hours.</p>
+          {companyMsg && <p role="status" className="mt-2 text-sm text-slate-700">{companyMsg}</p>}
         </section>
       )}
 

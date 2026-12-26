@@ -43,6 +43,7 @@ def create_organization(
         currency=org_in.currency,
         timezone=org_in.timezone,
         is_active=org_in.is_active,
+        tax_id=org_in.tax_id,
     )
     db.add(org)
     db.flush()

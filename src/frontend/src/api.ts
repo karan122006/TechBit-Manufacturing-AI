@@ -41,7 +41,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new Error(err.detail || `Request failed (${res.status})`)
+    const d = err.detail
+    const text = typeof d === 'string' ? d
+      : Array.isArray(d) ? d.map((x: any) => x.msg || String(x)).join('; ')
+      : d && typeof d === 'object' ? (d.message || d.code || JSON.stringify(d))
+      : ''
+    throw new Error(text || `Request failed (${res.status})`)
   }
 
   if (res.status === 204) {

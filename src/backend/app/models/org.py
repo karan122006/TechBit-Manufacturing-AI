@@ -1,5 +1,5 @@
 """Organization (tenant) model."""
-from typing import Any
+from typing import Any, Optional
 from uuid import uuid4
 
 from sqlalchemy import Boolean, String
@@ -20,3 +20,5 @@ class Organization(Base):
     currency: Mapped[str] = mapped_column(String(3), default="MYR", nullable=False)
     timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kuala_Lumpur", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # The company's tax identification number (TIN), as registered with LHDN; needed for MyInvois.
+    tax_id: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
