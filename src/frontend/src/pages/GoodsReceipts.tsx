@@ -86,12 +86,12 @@ export default function GoodsReceipts() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded text-sm">{error}</div>
+        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">
-          Record Goods Receipt & Quality Inspection
+      <div className="card p-5">
+        <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
+          Record a goods receipt and inspection
         </h2>
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -99,7 +99,7 @@ export default function GoodsReceipts() {
               value={poId}
               onChange={(e) => setPoId(e.target.value)}
               required
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             >
               <option value="">Select PO *</option>
               {pos
@@ -115,13 +115,13 @@ export default function GoodsReceipts() {
               value={grnNumber}
               onChange={(e) => setGrnNumber(e.target.value)}
               required
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             />
             <input
               placeholder="Warehouse Reference"
               value={warehouse}
               onChange={(e) => setWarehouse(e.target.value)}
-              className="border border-slate-300 rounded px-3 py-2 text-sm"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -138,7 +138,7 @@ export default function GoodsReceipts() {
                   setAccepted(String(Math.max(r - 100, 0)))
                 }}
                 required
-                className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -150,7 +150,7 @@ export default function GoodsReceipts() {
                 value={accepted}
                 onChange={(e) => setAccepted(e.target.value)}
                 required
-                className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -162,13 +162,13 @@ export default function GoodsReceipts() {
                 value={rejected}
                 onChange={(e) => setRejected(e.target.value)}
                 required
-                className="w-full border border-slate-300 rounded px-3 py-2 text-sm"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
               />
             </div>
             <div className="flex items-end">
               <button
                 type="submit"
-                className="w-full bg-blue-600 text-white rounded px-4 py-2 text-sm hover:bg-blue-700"
+                className="w-full bg-slate-900 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800"
               >
                 Record GRN & Inspection
               </button>
@@ -177,7 +177,7 @@ export default function GoodsReceipts() {
         </form>
       </div>
 
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>

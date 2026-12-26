@@ -579,6 +579,49 @@ def approve_invoice_human(
     return {"invoice_id": str(inv.id), "status": inv.status, "approved_by": str(current_user.id), "role": role}
 
 
+def _member_role(db: Session, user: Any, org_id: UUID) -> str:
+    from app.models.user import UserMembership
+    m = db.query(UserMembership).filter(UserMembership.user_id == user.id, UserMembership.org_id == org_id).first()
+    return m.role if m else user.role
+
+
+@invoice_router.get("/{invoice_id}/decision", response_model=dict)
+def get_payment_decision(
+    invoice_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """What the invoice claims vs what we know (PO, goods received, controls) and what to pay."""
+    from app.services.payment_decision import build_decision
+
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    return build_decision(db, inv, _member_role(db, current_user, current_org_id))
+
+
+@invoice_router.post("/{invoice_id}/decision", response_model=dict)
+def post_payment_decision(
+    invoice_id: UUID,
+    body: dict,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Carry out a decision: process | approve_full | approve_partial | hold_all."""
+    from app.services.payment_decision import DecisionError, decide
+
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.org_id == current_org_id).first()
+    if not inv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    try:
+        return decide(db, inv, current_user.id, _member_role(db, current_user, current_org_id),
+                      str(body.get("action") or ""), body.get("comment"))
+    except DecisionError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+
+
 @invoice_router.get("/{invoice_id}", response_model=dict)
 def get_invoice(
     invoice_id: UUID,

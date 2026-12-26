@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { api } from '../api'
 import { ExceptionItem, FieldEvidence, Invoice, InvoiceEntity, PurchaseOrder, fmtMoney } from '../types'
 import { PageKey } from '../Layout'
+import DecisionPanel from '../components/DecisionPanel'
 
 interface ReviewProps {
   initialInvoiceId?: string | null
@@ -30,6 +31,8 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   // What the screen is doing right now ('' = idle). Shown as a status bar; disables actions.
   const [busy, setBusy] = useState('')
   const [allDone, setAllDone] = useState(false)
+  // Bumped after any field save so the decision panel recomputes what to pay
+  const [decisionKey, setDecisionKey] = useState(0)
 
   useEffect(() => {
     api.get<any[]>('/custom-fields').then(setCustomFields).catch(() => {})
@@ -159,6 +162,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
       setBusy('Checking the invoice again…')
       const fresh = await loadDetail(invoice.id, { keepMsg: true })
       await refreshInvoices()
+      setDecisionKey((k) => k + 1)
       const what = changed ? `${field} changed ${oldVal} → ${newVal}` : `${field} confirmed (unchanged)`
       const fields = latestFields(fresh)
       const lows = fields.filter((x) => isLowConf(x))
@@ -197,6 +201,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
       setBusy('Checking the invoice again…')
       const fresh = await loadDetail(invoice.id, { keepMsg: true })
       await refreshInvoices()
+      setDecisionKey((k) => k + 1)
       setAllDone(true)
       setMsg(`✓ Confirmed ${lows.length} field(s): ${lows.map((x) => x.field).join(', ')}. Status: ${fresh?.status ?? 'unchanged'}.`)
     } catch (e: any) {
@@ -303,7 +308,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <select value={selectedId} disabled={!!busy} onChange={(e) => setSelectedId(e.target.value)} className="border border-slate-300 rounded px-3 py-1.5 text-sm disabled:opacity-60">
+        <select value={selectedId} disabled={!!busy} onChange={(e) => setSelectedId(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm disabled:opacity-60">
           <option value="">Select invoice...</option>
           <optgroup label={`Needs review (${needsReview.length})`}>
             {needsReview.map((inv) => (
@@ -316,25 +321,24 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
             ))}
           </optgroup>
         </select>
-        <span className={`text-xs px-2 py-1 rounded ${needsReview.length ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>
+        <span className={`text-xs px-2 py-1 rounded ${needsReview.length ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
           {needsReview.length ? `${needsReview.length} invoice(s) need review` : 'No invoices need review'}
         </span>
-        <button onClick={acceptAll} disabled={!!busy} className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 disabled:opacity-60 disabled:cursor-wait">Accept All Review Fields</button>
-        <span className="text-xs text-slate-500">Shortcuts: ↑/↓ select · Enter accept & next · Alt+Enter in input save & next</span>
+        {fieldList.some((x) => isLowConf(x)) && <button onClick={acceptAll} disabled={!!busy} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded hover:bg-slate-800 disabled:opacity-60 disabled:cursor-wait">Confirm all flagged fields</button>}
       </div>
 
       {busy && (
-        <div role="status" aria-live="polite" className="p-3 bg-indigo-50 text-indigo-800 rounded text-sm flex items-center gap-2 border border-indigo-200">
+        <div role="status" aria-live="polite" className="p-3 bg-indigo-50 text-indigo-800 rounded-lg text-sm flex items-center gap-2 border border-indigo-200">
           <span className="inline-block h-4 w-4 rounded-full border-2 border-indigo-300 border-t-indigo-700 animate-spin" />
           {busy}
         </div>
       )}
-      {err && <div className="p-3 bg-red-50 text-red-700 rounded text-sm">{err}</div>}
+      {err && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{err}</div>}
       {msg && !busy && (
-        <div className="p-3 bg-blue-50 text-blue-800 rounded text-sm flex flex-wrap items-center gap-3">
+        <div className="p-3 bg-blue-50 text-blue-800 rounded-lg text-sm flex flex-wrap items-center gap-3">
           <span>{msg}</span>
           {allDone && (nextNeedingReview ? (
-            <button onClick={goToNextNeedingReview} className="ml-auto text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
+            <button onClick={goToNextNeedingReview} className="ml-auto text-xs bg-slate-900 text-white px-3 py-1 rounded hover:bg-slate-800">
               Next invoice needing review → {nextNeedingReview.invoice_number}
             </button>
           ) : (
@@ -343,14 +347,26 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
         </div>
       )}
 
+      {selectedId && (
+        <DecisionPanel
+          invoiceId={selectedId}
+          refreshKey={decisionKey}
+          onChanged={() => { refreshInvoices().catch(() => {}); loadDetail(selectedId, { keepMsg: true }) }}
+          onOpenExceptions={onNavigate ? () => onNavigate('exceptions', 'open') : undefined}
+        />
+      )}
+
+      {invoice && (
+        <h3 className="pt-2 text-base font-semibold text-slate-900">Document and extracted fields</h3>
+      )}
       {invoice && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* LEFT: Document image with bbox highlight overlay */}
-          <div className="bg-white rounded-lg border border-slate-200 p-4">
-            <h3 className="text-sm font-semibold text-slate-800 mb-2">Document — Source Region Highlight</h3>
+          <div className="card p-4">
+            <h3 className="text-[15px] font-semibold text-slate-900 mb-2">Document</h3>
             {pageImg ? (
               <div className="relative inline-block w-full">
-                <img src={pageImg} alt="Invoice page" className="w-full h-auto rounded border border-slate-200" />
+                <img src={pageImg} alt="Invoice page" className="w-full h-auto rounded-lg border border-slate-200" />
                 {activeEv && activeEv.norm_bbox && activeEv.norm_bbox.length === 4 && (
                   <div
                     style={{
@@ -365,7 +381,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                 )}
               </div>
             ) : (
-              <div className="text-xs text-slate-500 p-8 text-center border border-dashed rounded">No document image preview available</div>
+              <div className="text-xs text-slate-500 p-8 text-center border border-dashed rounded-lg">No document image preview available</div>
             )}
             <div className="mt-2 text-xs text-slate-500">
               {(activeEv as any)?.confirmed_by === 'human' && activeEv?.text
@@ -378,17 +394,17 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
 
           {/* RIGHT: Exceptions, extracted fields + matching summary */}
           <div className="space-y-4">
-            <div className="bg-white rounded-lg border border-slate-200 p-4" data-testid="review-exceptions-panel">
+            <div className="card p-4" data-testid="review-exceptions-panel">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-slate-800">
-                  Exceptions &amp; Control Flags ({exceptions.filter((e) => e.status !== 'resolved' && e.status !== 'rejected').length} open)
+                <h3 className="text-[15px] font-semibold text-slate-900">
+                  Exceptions ({exceptions.filter((e) => e.status !== 'resolved' && e.status !== 'rejected').length} open)
                 </h3>
                 {onNavigate && (
                   <button
                     onClick={() => onNavigate('exceptions', 'open')}
-                    className="text-xs bg-slate-800 text-white px-2.5 py-1 rounded hover:bg-slate-900"
+                    className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-slate-900"
                   >
-                    Open Exceptions Screen
+                    Open exceptions
                   </button>
                 )}
               </div>
@@ -409,17 +425,17 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                         <div
                           key={exc.id}
                           data-testid="review-exception-card"
-                          className={`rounded border p-3 ${isSupplierExc && isOpen ? 'border-red-400 bg-red-50' : isOpen ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'}`}
+                          className={`rounded-lg border p-3 ${isSupplierExc && isOpen ? 'border-red-400 bg-red-50' : isOpen ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'}`}
                         >
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             <span className={`font-semibold uppercase px-2 py-0.5 rounded ${isSupplierExc ? 'bg-red-600 text-white' : 'bg-slate-700 text-white'}`}>
                               {exc.type.replace(/_/g, ' ')}
                             </span>
-                            <span className={`px-2 py-0.5 rounded ${isOpen ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                            <span className={`px-2 py-0.5 rounded ${isOpen ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
                               {exc.status}
                             </span>
                             {exc.assigned_role && (
-                              <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800">assigned: {exc.assigned_role}</span>
+                              <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-800">assigned: {exc.assigned_role}</span>
                             )}
                             <span className="ml-auto font-semibold text-red-700">Risk: {fmtMoney(exc.amount_at_risk)}</span>
                           </div>
@@ -434,8 +450,8 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
               )}
             </div>
 
-            <div className="bg-white rounded-lg border border-slate-200 p-4">
-              <h3 className="text-sm font-semibold text-slate-800 mb-3">Extracted Fields</h3>
+            <div className="card p-4">
+              <h3 className="text-[15px] font-semibold text-slate-900 mb-3">Extracted fields</h3>
               <div className="space-y-1.5">
                 {fieldList.map((f) => {
                   const low = isLowConf(f)
@@ -450,9 +466,9 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                       }`}
                     >
                       <div>
-                        <div className="font-medium text-slate-700">{f.field}</div>
+                        <div className="font-medium text-slate-800 first-letter:uppercase">{String(f.field).replace(/_/g, ' ').replace(/^po /, 'PO ').replace(/^sst /, 'SST ')}</div>
                         <div className="text-[11px] text-slate-500">
-                          conf {(Number(f.confidence) * 100).toFixed(0)}% · {f.source} {low ? '· NEEDS REVIEW' : ''}
+                          {(Number(f.confidence) * 100).toFixed(0)}% sure · {f.source === 'human' ? 'confirmed by you' : f.source === 'rule' ? 'derived' : String(f.source).startsWith('ocr') ? 'read from scan' : f.source === 'pdf_text' ? 'read from PDF' : f.source} {low ? '· check this' : ''}
                         </div>
                       </div>
                       <div className="font-semibold text-slate-800 ml-2 truncate max-w-[55%]">{f.value}</div>
@@ -463,7 +479,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
 
               {activeField && (
                 <div className="mt-4 border-t pt-3 text-[11px] text-slate-500">
-                  Editing <span className="font-semibold text-slate-700">{activeField}</span>. Change the value to correct it, or press Save &amp; Next to confirm it as is.
+                  Editing <span className="font-semibold text-slate-700">{activeField.replace(/_/g, ' ')}</span>. Change the value to correct it, or press Save &amp; Next to confirm it as is.
                 </div>
               )}
               {activeField && (
@@ -472,53 +488,31 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                     value={editVal}
                     disabled={!!busy}
                     onChange={(e) => setEditVal(e.target.value)}
-                    className="flex-1 border border-slate-300 rounded px-3 py-1.5 text-sm disabled:bg-slate-100"
+                    className="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm disabled:bg-slate-100"
                     placeholder="Correct value..."
                     aria-label={`Value for ${activeField}`}
                   />
-                  <button onClick={acceptCurrentAndNext} disabled={!!busy} className="bg-slate-800 text-white text-xs px-3 py-1.5 rounded hover:bg-slate-900 disabled:opacity-60 disabled:cursor-wait">
+                  <button onClick={acceptCurrentAndNext} disabled={!!busy} className="bg-slate-900 text-white text-xs px-3 py-1.5 rounded hover:bg-slate-900 disabled:opacity-60 disabled:cursor-wait">
                     {busy.startsWith('Saving') ? 'Saving…' : 'Save & Next (Enter)'}
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Side-by-side financial summary */}
-            <div className="bg-white rounded-lg border border-slate-200 p-4">
-              <h3 className="text-sm font-semibold text-slate-800 mb-2">Invoice vs PO Summary</h3>
-              <div className="text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-slate-500">Invoice Total</span><span className="font-semibold">{fmtMoney(invoice.total)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">PO Total</span><span className="font-semibold">{po ? fmtMoney(po.total_amount) : '-'}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Status</span><span className="font-semibold">{invoice.status}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Lines</span><span>{(invoice.lines || []).length}</span></div>
-              </div>
-              {(invoice.lines || []).map((ln) => (
-                <div key={ln.id} className="mt-2 text-xs text-slate-600 border-t pt-1">
-                  <div>{ln.description} — {ln.qty} {ln.uom} × {fmtMoney(ln.unit_price)} = {fmtMoney(ln.amount)}</div>
-                  <div className="text-[11px] text-slate-500">
-                    {[
-                      ln.sku ? `SKU: ${ln.sku}` : null,
-                      ln.hs_code ? `HS: ${ln.hs_code}` : null,
-                      ln.discount_pct ? `Disc: ${ln.discount_pct}%` : null,
-                      ln.tax_rate ? `Tax rate: ${ln.tax_rate}` : null,
-                      ln.batch ? `Batch: ${ln.batch}` : null,
-                    ].filter(Boolean).join(' · ') || null}
-                  </div>
-                </div>
-              ))}
-            </div>
-
+            <details className="card p-4 group">
+              <summary className="cursor-pointer text-[15px] font-semibold text-slate-900">Captured data &amp; custom fields <span className="font-normal text-slate-500">(search, export, define new fields)</span></summary>
+              <div className="mt-3 space-y-4">
             {/* Capture-everything extra fields, tables & custom fields */}
-            <div className="bg-white rounded-lg border border-slate-200 p-4" data-testid="review-extra-entities">
+            <div className="card p-4" data-testid="review-extra-entities">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <h3 className="text-sm font-semibold text-slate-800">
-                  Extra Captured Fields &amp; Tables ({allExtraEntities.length})
+                <h3 className="text-[15px] font-semibold text-slate-900">
+                  Other captured fields ({allExtraEntities.length})
                 </h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200" data-testid="review-tax-jurisdiction">
+                  <span className="text-[11px] px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200" data-testid="review-tax-jurisdiction">
                     Tax regime: {invoice.tax_country || 'not verified'} ({invoice.jurisdiction_confidence || '-'})
                   </span>
-                  <button onClick={downloadCaptureCsv} className="text-xs bg-emerald-700 text-white px-2.5 py-1 rounded hover:bg-emerald-800" data-testid="export-entities-csv">
+                  <button onClick={downloadCaptureCsv} className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-slate-800" data-testid="export-entities-csv">
                     Export CSV
                   </button>
                 </div>
@@ -529,10 +523,10 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                   onChange={(e) => { setEntityFilter(e.target.value); setOrgSearchResults(null) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') runOrgSearch() }}
                   placeholder="Filter captured values/labels, or press Enter to search all invoices..."
-                  className="flex-1 min-w-[200px] border border-slate-300 rounded px-2.5 py-1 text-xs"
+                  className="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-2.5 py-1 text-xs"
                   data-testid="extra-entities-filter"
                 />
-                <select value={entityTypeFilter} onChange={(e) => setEntityTypeFilter(e.target.value)} className="border border-slate-300 rounded px-2 py-1 text-xs">
+                <select value={entityTypeFilter} onChange={(e) => setEntityTypeFilter(e.target.value)} className="border border-slate-300 rounded-lg px-2 py-1 text-xs">
                   <option value="all">All types</option>
                   {entityTypes.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
@@ -580,12 +574,12 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
             </div>
 
             {/* Admin custom-field manager */}
-            <div className="bg-white rounded-lg border border-slate-200 p-4" data-testid="custom-fields-panel">
-              <h3 className="text-sm font-semibold text-slate-800 mb-2">Custom Fields (admin defines, any language)</h3>
+            <div className="card p-4" data-testid="custom-fields-panel">
+              <h3 className="text-[15px] font-semibold text-slate-900 mb-2">Custom fields</h3>
               {customFields.length > 0 && (
                 <div className="space-y-1 mb-3">
                   {customFields.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between text-xs bg-slate-50 border border-slate-100 rounded px-2.5 py-1.5">
+                    <div key={c.id} className="flex items-center justify-between text-xs bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5">
                       <div>
                         <span className="font-semibold text-slate-700">{c.name}</span>{' '}
                         <span className="text-slate-500">({c.field_type}) — synonyms: {(c.synonyms || []).join(', ') || '—'}</span>
@@ -596,8 +590,8 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder="Field name (e.g. Delivery Note No)" className="border border-slate-300 rounded px-2 py-1 text-xs sm:col-span-2" />
-                <select value={cfType} onChange={(e) => setCfType(e.target.value)} className="border border-slate-300 rounded px-2 py-1 text-xs">
+                <input value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder="Field name (e.g. Delivery Note No)" className="border border-slate-300 rounded-lg px-2 py-1 text-xs sm:col-span-2" />
+                <select value={cfType} onChange={(e) => setCfType(e.target.value)} className="border border-slate-300 rounded-lg px-2 py-1 text-xs">
                   <option value="text">text</option>
                   <option value="number">number</option>
                   <option value="money">money</option>
@@ -606,10 +600,12 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                 </select>
               </div>
               <div className="mt-2 flex gap-2">
-                <input value={cfSynonyms} onChange={(e) => setCfSynonyms(e.target.value)} placeholder="Synonyms in any language, comma-separated (e.g. 送货单号, Lieferschein-Nr)" className="flex-1 border border-slate-300 rounded px-2 py-1 text-xs" />
-                <button onClick={addCustomField} className="bg-slate-800 text-white text-xs px-3 py-1 rounded hover:bg-slate-900" data-testid="add-custom-field-btn">Add Field</button>
+                <input value={cfSynonyms} onChange={(e) => setCfSynonyms(e.target.value)} placeholder="Synonyms in any language, comma-separated (e.g. 送货单号, Lieferschein-Nr)" className="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs" />
+                <button onClick={addCustomField} className="bg-slate-900 text-white text-xs px-3 py-1 rounded hover:bg-slate-900" data-testid="add-custom-field-btn">Add Field</button>
               </div>
             </div>
+              </div>
+            </details>
           </div>
         </div>
       )}
