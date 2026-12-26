@@ -65,9 +65,9 @@ export default function Layout({ currentPage, onNavigate, onLogout, user, childr
   return (
     <div className="min-h-screen flex flex-wrap md:flex-nowrap bg-brand-pale">
       <aside className="w-full md:w-60 md:shrink-0 md:h-screen md:sticky md:top-0 bg-white md:border-r border-b md:border-b-0 border-slate-200 flex flex-col">
-        <div className="px-4 h-16 flex flex-col justify-center gap-1">
-          <Wordmark height={22} />
-          <div className="text-[11px] text-slate-500 pl-0.5">Finance operations</div>
+        <div className="px-4 pt-5 pb-4 md:pb-5 flex flex-col gap-1.5">
+          <Wordmark height={28} />
+          <div className="text-[11px] text-slate-500 pl-1">Finance operations</div>
         </div>
 
         <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-3 flex md:flex-col gap-4 md:gap-5 overflow-x-auto">

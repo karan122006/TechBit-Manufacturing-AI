@@ -72,7 +72,7 @@ export default function Login({ onLogin, onSignup }: LoginProps) {
       {/* Sign-in */}
       <div className="flex flex-col px-6 sm:px-12 py-8">
         <div className="flex items-center">
-          <Wordmark height={26} />
+          <Wordmark height={32} />
         </div>
 
         <div className="flex-1 flex items-center">

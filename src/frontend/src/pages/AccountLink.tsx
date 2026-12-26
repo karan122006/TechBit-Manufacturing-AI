@@ -57,7 +57,7 @@ export default function AccountLink({ kind, token, onDone }: { kind: LinkKind; t
   return (
     <div className="min-h-screen bg-white flex flex-col px-6 sm:px-12 py-8">
       <div className="flex items-center">
-          <Wordmark height={26} />
+          <Wordmark height={32} />
         </div>
       <div className="flex-1 flex items-center">
         <div className="w-full max-w-[380px] mx-auto py-12">
