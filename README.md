@@ -70,6 +70,32 @@ Prerequisite: run `start_app.bat` (or manual commands above) and open `http://12
 
 ---
 
+## Hosting (several companies on one server)
+
+Everything runs in Docker: PostgreSQL, the API (applies database migrations on start), a background
+worker that reads uploaded invoices, and the web app.
+
+```bash
+cp .env.production.example .env.production     # set POSTGRES_PASSWORD, SECRET_KEY, PUBLIC_APP_URL
+docker compose --env-file .env.production up -d --build
+```
+
+Put an HTTPS proxy (Caddy, a cloud load balancer) in front of port 8080. The API refuses to start in
+production with the placeholder secret, with SQLite, or with debug on.
+
+| Task | How |
+|---|---|
+| New customer | They sign up on the sign-in page ("Create a company account") and get a 14-day trial |
+| Invite colleagues | Team page; the link is emailed when `SMTP_HOST` is set, and always shown to copy |
+| TechBit staff account | `docker compose exec api python -m app.platform_admin you@techbit.my` |
+| Record a subscription payment | `POST /api/v1/platform/companies/{id}/payments` with `months` and `reference` (staff only) |
+| MyInvois | Set `MYINVOIS_CLIENT_ID/SECRET` (TechBit's intermediary credentials); each company adds its TIN on the Team page |
+| Change the database schema | Change the model, then `alembic revision --autogenerate -m "..."` in `src/backend`; read the file before committing |
+| Backups | The database's own backups (managed PostgreSQL or `pg_dump`) and the `uploads` volume |
+
+Tests run on SQLite by default; `TECHBIT_TEST_PG=postgresql+psycopg://user@host/db` runs the same
+suite on PostgreSQL. CI runs both.
+
 ## How Invoice Reading Works (Step 2)
 
 - **Digital PDFs** (have an embedded text layer): read with `pypdfium2` + `pdfplumber` — **no OCR called** (~0.03–0.06 s/invoice).

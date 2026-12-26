@@ -26,6 +26,10 @@ LABEL_SYNONYMS = {
         "total à payer", "total a payer", "total ttc", "importe total",
         "totale", "totaal", "valor total", "小計含税", "合計", "합계",
         "应付合计", "合計金額",
+        # Czech / Slovak, also as OCR prints them without diacritics or with letters dropped
+        "celkem k úhradě", "celkem k uhrade", "celkem k úhrad", "k úhradě", "k uhrade",
+        "k zaplacení", "k zaplaceni", "celková částka", "celkova castka", "celková ástka",
+        "celkova astka", "celková suma", "suma k úhrade", "spolu k úhrade",
     ),
     "tax_id": (
         "tax id", "tax identification", "tax number", "vat reg no",
