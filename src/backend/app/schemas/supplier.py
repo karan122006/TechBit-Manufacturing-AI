@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 class SupplierBase(BaseModel):
     display_name: str
     legal_name: Optional[str] = None
+    accounting_code: Optional[str] = None
     tax_id: Optional[str] = None
     sst_number: Optional[str] = None
     gstin_number: Optional[str] = None
@@ -26,6 +27,7 @@ class SupplierCreate(SupplierBase):
 class SupplierUpdate(BaseModel):
     display_name: Optional[str] = None
     legal_name: Optional[str] = None
+    accounting_code: Optional[str] = None
     tax_id: Optional[str] = None
     sst_number: Optional[str] = None
     gstin_number: Optional[str] = None
