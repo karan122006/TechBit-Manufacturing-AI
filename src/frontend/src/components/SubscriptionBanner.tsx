@@ -16,7 +16,7 @@ export default function SubscriptionBanner() {
     text = `Your subscription has ${s.state === 'cancelled' ? 'ended' : 'lapsed'}. Everything stays readable and exportable; renew to add or change records.`
     tone = 'bg-red-50 border-red-200 text-red-900'
   } else if (s.state === 'grace') {
-    text = `Payment is overdue. TechBit becomes read-only on ${day(s.read_only_from)} unless the subscription is renewed.`
+    text = `Payment is overdue. Eunomic becomes read-only on ${day(s.read_only_from)} unless the subscription is renewed.`
   } else if (s.state === 'trial' && s.days_left != null && s.days_left <= 5) {
     text = `Your free trial ends ${s.days_left <= 0 ? 'today' : `in ${s.days_left} day${s.days_left === 1 ? '' : 's'}`} (US$${s.price_usd_month} a month after that).`
   } else {
@@ -24,7 +24,7 @@ export default function SubscriptionBanner() {
   }
   return (
     <div role="status" className={`mb-6 rounded-lg border px-4 py-3 text-sm ${tone}`}>
-      {text} <span className="whitespace-nowrap">Contact TechBit to renew.</span>
+      {text} <span className="whitespace-nowrap">Contact Eunomic to renew.</span>
     </div>
   )
 }

@@ -143,7 +143,7 @@ def export_tally_vouchers(
 ):
     """Export purchase invoices in Tally Prime XML format for import into Tally."""
     org = db.query(Organization).filter(Organization.id == current_org_id).first()
-    company_name = org.name if org else "TechBit Company"
+    company_name = org.name if org else "Eunomic Company"
     xml_bytes = TallyConnector().export_purchase_vouchers(db, current_org_id, company_name)
     return Response(
         content=xml_bytes,

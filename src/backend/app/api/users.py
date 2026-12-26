@@ -225,7 +225,7 @@ def invite_user(
     url = link("accept-invite", token)
     sent = send_email(
         email,
-        f"You're invited to {org.name} on TechBit",
+        f"You're invited to {org.name} on Eunomic",
         f"Hello {full_name},\n\n{current_user.full_name} invited you to check supplier invoices for {org.name}.\n"
         f"Choose your password here (the link works once):\n\n{url}\n",
     )

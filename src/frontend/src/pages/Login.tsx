@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react'
-import Icon, { LogoMark } from '../Icon'
+import Icon, { Wordmark } from '../Icon'
 import { api } from '../api'
 
 interface LoginProps {
@@ -71,9 +71,8 @@ export default function Login({ onLogin, onSignup }: LoginProps) {
     <div className="min-h-screen grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] bg-white">
       {/* Sign-in */}
       <div className="flex flex-col px-6 sm:px-12 py-8">
-        <div className="flex items-center gap-2.5">
-          <LogoMark />
-          <span className="text-[15px] font-semibold tracking-tight text-slate-900">TechBit</span>
+        <div className="flex items-center">
+          <Wordmark height={26} />
         </div>
 
         <div className="flex-1 flex items-center">
@@ -133,7 +132,7 @@ export default function Login({ onLogin, onSignup }: LoginProps) {
 
             <p className="mt-6 text-sm text-slate-500">
               {mode === 'signin' ? (
-                <>New to TechBit? <button type="button" onClick={() => switchTo('signup')} className="font-medium text-slate-900 hover:underline">Create a company account</button></>
+                <>New to Eunomic? <button type="button" onClick={() => switchTo('signup')} className="font-medium text-slate-900 hover:underline">Create a company account</button></>
               ) : (
                 <>Already have an account? <button type="button" onClick={() => switchTo('signin')} className="font-medium text-slate-900 hover:underline">Sign in</button></>
               )}
@@ -148,9 +147,9 @@ export default function Login({ onLogin, onSignup }: LoginProps) {
       </div>
 
       {/* What it does */}
-      <div className="hidden lg:flex relative bg-slate-950 text-white px-14 py-12 flex-col justify-center overflow-hidden">
+      <div className="hidden lg:flex relative bg-brand-navy text-white px-14 py-12 flex-col justify-center overflow-hidden">
         <div className="max-w-[520px]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-300">Before money leaves</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-mint">Before money leaves</p>
           <h2 className="mt-4 text-[34px] leading-[1.15] font-semibold tracking-tight">
             Every supplier invoice, checked against what you ordered and what actually arrived.
           </h2>
@@ -171,7 +170,7 @@ export default function Login({ onLogin, onSignup }: LoginProps) {
             </ul>
           </div>
 
-          <ul className="mt-10 grid grid-cols-3 gap-6 text-sm text-slate-300">
+          <ul className="mt-10 grid grid-cols-3 gap-6 text-sm text-slate-200">
             <li><div className="font-semibold text-white">Three-way match</div><div className="mt-1">Invoice, PO and goods receipt, line by line</div></li>
             <li><div className="font-semibold text-white">Tax by country</div><div className="mt-1">Rates checked against local rules</div></li>
             <li><div className="font-semibold text-white">Audit trail</div><div className="mt-1">Every decision recorded, tamper-evident</div></li>

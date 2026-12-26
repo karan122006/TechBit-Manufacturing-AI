@@ -10,7 +10,7 @@ PLACEHOLDER_SECRET = "change-this-to-a-random-secret-key-in-production"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_name: str = "TechBit Manufacturing AI"
+    app_name: str = "Eunomic"
     app_env: str = "development"
     app_debug: bool = False
     secret_key: str = PLACEHOLDER_SECRET
@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    smtp_from: str = "TechBit <no-reply@techbit.example>"
+    smtp_from: str = "Eunomic <no-reply@eunomic.example>"
     smtp_starttls: bool = True
     # Failed sign-ins from one network address inside the window before it must wait.
     login_max_failures_per_ip: int = 20

@@ -1,1 +1,1 @@
-"""TechBit Manufacturing AI backend application package."""
+"""Eunomic backend application package."""

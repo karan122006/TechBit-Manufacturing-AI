@@ -1,12 +1,12 @@
 @echo off
-REM One-click launcher for TechBit Manufacturing AI Finance Operations Platform
+REM One-click launcher for Eunomic Finance Operations Platform
 REM - Runs safe additive migrations + idempotent seed (never wipes existing techbit.db data)
 REM - Generates rich 3-month demo dataset in separate org 'perdana-demo' on first run only
 REM - Starts FastAPI on port 8000 and React (Vite) on port 3000
 
 set PROJECT_DIR=%~dp0
 
-echo Starting TechBit Manufacturing AI Finance Operations Platform...
+echo Starting Eunomic Finance Operations Platform...
 echo Project directory: %PROJECT_DIR%
 
 REM Run migrations + idempotent seeds inside local virtualenv
@@ -29,14 +29,14 @@ if errorlevel 1 (
 )
 
 REM Start backend in a new window
-start "TechBit Backend" cmd /k "cd /d "%PROJECT_DIR%src\backend" && call .venv\Scripts\activate.bat && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+start "Eunomic Backend" cmd /k "cd /d "%PROJECT_DIR%src\backend" && call .venv\Scripts\activate.bat && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
 
 REM Start frontend in a new window
-start "TechBit Frontend" cmd /k "cd /d "%PROJECT_DIR%src\frontend" && npm run dev"
+start "Eunomic Frontend" cmd /k "cd /d "%PROJECT_DIR%src\frontend" && npm run dev"
 
 echo.
 echo ================================================================
-echo TechBit is starting...
+echo Eunomic is starting...
 echo Frontend:        http://127.0.0.1:3000
 echo Backend API:     http://127.0.0.1:8000/docs
 echo.

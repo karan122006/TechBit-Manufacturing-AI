@@ -1,4 +1,4 @@
-# TechBit Manufacturing AI — Finance Operations Platform
+# Eunomic — Finance Operations Platform
 
 A lean, local Malaysian SME manufacturing finance prototype. **Deterministic rules handle all money, matching, duplicate detection, and approvals.** OCR and small local LLMs only *propose* values on invoices — nothing is ever auto-approved or paid without a human click.
 
@@ -87,10 +87,11 @@ production with the placeholder secret, with SQLite, or with debug on.
 |---|---|
 | New customer | They sign up on the sign-in page ("Create a company account") and get a 14-day trial |
 | Invite colleagues | Team page; the link is emailed when `SMTP_HOST` is set, and always shown to copy |
-| TechBit staff account | `docker compose exec api python -m app.platform_admin you@techbit.my` |
+| Eunomic staff account | `docker compose exec api python -m app.platform_admin you@eunomic.my` |
 | Record a subscription payment | `POST /api/v1/platform/companies/{id}/payments` with `months` and `reference` (staff only) |
-| MyInvois | Set `MYINVOIS_CLIENT_ID/SECRET` (TechBit's intermediary credentials); each company adds its TIN on the Team page |
+| MyInvois | Set `MYINVOIS_CLIENT_ID/SECRET` (Eunomic's intermediary credentials); each company adds its TIN on the Team page |
 | Change the database schema | Change the model, then `alembic revision --autogenerate -m "..."` in `src/backend`; read the file before committing |
+| Brand files | Logo, symbol, favicon and app icons in `src/frontend/public/brand` (from the Eunomic logo pack); colours in `src/frontend/tailwind.config.js` |
 | Backups | The database's own backups (managed PostgreSQL or `pg_dump`) and the `uploads` volume |
 
 Tests run on SQLite by default; `TECHBIT_TEST_PG=postgresql+psycopg://user@host/db` runs the same

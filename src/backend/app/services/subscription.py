@@ -1,4 +1,4 @@
-"""Subscription status per company, for billing that TechBit records by hand (bank transfer, FPX).
+"""Subscription status per company, for billing that Eunomic records by hand (bank transfer, FPX).
 
 A new company gets a free trial. After paid-until (plus a few days of grace) the company becomes
 read-only: people can still sign in, see and export everything, but not add or change records.

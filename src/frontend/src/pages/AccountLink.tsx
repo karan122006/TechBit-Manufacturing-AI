@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import Icon, { LogoMark } from '../Icon'
+import Icon, { Wordmark } from '../Icon'
 import { api } from '../api'
 
 // Pages opened from an emailed (or copied) one-time link: accept an invitation, or reset a password.
@@ -51,15 +51,14 @@ export default function AccountLink({ kind, token, onDone }: { kind: LinkKind; t
 
   const title = kind === 'accept-invite' ? 'Join your team' : 'Choose a new password'
   const lead = kind === 'accept-invite'
-    ? (invite ? `${invite.full_name}, you're invited to ${invite.company || 'your company'} on TechBit. Choose a password for ${invite.email}.` : 'Checking your invitation…')
+    ? (invite ? `${invite.full_name}, you're invited to ${invite.company || 'your company'} on Eunomic. Choose a password for ${invite.email}.` : 'Checking your invitation…')
     : 'This link works once. After this, every other signed-in session is signed out.'
 
   return (
     <div className="min-h-screen bg-white flex flex-col px-6 sm:px-12 py-8">
-      <div className="flex items-center gap-2.5">
-        <LogoMark />
-        <span className="text-[15px] font-semibold tracking-tight text-slate-900">TechBit</span>
-      </div>
+      <div className="flex items-center">
+          <Wordmark height={26} />
+        </div>
       <div className="flex-1 flex items-center">
         <div className="w-full max-w-[380px] mx-auto py-12">
           <h1 className="text-[28px] font-semibold tracking-tight text-slate-900">{title}</h1>

@@ -1,6 +1,6 @@
-"""Make a TechBit staff account (sees every company's subscription and records payments).
+"""Make a Eunomic staff account (sees every company's subscription and records payments).
 
-    python -m app.platform_admin staff@techbit.my
+    python -m app.platform_admin staff@eunomic.my
 The account must already exist (sign up first). Run on the server; there is no web route for this.
 """
 import sys
@@ -18,7 +18,7 @@ def main(email: str) -> int:
             return 1
         user.is_superuser = True
         db.commit()
-        print(f"{email} is now TechBit staff.")
+        print(f"{email} is now Eunomic staff.")
         return 0
     finally:
         db.close()

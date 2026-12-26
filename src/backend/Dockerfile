@@ -1,4 +1,4 @@
-# TechBit API (FastAPI). Build from src/backend:  docker build -t techbit-api .
+# Eunomic API (FastAPI). Build from src/backend:  docker build -t techbit-api .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

@@ -23,7 +23,7 @@ class Organization(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     # The company's tax identification number (TIN), as registered with LHDN; needed for MyInvois.
     tax_id: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
-    # Subscription (billed by TechBit; recorded by TechBit staff while billing is manual)
+    # Subscription (billed by Eunomic; recorded by Eunomic staff while billing is manual)
     plan: Mapped[str] = mapped_column(String(30), default="standard", nullable=False)
     subscription_status: Mapped[str] = mapped_column(String(20), default="trial", nullable=False)
     paid_until: Mapped[Optional[date]] = mapped_column(Date, nullable=True)

@@ -110,7 +110,7 @@ def _refuse_writes_if_lapsed(db: Session, org_id: UUID, path: str) -> None:
     if org is not None and sub_status(org)["read_only"]:
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail="Your TechBit subscription has lapsed. Everything stays readable and exportable; "
+            detail="Your Eunomic subscription has lapsed. Everything stays readable and exportable; "
                    "renew to add or change records.",
         )
 
