@@ -56,16 +56,32 @@ def find_token(db: Session, token: str, purpose: str) -> Optional[AccountToken]:
     if not token:
         return None
     row = db.query(AccountToken).filter(AccountToken.token_hash == _hash(token), AccountToken.purpose == purpose).first()
+    return row if _live(row) else None
+
+
+def live_invite(db: Session, user: User) -> Optional[AccountToken]:
+    """This person's open invitation, or None."""
+    rows = db.query(AccountToken).filter(AccountToken.user_id == user.id, AccountToken.purpose == "invite")
+    return next((r for r in rows if _live(r)), None)
+
+
+def _live(row: Optional[AccountToken]) -> bool:
     if row is None or row.used_at is not None:
-        return None
+        return False
     exp = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
-    if exp <= datetime.now(timezone.utc):
-        return None
-    return row
+    return exp > datetime.now(timezone.utc)
 
 
 def link(path: str, token: str) -> str:
     return f"{settings.public_app_url.rstrip('/')}/{path}?token={token}"
+
+
+def invited_user_ids(db: Session, org_id: UUID) -> set[UUID]:
+    """People added to this company who have not chosen a password yet (their link may have expired)."""
+    rows = db.query(AccountToken.user_id).join(User, User.id == AccountToken.user_id).filter(
+        AccountToken.org_id == org_id, AccountToken.purpose == "invite", AccountToken.used_at.is_(None), User.is_active.is_(False)
+    )
+    return {r.user_id for r in rows}
 
 
 def recent_reset_requests(db: Session, user: User, within_minutes: int = 60) -> int:

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user, get_current_user_org
+from app.models.supplier import Supplier
 from app.models.purchase_order import (
     PO_STATUS_CLOSED, PO_STATUS_CANCELLED, PO_STATUS_DRAFT,
     PO_STATUS_FULFILLED, PO_STATUS_ISSUED, PO_STATUS_PARTIAL,
@@ -34,6 +35,10 @@ def create_po(
     current_org_id: UUID = Depends(get_current_user_org),
 ):
     """Create a new purchase order with line items."""
+    if not db.query(Supplier).filter(Supplier.id == po_in.supplier_id, Supplier.org_id == current_org_id).first():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Supplier not found")
+    if db.query(PurchaseOrder).filter(PurchaseOrder.org_id == current_org_id, PurchaseOrder.po_number == po_in.po_number).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Purchase order {po_in.po_number} already exists")
     po = create_purchase_order(
         db=db,
         org_id=current_org_id,

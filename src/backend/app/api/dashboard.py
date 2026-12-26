@@ -118,3 +118,14 @@ def get_dashboard_overview(
     """Decision queue, money protected and problems caught (money as strings)."""
     from app.services.dashboard_overview import build_overview
     return build_overview(db, current_org_id)
+
+
+@router.get("/notifications", response_model=dict)
+def get_notifications(
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Open to-do counts for the menu badges."""
+    from app.services.dashboard_overview import build_notifications
+    return build_notifications(db, current_org_id, current_user.id)

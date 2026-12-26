@@ -5,12 +5,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user, get_current_user_org
+from app.api.deps import get_db, get_current_user, get_current_user_org, member_role
 from app.config import settings
 from app.models.org import Organization
 from app.models.user import User, UserMembership
 from app.schemas.org import (
-    OrganizationCreate, OrganizationRead, OrganizationUpdate,
+    EmailAccountIn, OrganizationCreate, OrganizationRead, OrganizationUpdate,
 )
 from app.services.audit import create_audit_entry, get_last_audit_hash
 
@@ -109,6 +109,85 @@ def get_subscription(
 
     org = db.query(Organization).filter(Organization.id == current_org_id).first()
     return sub_status(org)
+
+
+def _admin_org(db: Session, user: Any, org_id: UUID) -> Organization:
+    if member_role(db, user, org_id) != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change the email account")
+    return db.query(Organization).filter(Organization.id == org_id).first()
+
+
+def _email_status(db: Session, org: Organization, admin: bool) -> dict:
+    from app.services.mailer import mail_account
+
+    out = {"connected": mail_account(db, org.id) is not None, "own_account": bool(org.smtp_host)}
+    if admin and org.smtp_host:  # never the password
+        out |= {"host": org.smtp_host, "port": org.smtp_port, "username": org.smtp_user, "from_email": org.smtp_from}
+    return out
+
+
+@router.get("/email-account", response_model=dict)
+def get_email_account(
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Whether this company can send email, and (for an admin) through which account."""
+    org = db.query(Organization).filter(Organization.id == current_org_id).first()
+    return _email_status(db, org, member_role(db, current_user, current_org_id) == "admin")
+
+
+@router.put("/email-account", response_model=dict)
+def connect_email_account(
+    body: EmailAccountIn,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Connect the company's email account. Saved only after a test message to its own address goes out."""
+    from email.utils import formataddr
+
+    from app.services.mailer import MailAccount, encrypt_password, mail_account, send_email
+
+    org = _admin_org(db, current_user, current_org_id)
+    password = (body.password or "").strip()
+    if body.host == "smtp.gmail.com":
+        password = "".join(password.split())  # Google shows app passwords in groups of four
+    if not password:
+        # The saved password may only be reused for the same account, never sent to a different server
+        saved = mail_account(db, org.id) if (org.smtp_host, org.smtp_user) == (body.host, body.username) else None
+        if saved is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Enter the password for this email account")
+        password = saved.password
+    account = MailAccount(body.host, body.port, body.username, password, formataddr((org.name, body.from_email)))
+    problem = send_email(
+        body.from_email, "Eunomic is connected to your email",
+        f"This is a test message.\n\n{org.name} can now send escalations and team invitations from this address.\n",
+        account=account,
+    )
+    if problem:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
+    org.smtp_host, org.smtp_port, org.smtp_user, org.smtp_from = body.host, body.port, body.username, body.from_email
+    org.smtp_password_enc = encrypt_password(password)
+    create_audit_entry(db=db, org_id=org.id, actor_type="user", actor_id=str(current_user.id), action="org.email_connected",
+                       entity_type="organization", entity_id=str(org.id), after={"host": body.host, "from": body.from_email})
+    db.commit()
+    return _email_status(db, org, True)
+
+
+@router.delete("/email-account", response_model=dict)
+def disconnect_email_account(
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Forget the company's email account and its password."""
+    org = _admin_org(db, current_user, current_org_id)
+    org.smtp_host = org.smtp_port = org.smtp_user = org.smtp_password_enc = org.smtp_from = None
+    create_audit_entry(db=db, org_id=org.id, actor_type="user", actor_id=str(current_user.id), action="org.email_disconnected",
+                       entity_type="organization", entity_id=str(org.id))
+    db.commit()
+    return _email_status(db, org, True)
 
 
 @router.get("/{org_id}", response_model=OrganizationRead)

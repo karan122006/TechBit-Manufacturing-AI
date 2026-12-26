@@ -1,9 +1,13 @@
 """Authentication routes: login, logout, register."""
+import re
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user, oauth2_scheme
@@ -11,10 +15,11 @@ from app.config import settings
 from app.models.revoked_token import RevokedToken
 from app.models.user import User, UserMembership
 from app.schemas.user import Token, TokenData, UserCreate, UserRead
+from app.services import oauth
 from app.services.account_tokens import (
-    find_token, issue_token, link, login_throttle, password_problem, recent_reset_requests,
+    find_token, issue_token, link, live_invite, login_throttle, password_problem, recent_reset_requests,
 )
-from app.services.mailer import send_email
+from app.services.mailer import mail_account, send_email
 from app.services.auth import (
     authenticate_user, create_access_token, password_version, decode_access_token, get_password_hash, verify_password,
 )
@@ -27,6 +32,26 @@ LOCK_DURATION_MINUTES = 15
 
 def _client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def _signed_in(db: Session, user: User) -> dict:
+    """Record the sign-in, clear failed attempts, and issue the session token."""
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    user.last_login = datetime.now(timezone.utc)
+    db.add(user)
+    db.commit()
+    # Get user's primary org for token
+    membership = (
+        db.query(UserMembership)
+        .filter(UserMembership.user_id == user.id)
+        .first()
+    )
+    org_id = str(membership.org_id) if membership else None
+    access_token = create_access_token(
+        data={"sub": str(user.id), "org": org_id, "pwv": password_version(user)}
+    )
+    return {"access_token": access_token, "token_type": "bearer"}
 
 
 @router.post("/login", response_model=Token)
@@ -86,24 +111,7 @@ def login(form_data: dict, request: Request, db: Session = Depends(get_db)):
             detail="Incorrect email or password",
         )
 
-    # Successful login resets failed counters
-    user.failed_login_attempts = 0
-    user.locked_until = None
-    user.last_login = now
-    db.add(user)
-    db.commit()
-
-    # Get user's primary org for token
-    membership = (
-        db.query(UserMembership)
-        .filter(UserMembership.user_id == user.id)
-        .first()
-    )
-    org_id = str(membership.org_id) if membership else None
-    access_token = create_access_token(
-        data={"sub": str(user.id), "org": org_id, "pwv": password_version(user)}
-    )
-    return {"access_token": access_token, "token_type": "bearer"}
+    return _signed_in(db, user)
 
 
 @router.post("/logout")
@@ -190,12 +198,14 @@ def request_password_reset(body: dict, db: Session = Depends(get_db)):
         return RESET_ANSWER
     token = issue_token(db, user, "reset")
     db.commit()
+    membership = db.query(UserMembership).filter(UserMembership.user_id == user.id).first()
     send_email(
         user.email,
         "Reset your Eunomic password",
         f"Hello {user.full_name},\n\nUse this link to choose a new password. It works once and expires in "
         f"{settings.password_reset_minutes} minutes:\n\n{link('reset-password', token)}\n\n"
         "If you did not ask for this, ignore this email; your password stays the same.",
+        account=mail_account(db, membership.org_id if membership else None),
     )
     return RESET_ANSWER
 
@@ -246,3 +256,93 @@ def change_password(body: dict, db: Session = Depends(get_db), current_user: Use
     db.add(current_user)
     db.commit()
     return {"message": "Password changed. Other signed-in sessions have been signed out."}
+
+
+# ---------------------------------------------------------------------------
+# Sign in with Google or Microsoft
+# ---------------------------------------------------------------------------
+
+OAUTH_COOKIE = "eunomic_signin"
+OAUTH_PATH = "/api/v1/auth/oauth"
+
+
+def _remember(response: Response, kind: str, data: dict) -> None:
+    """Carry the sign-in between its steps in a signed cookie, so nothing secret is put in an address."""
+    response.set_cookie(
+        OAUTH_COOKIE, create_access_token({"typ": kind, **data}, timedelta(minutes=10)), max_age=600, path=OAUTH_PATH,
+        httponly=True, samesite="lax", secure=settings.public_app_url.startswith("https"),
+    )
+
+
+def _remembered(request: Request, kind: str) -> dict:
+    data = decode_access_token(request.cookies.get(OAUTH_COOKIE) or "") or {}
+    return data if data.get("typ") == kind else {}
+
+
+@router.get("/oauth/providers")
+def oauth_providers():
+    """Outside accounts people can sign in with. Ones not set up yet are listed only on a developer's machine."""
+    return [
+        {"id": p, "label": info["label"], "ready": oauth.ready(p), "url": oauth.url(p, "start")}
+        for p, info in oauth.PROVIDERS.items() if oauth.ready(p) or not settings.is_production
+    ]
+
+
+@router.get("/oauth/{provider}/start")
+def oauth_start(provider: str):
+    if not oauth.ready(provider):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This sign-in is not set up")
+    address, keep = oauth.begin(provider)
+    response = RedirectResponse(address, status_code=302)
+    _remember(response, "oauth_start", keep)
+    return response
+
+
+@router.get("/oauth/{provider}/callback")
+def oauth_callback(provider: str, request: Request, code: str = "", state: str = "", error: str = ""):
+    """The provider sends the person back here; the page then calls /oauth/finish for the outcome."""
+    keep = _remembered(request, "oauth_start")
+    try:
+        if keep.get("provider") != provider or not secrets.compare_digest(keep["state"].encode(), state.encode()):
+            raise oauth.SignInError("That sign-in expired or was started somewhere else. Try again.")
+        if error or not code:
+            raise oauth.SignInError("Sign-in was cancelled.")
+        email, name = oauth.identity(provider, oauth.exchange(provider, code, keep["verifier"]), keep["nonce"])
+        result = {"email": email, "full_name": name}
+    except oauth.SignInError as exc:
+        result = {"error": str(exc)}
+    response = RedirectResponse(f"{settings.public_app_url.rstrip('/')}/?signin=done", status_code=302)
+    _remember(response, "oauth_done", result)
+    return response
+
+
+@router.post("/oauth/finish")
+def oauth_finish(body: dict, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Sign in the person the provider vouched for. Someone new names their company first and becomes its admin."""
+    from app.api.orgs import create_organization
+    from app.schemas.org import OrganizationCreate
+
+    done = _remembered(request, "oauth_done")
+    email = done.get("email")
+    if not email:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=done.get("error") or "That sign-in expired. Try again.")
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+    if user is not None and not user.is_active:
+        invite = live_invite(db, user)
+        if invite is None:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is turned off or its invitation has expired. Ask your admin.")
+        user.is_active = True  # the invitation was for this address, and the provider proved they own it
+        invite.used_at = datetime.now(timezone.utc)
+    if user is None or db.query(UserMembership).filter(UserMembership.user_id == user.id).first() is None:
+        company = str(body.get("company") or "").strip()[:255]
+        if not company:
+            return {"access_token": None, "email": email, "full_name": user.full_name if user else done["full_name"]}
+        if user is None:
+            user = User(email=email, full_name=str(body.get("full_name") or "").strip()[:255] or done["full_name"], role="viewer", is_active=True,
+                        hashed_password=get_password_hash(secrets.token_urlsafe(32)))  # "Forgot password" can set a real one
+            db.add(user)
+            db.flush()
+        slug = re.sub(r"[^a-z0-9]+", "-", company.lower()).strip("-")[:40] or "company"
+        create_organization(OrganizationCreate(name=company, slug=f"{slug}-{secrets.token_hex(3)}"), db, user)
+    response.delete_cookie(OAUTH_COOKIE, path=OAUTH_PATH)
+    return _signed_in(db, user)

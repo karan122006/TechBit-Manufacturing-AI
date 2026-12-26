@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "Eunomic <no-reply@eunomic.example>"
     smtp_starttls: bool = True
+    # Sign in with Google or Microsoft. Empty = that button is off. Redirect address to register with each:
+    # {public_app_url}/api/v1/auth/oauth/google/callback (or /microsoft/callback)
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    microsoft_client_id: str = ""
+    microsoft_client_secret: str = ""
     # Failed sign-ins from one network address inside the window before it must wait.
     login_max_failures_per_ip: int = 20
 

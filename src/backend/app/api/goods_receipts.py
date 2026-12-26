@@ -39,6 +39,9 @@ def create_grn(
             detail="Purchase order not found",
         )
 
+    if db.query(GoodsReceipt).filter(GoodsReceipt.org_id == current_org_id, GoodsReceipt.grn_number == grn_in.grn_number).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Goods receipt {grn_in.grn_number} already exists")
+
     grn = create_goods_receipt(
         db=db,
         org_id=current_org_id,

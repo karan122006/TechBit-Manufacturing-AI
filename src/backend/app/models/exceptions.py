@@ -38,6 +38,11 @@ class ExceptionRecord(Base):
         UUID(as_uuid=True), nullable=True
     )
     assigned_role: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    # Who the problem was last escalated to. Kept apart from assigned_to, which blocks approval by that person.
+    escalated_to_id: Mapped[Optional[Any]] = mapped_column(UUID(as_uuid=True), nullable=True)  # team member only
+    escalated_to_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    escalated_to_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    priority: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # high | medium | low
     sla_due_at: Mapped[DateTime] = mapped_column(DateTime, nullable=False)
     resolved_at: Mapped[Optional[DateTime]] = mapped_column(
         DateTime, nullable=True

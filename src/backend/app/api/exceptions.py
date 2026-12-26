@@ -1,16 +1,17 @@
 """Exception management routes (Phase 4)."""
 from decimal import Decimal
-from typing import Any, List, Optional
+from typing import Any, List, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Body, status
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user, get_current_user_org
+from app.api.deps import get_db, get_current_user, get_current_user_org, member_role
 from app.models.exceptions import ExceptionRecord
 from app.services.money_format import money_str
 from app.services.exceptions import (
-    get_exception, get_exception_history, list_exceptions, perform_exception_action,
+    escalate_exception, get_exception, get_exception_history, is_serious, list_exceptions, perform_exception_action,
 )
 
 router = APIRouter(prefix="/exceptions", tags=["exceptions"])
@@ -95,6 +96,8 @@ def perform_action_route(
     eff_action = action or body.get("action")
     if not eff_action:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="action is required")
+    if eff_action == "escalate":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose who to escalate to (use /escalate)")
     eff_comment = comment if comment is not None else body.get("comment")
     eff_pay = pay_amount if pay_amount is not None else body.get("pay_amount")
     eff_hold = hold_amount if hold_amount is not None else body.get("hold_amount")
@@ -146,6 +149,35 @@ def perform_action_route(
     }
 
 
+class EscalateIn(BaseModel):
+    kind: Literal["team", "supplier", "other"]
+    issue: str = Field(min_length=1, max_length=4000)
+    fix: str = Field(min_length=1, max_length=4000)
+    subject: Optional[str] = Field(default=None, max_length=200)
+    priority: Optional[Literal["high", "medium", "low"]] = None
+    user_id: Optional[UUID] = None
+    name: Optional[str] = Field(default=None, max_length=255)
+    email: Optional[EmailStr] = None
+
+
+@router.post("/{exception_id}/escalate", response_model=dict)
+def escalate_route(
+    exception_id: UUID,
+    payload: EscalateIn,
+    db: Session = Depends(get_db),
+    current_user: Any = Depends(get_current_user),
+    current_org_id: UUID = Depends(get_current_user_org),
+):
+    """Hand the exception to a teammate or someone outside, and email them the issue and what to fix."""
+    ex = get_exception(db, exception_id, current_org_id)
+    if not ex:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exception not found")
+    try:
+        return escalate_exception(db, ex, current_user, member_role(db, current_user, current_org_id), **payload.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
 def _exception_to_dict(e: ExceptionRecord) -> dict:
     return {
         "id": str(e.id),
@@ -158,6 +190,10 @@ def _exception_to_dict(e: ExceptionRecord) -> dict:
         "recommended_resolution": e.recommended_resolution,
         "assigned_to": str(e.assigned_to) if e.assigned_to else None,
         "assigned_role": e.assigned_role,
+        "escalated_to_id": str(e.escalated_to_id) if e.escalated_to_id else None,
+        "escalated_to_name": e.escalated_to_name,
+        "priority": e.priority,
+        "serious": is_serious(e),
         "sla_due_at": e.sla_due_at.isoformat() if e.sla_due_at else None,
         "created_at": e.created_at.isoformat() if e.created_at else None,
         "resolved_at": e.resolved_at.isoformat() if e.resolved_at else None,

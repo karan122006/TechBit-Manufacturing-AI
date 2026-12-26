@@ -1,8 +1,8 @@
 """Goods receipt and quality inspection schemas."""
 from datetime import date, datetime
-from typing import Any, List, Optional
+from typing import Annotated, Any, List, Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class GoodsReceiptLineBase(BaseModel):
@@ -36,7 +36,14 @@ class QualityInspectionBase(BaseModel):
 
 
 class QualityInspectionCreate(QualityInspectionBase):
-    pass
+    qty_accepted: float = Field(default=0.0, ge=0)
+    qty_rejected: float = Field(default=0.0, ge=0)
+
+    @model_validator(mode="after")
+    def _adds_up(self):
+        if self.qty_accepted + self.qty_rejected > self.qty_inspected + 1e-6:
+            raise ValueError("Accepted and rejected together cannot be more than what was inspected")
+        return self
 
 
 class QualityInspectionRead(QualityInspectionBase):
@@ -58,6 +65,7 @@ class GoodsReceiptBase(BaseModel):
 
 
 class GoodsReceiptCreate(GoodsReceiptBase):
+    grn_number: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     lines: List[GoodsReceiptLineCreate] = []
 
 

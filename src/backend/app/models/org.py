@@ -3,7 +3,7 @@ from datetime import date
 from typing import Any, Optional
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Date, String
+from sqlalchemy import JSON, Boolean, Date, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +23,14 @@ class Organization(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     # The company's tax identification number (TIN), as registered with LHDN; needed for MyInvois.
     tax_id: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    # Job titles the admin offers when adding people; None = the suggested list
+    positions: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    # The company's own email account for outgoing messages; the password is encrypted (services/mailer.py)
+    smtp_host: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    smtp_port: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    smtp_user: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    smtp_password_enc: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    smtp_from: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     # Subscription (billed by Eunomic; recorded by Eunomic staff while billing is manual)
     plan: Mapped[str] = mapped_column(String(30), default="standard", nullable=False)
     subscription_status: Mapped[str] = mapped_column(String(20), default="trial", nullable=False)
