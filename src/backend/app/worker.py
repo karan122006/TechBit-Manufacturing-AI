@@ -34,7 +34,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     signal.signal(signal.SIGTERM, _handle)
     signal.signal(signal.SIGINT, _handle)
-    init_db()
+    from app.config import settings
+
+    if not settings.is_production:
+        init_db()  # local installs; in production the API applies migrations and the worker waits for it
     log.info("worker started")
     while not _stop:
         try:

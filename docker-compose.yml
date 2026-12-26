@@ -50,7 +50,8 @@ services:
     restart: unless-stopped
     command: ["python", "-m", "app.worker"]
     depends_on:
-      - api
+      api:
+        condition: service_healthy   # the API applies database migrations first
     environment: *api_env
     volumes:
       - uploads:/data/uploads
