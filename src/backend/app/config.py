@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     microsoft_client_secret: str = ""
     # Failed sign-ins from one network address inside the window before it must wait.
     login_max_failures_per_ip: int = 20
+    # Any auth call (sign-in, sign-up, reset...) from one address per minute before it gets 429. 0 = off.
+    auth_rate_limit_per_minute: int = 60
 
     # Batch invoice processing: "inline" runs in the API process after answering (local installs);
     # "worker" only queues, and `python -m app.worker` runs the jobs (hosted).

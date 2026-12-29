@@ -121,3 +121,35 @@ class AddressThrottle:
 
 
 login_throttle = AddressThrottle()
+
+
+class RequestRateLimiter:
+    """Per-address request cap in a 60s sliding window. A coarse safety net against automated abuse;
+    real volumetric DDoS is still the reverse proxy / CDN's job. Real client addresses only — the
+    test client and unknown hosts are skipped so normal bursts and the test suite are unaffected."""
+
+    def __init__(self) -> None:
+        self._hits: dict[str, deque] = {}
+        self._lock = threading.Lock()
+
+    def blocked(self, request) -> bool:
+        host = request.client.host if request.client else "unknown"
+        if host in ("unknown", "testclient"):
+            return False
+        limit = settings.auth_rate_limit_per_minute
+        if limit <= 0:
+            return False
+        now = time.monotonic()
+        with self._lock:
+            q = self._hits.setdefault(host, deque())
+            while q and now - q[0] > 60.0:
+                q.popleft()
+            q.append(now)
+            return len(q) > limit
+
+    def clear(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+auth_rate_limiter = RequestRateLimiter()

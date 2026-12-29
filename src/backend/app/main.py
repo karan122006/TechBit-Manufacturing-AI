@@ -6,6 +6,7 @@ from app.api import auth, dashboard, platform, documents, entities, exceptions, 
 from app.config import check_production_settings, settings
 from app.database import engine, init_db
 from app.models.base import Base
+from app.services.account_tokens import auth_rate_limiter
 
 _problems = check_production_settings(settings)
 if _problems:
@@ -42,6 +43,29 @@ async def limit_request_size(request, call_next):
         if int(length) > limit:
             return JSONResponse(status_code=413, content={"detail": f"File too large (limit {settings.max_upload_mb} MB per file)"})
     return await call_next(request)
+
+
+@app.middleware("http")
+async def throttle_auth_requests(request, call_next):
+    """Cap unauthenticated auth calls per address, so one source can't spam sign-up, reset or sign-in."""
+    from fastapi.responses import JSONResponse
+
+    if request.url.path.startswith("/api/v1/auth/") and auth_rate_limiter.blocked(request):
+        return JSONResponse(status_code=429, content={"detail": "Too many requests. Please wait a minute and try again."})
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    """Standard hardening headers. The API serves data and file downloads, never embeddable HTML."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    if settings.is_production:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
+    return response
 
 
 # Include API routers
