@@ -178,7 +178,7 @@ export default function Team({ me, onCompanySaved }: { me: User; onCompanySaved?
       {link && <CopyLink {...link} />}
 
       {canInvite && (
-        <Card role="region" className="p-5" aria-labelledby="invite-h">
+        <Card data-tour="team" role="region" className="p-5" aria-labelledby="invite-h">
           <h2 id="invite-h" className="font-semibold text-slate-900">Add a team member</h2>
           <p className="mt-1 text-sm text-slate-500">They get an email with a link to choose their password.</p>
           <form noValidate onSubmit={invite.submit(sendInvite)} className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.2fr_1.2fr_9rem_auto]">

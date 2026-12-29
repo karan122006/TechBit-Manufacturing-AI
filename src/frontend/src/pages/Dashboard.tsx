@@ -130,7 +130,7 @@ export default function Dashboard({ onNavigate, onOpenReview }: DashboardProps) 
         </Alert>
       )}
       {/* One statement strip: money and decisions on top, the records behind them below */}
-      <Card className="overflow-hidden">
+      <Card data-tour="dashboard" className="overflow-hidden">
         <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
           {tiles.map((t) => (
             <button key={t.label} onClick={t.go} className="bg-card px-5 py-4 text-left hover:bg-accent">

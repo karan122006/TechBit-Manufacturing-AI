@@ -1,7 +1,7 @@
 import {
   ArrowRight, Buildings, ChartBar, CheckCircle, ClipboardText, Copy, CreditCard, DownloadSimple, EnvelopeSimple, Eye, EyeSlash, FileText,
-  Gauge, GoogleLogo, Icon as PhosphorIcon, Key, PaperPlaneTilt, Package, Plugs, Plus, Receipt, Scales, ShieldCheck, SignOut, Table as TableGlyph,
-  UploadSimple, UserPlus, UsersThree, Warning, WindowsLogo, X, Check,
+  Gauge, Icon as PhosphorIcon, Key, PaperPlaneTilt, Package, Plugs, Plus, Receipt, Scales, ShieldCheck, SignOut, Signpost, Table as TableGlyph,
+  UploadSimple, UserPlus, UsersThree, Warning, X, Check,
 } from '@phosphor-icons/react'
 
 // Phosphor icons (MIT). Decorative by default: pair with visible text.
@@ -9,8 +9,7 @@ const ICONS: Record<string, PhosphorIcon> = {
   home: Gauge, review: ClipboardText, check: CheckCircle, alert: Warning, wallet: CreditCard, doc: Receipt, cart: FileText, truck: Package,
   building: Buildings, scale: Scales, plug: Plugs, logout: SignOut, eye: Eye, eyeOff: EyeSlash, arrowRight: ArrowRight, users: UsersThree,
   key: Key, copy: Copy, shield: ShieldCheck, mail: EnvelopeSimple, send: PaperPlaneTilt, userPlus: UserPlus, tick: Check, x: X,
-  upload: UploadSimple, download: DownloadSimple, plus: Plus, chart: ChartBar, table: TableGlyph,
-  google: GoogleLogo, microsoft: WindowsLogo,
+  upload: UploadSimple, download: DownloadSimple, plus: Plus, chart: ChartBar, table: TableGlyph, tour: Signpost,
 }
 
 export default function Icon({ name, size = 18, className = '', fill = false }: { name: string; size?: number; className?: string; fill?: boolean }) {

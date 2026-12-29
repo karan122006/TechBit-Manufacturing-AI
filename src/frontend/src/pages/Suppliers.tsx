@@ -40,7 +40,7 @@ export default function Suppliers() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-5">
+      <Card data-tour="suppliers" className="p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
           Add a supplier
         </h2>

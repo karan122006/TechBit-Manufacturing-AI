@@ -126,7 +126,7 @@ export default function DecisionPanel({ invoiceId, refreshKey = 0, onChanged, on
       </div>
 
       {/* Decision */}
-      <Card className="p-6 flex flex-wrap gap-6 items-center justify-between">
+      <Card data-tour="review" className="p-6 flex flex-wrap gap-6 items-center justify-between">
         <div className="flex-1 min-w-[300px] space-y-2">
           <div className="eyebrow">Eunomic recommends</div>
           <p className={`text-2xl md:text-[28px] leading-tight font-semibold tracking-tight tabular ${tone.text}`}>

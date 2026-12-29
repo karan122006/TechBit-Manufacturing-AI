@@ -79,7 +79,7 @@ export default function PurchaseOrders() {
         <Alert variant="destructive">{error}</Alert>
       )}
 
-      <Card className="p-5">
+      <Card data-tour="purchase-orders" className="p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
           New purchase order
         </h2>

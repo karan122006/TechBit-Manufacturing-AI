@@ -101,3 +101,7 @@ No source code was copied verbatim from either repository.
 ## Figtree (font)
 
 Figtree by Erik Kennedy, loaded from Google Fonts. SIL Open Font License 1.1. Used for headings and the Eunomic wordmark.
+
+## Google and Microsoft logos
+
+Files from `@iconify-json/logos` (Gil Barbara, CC0 1.0). The marks belong to Google LLC and Microsoft Corporation and appear only on their own sign-in buttons.

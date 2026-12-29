@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useState } from 'react'
 import Icon, { Wordmark } from '../Icon'
 import { api } from '../api'
 import { useApi } from '../useApi'
+import PaymentCheck from '../components/PaymentCheck'
+import { DEMO_LOGIN, forgetTour } from '../components/Tour'
 import { email as checkEmail, need, password as checkPassword } from '@/lib/form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -89,6 +91,12 @@ export default function Login({ onLogin, onSignup, onToken }: LoginProps) {
     }
   }
 
+  async function exploreDemo() {
+    setLoading(true); setError(''); setNotice('')
+    forgetTour()
+    try { await onLogin(DEMO_LOGIN.email, DEMO_LOGIN.password) } catch (err: any) { setError(err.message); setLoading(false) }
+  }
+
   const title = mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create your company account' : mode === 'company' ? 'Name your company' : 'Reset your password'
   const lead = mode === 'signin' ? 'Supplier invoices, checked before you pay.'
     : mode === 'company' ? `You are signed in as ${email}. If your team already uses Eunomic, ask its admin to invite this email instead.`
@@ -98,7 +106,7 @@ export default function Login({ onLogin, onSignup, onToken }: LoginProps) {
   const cta = mode === 'signin' ? 'Continue' : mode !== 'forgot' ? 'Create account' : 'Send reset link'
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] bg-white">
+    <div className="min-h-screen grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] bg-white">
       {/* Sign-in */}
       <div className="flex flex-col px-6 sm:px-12 py-8">
         <div className="flex items-center">
@@ -116,7 +124,7 @@ export default function Login({ onLogin, onSignup, onToken }: LoginProps) {
                   <Button key={p.id} type="button" variant="outline" disabled={loading} className="w-full !min-h-[46px] text-[15px]"
                     onClick={() => p.ready ? window.location.assign(p.url)
                       : setError(`${p.label} sign-in is not set up yet. Add ${p.id.toUpperCase()}_CLIENT_ID and ${p.id.toUpperCase()}_CLIENT_SECRET to src/backend/.env, then restart the backend.`)}>
-                    <Icon name={p.id} />Continue with {p.label}
+                    <img src={`/brand/${p.id}.svg`} alt="" width={20} height={20} className="mr-1" />Continue with {p.label}
                   </Button>
                 ))}
                 <div className="flex items-center gap-3 pt-2 text-xs text-slate-500"><Separator className="flex-1" />or use your email<Separator className="flex-1" /></div>
@@ -181,7 +189,10 @@ export default function Login({ onLogin, onSignup, onToken }: LoginProps) {
               )}
             </p>
             {DEMO && mode === 'signin' && (
-              <p className="mt-2 text-sm text-slate-500">Demo account is filled in for you: <span className="text-slate-700">admin@precisionauto.com</span></p>
+              <div className="mt-8 flex items-center justify-between gap-4 rounded-lg bg-brand-pale py-3 pl-4 pr-3">
+                <p className="text-sm text-slate-600"><b className="block font-semibold text-slate-900">Just looking?</b>See a sample company, with a short tour.</p>
+                <Button type="button" variant="outline" disabled={loading} onClick={exploreDemo} className="!min-h-[40px]"><Icon name="tour" />Explore the demo</Button>
+              </div>
             )}
           </div>
         </div>
@@ -189,37 +200,7 @@ export default function Login({ onLogin, onSignup, onToken }: LoginProps) {
         <p className="text-xs text-slate-500">Nothing is paid without a person approving it.</p>
       </div>
 
-      {/* What it does */}
-      <div className="hidden lg:flex relative bg-brand-navy text-white px-14 py-12 flex-col justify-center overflow-hidden">
-        <div className="max-w-[520px]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-mint">Before money leaves</p>
-          <h2 className="mt-4 text-[34px] leading-[1.15] font-semibold tracking-tight">
-            Every supplier invoice, checked against what you ordered and what actually arrived.
-          </h2>
-
-          <div className="mt-10 rounded-2xl bg-white text-slate-900 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Example decision</span>
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">Needs your decision</span>
-            </div>
-            <div className="mt-3 text-sm text-slate-500">INV-88214 · Berjaya Precision Parts</div>
-            <div className="mt-1 text-[22px] font-semibold tracking-tight tabular">
-              Pay <span className="text-emerald-700">RM 6,600.00</span> · hold <span className="text-amber-800">RM 4,400.00</span>
-            </div>
-            <ul className="mt-5 space-y-2.5 text-sm">
-              <li className="flex items-center gap-2.5"><Icon name="check" size={16} className="text-emerald-700" />Supplier, bank account and tax verified</li>
-              <li className="flex items-center gap-2.5"><Icon name="check" size={16} className="text-emerald-700" />Price matches the purchase order</li>
-              <li className="flex items-center gap-2.5"><Icon name="alert" size={16} className="text-amber-700" />Billed 1,000 · only 600 passed inspection</li>
-            </ul>
-          </div>
-
-          <ul className="mt-10 grid grid-cols-3 gap-6 text-sm text-slate-200">
-            <li><div className="font-semibold text-white">Three-way match</div><div className="mt-1">Invoice, PO and goods receipt, line by line</div></li>
-            <li><div className="font-semibold text-white">Tax by country</div><div className="mt-1">Rates checked against local rules</div></li>
-            <li><div className="font-semibold text-white">Audit trail</div><div className="mt-1">Every decision recorded, tamper-evident</div></li>
-          </ul>
-        </div>
-      </div>
+      <PaymentCheck />
     </div>
   )
 }

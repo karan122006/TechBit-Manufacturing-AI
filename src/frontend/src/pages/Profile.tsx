@@ -11,9 +11,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { need, password, TextField, useForm } from '@/lib/form'
 
-interface ProfileProps { user: User; org?: Organization; onChanged: () => void; onLogout: () => void }
+interface ProfileProps { user: User; org?: Organization; onChanged: () => void; onLogout: () => void; onTour: () => void }
 
-export default function Profile({ user, org, onChanged, onLogout }: ProfileProps) {
+export default function Profile({ user, org, onChanged, onLogout, onTour }: ProfileProps) {
   // The company membership holds the role that applies, not the account itself
   const members = useApi<User[]>('/users/', [])
   const me = members.data.find((m) => m.id === user.id)
@@ -66,7 +66,8 @@ export default function Profile({ user, org, onChanged, onLogout }: ProfileProps
               </div>
             ))}
           </dl>
-          <Button variant="outline" className="mt-4 w-full" onClick={onLogout}><Icon name="logout" />Sign out</Button>
+          <Button variant="outline" className="mt-4 w-full" onClick={onTour}><Icon name="tour" />Take the tour</Button>
+          <Button variant="outline" className="mt-2 w-full" onClick={onLogout}><Icon name="logout" />Sign out</Button>
         </CardContent>
       </Card>
 

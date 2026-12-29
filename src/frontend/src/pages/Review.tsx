@@ -223,6 +223,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
         if (e.key === 'Enter' && e.altKey) { e.preventDefault(); acceptCurrentAndNext() }
         return
       }
+      if (e.key === 'Enter' && (e.target as HTMLElement)?.closest('button, a, [role=dialog]')) return // that press belongs to the button, not to saving a value
       if (!fieldList.length) return
       const idx = fieldList.findIndex((x) => x.field === activeField)
       if (e.key === 'ArrowDown' || e.key === 'j') {

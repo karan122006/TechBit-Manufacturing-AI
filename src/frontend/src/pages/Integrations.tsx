@@ -281,7 +281,7 @@ export default function Integrations({ user }: { user: User }) {
   const admin = (members.data.find((m) => m.id === user.id)?.role || user.role) === 'admin'
   return (
     <Tabs defaultValue="email" className="max-w-5xl">
-      <TabsList aria-label="Integrations">
+      <TabsList data-tour="integrations" aria-label="Integrations">
         <TabsTrigger value="email">Email</TabsTrigger><TabsTrigger value="import">Import</TabsTrigger><TabsTrigger value="export">Export</TabsTrigger><TabsTrigger value="upkeep">Checks and backup</TabsTrigger>
       </TabsList>
       <TabsContent value="email" className="mt-5"><EmailCard admin={admin} /></TabsContent>

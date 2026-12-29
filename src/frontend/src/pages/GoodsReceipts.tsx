@@ -98,7 +98,7 @@ export default function GoodsReceipts() {
         <Alert variant="destructive">{error}</Alert>
       )}
 
-      <Card className="p-5">
+      <Card data-tour="goods-receipts" className="p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
           Record a goods receipt and inspection
         </h2>

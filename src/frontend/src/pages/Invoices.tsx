@@ -172,7 +172,7 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
       {error && <Alert variant="destructive">{error}</Alert>}
 
       {/* Drag & Drop Batch Upload */}
-      <Card className="p-5">
+      <Card data-tour="invoices" className="p-5">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-[15px] font-semibold text-slate-900">Upload invoices</h2>
         </div>

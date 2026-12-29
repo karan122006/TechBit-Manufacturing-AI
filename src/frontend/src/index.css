@@ -13,7 +13,7 @@
     --secondary: 200 17% 94%; --secondary-foreground: 213 68% 15%;
     --muted: 200 17% 94%; --muted-foreground: 214 18% 39%;
     --accent: 200 17% 94%; --accent-foreground: 213 68% 15%;
-    --destructive: 0 72% 45%; --destructive-foreground: 0 0% 100%;
+    --destructive: 4 60% 44%; --destructive-foreground: 0 0% 100%;
     --success: 163 64% 31%; --success-foreground: 0 0% 100%;
     --border: 213 18% 90%; --input: 212 17% 83%; --ring: 163 55% 40%;
     /* Chart colours: one meaning each, checked for colour-blind separation in this order */
@@ -40,6 +40,10 @@
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   }
 }
+
+/* What the guided tour is talking about right now (see components/Tour.tsx) */
+[data-tour-on] { outline: 3px solid theme('colors.brand.green'); outline-offset: 5px; border-radius: 6px; animation: tour-on 700ms ease-out 2; }
+@keyframes tour-on { from { outline-color: theme('colors.brand.mint'); outline-offset: 14px; } }
 
 @layer components {
   .eyebrow { @apply text-sm font-medium text-slate-500; }

@@ -3,6 +3,7 @@ import Layout, { PageKey } from './Layout'
 import { api, setToken } from './api'
 import { Organization, User } from './types'
 import { Toaster } from '@/components/ui/sonner'
+import Tour, { tourDue } from './components/Tour'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Suppliers from './pages/Suppliers'
@@ -25,6 +26,7 @@ export default function App() {
   const [pageFilter, setPageFilter] = useState<string | undefined>(undefined)
   const [reviewInvoiceId, setReviewInvoiceId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [touring, setTouring] = useState(false)
   const [accountLink, setAccountLink] = useState(linkFromLocation)
 
   useEffect(() => {
@@ -40,6 +42,7 @@ export default function App() {
     try {
       const me = await api.get<User>('/auth/me')
       setUser(me)
+      if (tourDue(me.email)) setTouring(true)
       const userOrgs = await api.get<Organization[]>('/orgs/')
       setOrgs(userOrgs)
     } catch (e) {
@@ -78,6 +81,7 @@ export default function App() {
     try { await api.post('/auth/logout', {}) } catch { /* still clear local session */ }
     setToken(null)
     setUser(null)
+    setTouring(false)
     setOrgs([])
   }
 
@@ -111,6 +115,7 @@ export default function App() {
       user={user}
     >
       <Toaster />
+      {touring && <Tour company={orgs[0]?.name} onNavigate={navigate} onClose={() => setTouring(false)} />}
       {currentPage === 'dashboard' && <Dashboard onNavigate={navigate} onOpenReview={(id) => { setReviewInvoiceId(id); navigate('review') }} />}
       {currentPage === 'suppliers' && <Suppliers />}
       {currentPage === 'purchase-orders' && <PurchaseOrders />}
@@ -123,7 +128,7 @@ export default function App() {
       {currentPage === 'exceptions' && <Exceptions user={user} filter={pageFilter} onNavigate={navigate} />}
       {currentPage === 'payments' && <Payments />}
       {currentPage === 'integrations' && <Integrations user={user} />}
-      {currentPage === 'profile' && <Profile user={user} org={orgs[0]} onChanged={loadUser} onLogout={handleLogout} />}
+      {currentPage === 'profile' && <Profile user={user} org={orgs[0]} onChanged={loadUser} onLogout={handleLogout} onTour={() => setTouring(true)} />}
       {currentPage === 'team' && <Team me={user} />}
     </Layout>
   )

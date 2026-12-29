@@ -89,16 +89,16 @@ export default function Layout({ currentPage, onNavigate, onLogout, user, childr
 
   return (
     <div className="min-h-screen md:flex bg-brand-pale">
-      <aside className="w-full md:w-60 md:shrink-0 md:h-screen md:sticky md:top-0 bg-brand-navy text-slate-300 flex flex-col">
+      <aside className="w-full md:w-60 md:shrink-0 md:h-screen md:sticky md:top-0 border-b border-slate-200 bg-white text-slate-600 md:border-b-0 md:border-r flex flex-col">
         <div className="px-4 h-16 flex flex-col justify-center gap-1">
-          <Wordmark height={22} dark />
-          <div className="text-xs text-slate-300 pl-0.5">Finance operations</div>
+          <Wordmark height={22} />
+          <div className="text-xs text-slate-500 pl-0.5">Finance operations</div>
         </div>
 
-        <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-3 flex md:flex-col gap-0.5 md:gap-5 overflow-x-auto">
+        <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-3 flex md:flex-col gap-0.5 md:gap-4 overflow-x-auto [scrollbar-color:theme(colors.slate.300)_transparent] [scrollbar-width:thin]">
           {NAV_GROUPS.map((g) => (
             <div key={g.label} className="flex md:flex-col gap-0.5 md:min-w-0">
-              <div className="hidden md:block px-2.5 pb-1 text-xs text-slate-300/80">{g.label}</div>
+              <div className="hidden md:block px-2.5 pb-1 text-xs text-slate-500">{g.label}</div>
               {g.items.map((item) => {
                 const active = currentPage === item.key
                 const n = todo[item.key]
@@ -109,10 +109,10 @@ export default function Layout({ currentPage, onNavigate, onLogout, user, childr
                     aria-current={active ? 'page' : undefined}
                     title={n && `${n.count} ${n.text}`}
                     className={`flex items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 min-h-[38px] text-sm font-medium ${
-                      active ? 'bg-white/10 text-white shadow-[inset_3px_0_0_#74D1B3]' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                      active ? 'bg-brand-mint/35 text-brand-navy' : 'hover:bg-brand-pale hover:text-brand-navy'
                     }`}
                   >
-                    <Icon name={item.icon} size={20} fill={active} className={active ? 'text-brand-mint' : ''} />
+                    <Icon name={item.icon} size={20} fill={active} className={active ? 'text-brand-green' : ''} />
                     {item.label}
                     {n && <span aria-hidden="true" className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold leading-none tabular-nums text-white">{n.count > 99 ? '99+' : n.count}</span>}
                   </button>
@@ -122,16 +122,16 @@ export default function Layout({ currentPage, onNavigate, onLogout, user, childr
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center gap-2.5 px-3 py-3 border-t border-white/10">
+        <div className="hidden md:flex items-center gap-2.5 px-3 py-3 border-t border-slate-200">
           <button onClick={() => onNavigate('profile')} title="Your profile" aria-current={currentPage === 'profile' ? 'page' : undefined}
-            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left leading-tight hover:bg-white/5 aria-[current=page]:bg-white/10">
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left leading-tight hover:bg-brand-pale aria-[current=page]:bg-brand-mint/35">
             <Avatar className="h-8 w-8"><AvatarFallback className="bg-brand-mint text-xs font-semibold text-brand-navy">{initials(name)}</AvatarFallback></Avatar>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-white">{name}</span>
-              <span className="block text-xs capitalize text-slate-300">{user?.role}</span>
+              <span className="block truncate text-sm font-medium text-brand-navy">{name}</span>
+              <span className="block text-xs capitalize text-slate-500">{user?.role}</span>
             </span>
           </button>
-          <button onClick={onLogout} aria-label="Sign out" title="Sign out" className="h-9 w-9 grid place-items-center rounded-lg text-slate-300 hover:bg-white/5 hover:text-white">
+          <button onClick={onLogout} aria-label="Sign out" title="Sign out" className="h-9 w-9 grid place-items-center rounded-lg hover:bg-brand-pale hover:text-brand-navy">
             <Icon name="logout" />
           </button>
         </div>

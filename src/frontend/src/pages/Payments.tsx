@@ -69,7 +69,7 @@ export default function Payments() {
         <Alert variant="destructive">{error}</Alert>
       )}
 
-      <Card className="p-5">
+      <Card data-tour="payments" className="p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-2">
           Record a payment
         </h2>

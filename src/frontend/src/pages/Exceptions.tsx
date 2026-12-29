@@ -104,7 +104,7 @@ export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps
         />
       </div>
 
-      <Card className="overflow-x-auto">
+      <Card data-tour="exceptions" className="overflow-x-auto">
         <Table>
           <TableHeader className="bg-slate-50 text-slate-600 text-xs">
             <TableRow>
@@ -123,7 +123,7 @@ export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps
               visible.map((exc) => {
                 const isSupplierExc = ['unknown_supplier', 'supplier_mismatch', 'bank_detail_change'].includes(exc.type)
                 return (
-                  <TableRow key={exc.id} className={`[&>*]:align-top ${exc.serious ? 'bg-red-50/70 shadow-[inset_4px_0_0_#dc2626] hover:bg-red-50' : ''}`}>
+                  <TableRow key={exc.id} className={`[&>*]:align-top ${exc.serious ? 'bg-red-50/70 shadow-[inset_4px_0_0_#B5372D] hover:bg-red-50' : ''}`}>
                     <TableCell className="px-4 py-3">
                       <Badge variant={isSupplierExc ? 'destructive' : 'neutral'} className="whitespace-nowrap">
                         {exc.type.replace(/_/g, ' ')}
