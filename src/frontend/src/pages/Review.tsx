@@ -1,9 +1,17 @@
 import { useEffect, useState, useCallback } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { ExceptionItem, FieldEvidence, Invoice, InvoiceEntity, PurchaseOrder, fmtMoney } from '../types'
+import StatusBadge from '../components/StatusBadge'
 import { PageKey } from '../Layout'
 import DecisionPanel from '../components/DecisionPanel'
 import CapturedData from '../components/CapturedData'
+import { Badge } from '@/components/ui/badge'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import SelectField from '../components/SelectField'
 
 interface ReviewProps {
   initialInvoiceId?: string | null
@@ -164,10 +172,12 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
         setActiveField(nextLow.field)
         setEditVal(nextLow.value)
         setAllDone(false)
+        toast.success(what)
         setMsg(`✓ ${what}. Next to review: ${nextLow.field} (${lows.length} left on this invoice).`)
       } else {
         setActiveField(field)
         setAllDone(true)
+        toast.success('All values on this invoice are confirmed')
         setMsg(`✓ ${what}. All fields on this invoice are confirmed — status: ${fresh?.status ?? 'unchanged'}.`)
       }
     } catch (e: any) {
@@ -195,6 +205,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
       await refreshInvoices()
       setDecisionKey((k) => k + 1)
       setAllDone(true)
+      toast.success(`Confirmed ${lows.length} value(s)`)
       setMsg(`✓ Confirmed ${lows.length} field(s): ${lows.map((x) => x.field).join(', ')}. Status: ${fresh?.status ?? 'unchanged'}.`)
     } catch (e: any) {
       setErr(e.message)
@@ -212,6 +223,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
         if (e.key === 'Enter' && e.altKey) { e.preventDefault(); acceptCurrentAndNext() }
         return
       }
+      if (e.key === 'Enter' && (e.target as HTMLElement)?.closest('button, a, [role=dialog]')) return // that press belongs to the button, not to saving a value
       if (!fieldList.length) return
       const idx = fieldList.findIndex((x) => x.field === activeField)
       if (e.key === 'ArrowDown' || e.key === 'j') {
@@ -237,23 +249,15 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <select value={selectedId} disabled={!!busy} onChange={(e) => setSelectedId(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm disabled:opacity-60">
-          <option value="">Select invoice...</option>
-          <optgroup label={`Needs review (${needsReview.length})`}>
-            {needsReview.map((inv) => (
-              <option key={inv.id} value={inv.id}>{inv.invoice_number} — {fmtMoney(inv.total)} (needs review)</option>
-            ))}
-          </optgroup>
-          <optgroup label={`Other invoices (${otherInvoices.length})`}>
-            {otherInvoices.map((inv) => (
-              <option key={inv.id} value={inv.id}>{inv.invoice_number} — {fmtMoney(inv.total)} ({inv.status})</option>
-            ))}
-          </optgroup>
-        </select>
-        <span className={`text-xs px-2 py-1 rounded ${needsReview.length ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
+        <SelectField aria-label="Invoice" className="max-w-md" value={selectedId} disabled={!!busy} onValueChange={setSelectedId} placeholder="Choose an invoice"
+          groups={[
+            { label: `Needs review (${needsReview.length})`, options: needsReview.map((inv) => ({ value: inv.id, label: `${inv.invoice_number}, ${fmtMoney(inv.total)} (needs review)` })) },
+            { label: `Other invoices (${otherInvoices.length})`, options: otherInvoices.map((inv) => ({ value: inv.id, label: `${inv.invoice_number}, ${fmtMoney(inv.total)} (${inv.status.replace(/_/g, ' ')})` })) },
+          ]} />
+        <Badge variant={needsReview.length ? 'warning' : 'success'}>
           {needsReview.length ? `${needsReview.length} invoice(s) need review` : 'No invoices need review'}
-        </span>
-        {fieldList.some((x) => isLowConf(x)) && <button onClick={acceptAll} disabled={!!busy} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded hover:bg-slate-800 disabled:opacity-60 disabled:cursor-wait">Confirm all flagged fields</button>}
+        </Badge>
+        {fieldList.some((x) => isLowConf(x)) && <Button size="sm" onClick={acceptAll} disabled={!!busy}>Confirm all flagged fields</Button>}
       </div>
 
       {busy && (
@@ -262,18 +266,18 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
           {busy}
         </div>
       )}
-      {err && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{err}</div>}
+      {err && <Alert variant="destructive">{err}</Alert>}
       {msg && !busy && (
-        <div className="p-3 bg-blue-50 text-blue-800 rounded-lg text-sm flex flex-wrap items-center gap-3">
+        <Alert variant="info" className="flex flex-wrap items-center gap-3">
           <span>{msg}</span>
           {allDone && (nextNeedingReview ? (
-            <button onClick={goToNextNeedingReview} className="ml-auto text-xs bg-slate-900 text-white px-3 py-1 rounded hover:bg-slate-800">
+            <Button size="sm" onClick={goToNextNeedingReview} className="ml-auto">
               Next invoice needing review → {nextNeedingReview.invoice_number}
-            </button>
+            </Button>
           ) : (
             <span className="ml-auto text-xs text-green-700">No other invoices need review.</span>
           ))}
-        </div>
+        </Alert>
       )}
 
       {selectedId && (
@@ -291,7 +295,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
       {invoice && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* LEFT: Document image with bbox highlight overlay */}
-          <div className="card p-4">
+          <Card className="p-4">
             <h3 className="text-[15px] font-semibold text-slate-900 mb-2">Document</h3>
             {pageImg ? (
               <div className="relative inline-block w-full">
@@ -319,22 +323,21 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                   ? `Source text: "${activeEv.text}"`
                   : activeEv?.source === 'human' ? 'Value entered manually by user (no location on the document)' : 'Click a field on the right to highlight its source'}
             </div>
-          </div>
+          </Card>
 
           {/* RIGHT: Exceptions, extracted fields + matching summary */}
           <div className="space-y-4">
-            <div className="card p-4" data-testid="review-exceptions-panel">
+            <Card className="p-4" data-testid="review-exceptions-panel">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-[15px] font-semibold text-slate-900">
                   Exceptions ({exceptions.filter((e) => e.status !== 'resolved' && e.status !== 'rejected').length} open)
                 </h3>
                 {onNavigate && (
-                  <button
+                  <Button size="sm"
                     onClick={() => onNavigate('exceptions', 'open')}
-                    className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-slate-900"
                   >
                     Open exceptions
-                  </button>
+                  </Button>
                 )}
               </div>
               {exceptions.length === 0 ? (
@@ -360,9 +363,7 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                             <span className={`font-semibold uppercase px-2 py-0.5 rounded ${isSupplierExc ? 'bg-red-600 text-white' : 'bg-slate-700 text-white'}`}>
                               {exc.type.replace(/_/g, ' ')}
                             </span>
-                            <span className={`px-2 py-0.5 rounded ${isOpen ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
-                              {exc.status}
-                            </span>
+                            <StatusBadge status={exc.status} />
                             {exc.assigned_role && (
                               <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-800">assigned: {exc.assigned_role}</span>
                             )}
@@ -377,9 +378,9 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
                     })}
                 </div>
               )}
-            </div>
+            </Card>
 
-            <div className="card p-4">
+            <Card className="p-4">
               <h3 className="text-[15px] font-semibold text-slate-900 mb-3">Extracted fields</h3>
               <div className="space-y-1.5">
                 {fieldList.map((f) => {
@@ -413,20 +414,20 @@ export default function Review({ initialInvoiceId, onNavigate }: ReviewProps) {
               )}
               {activeField && (
                 <div className="mt-2 flex gap-2">
-                  <input
+                  <Input
                     value={editVal}
                     disabled={!!busy}
                     onChange={(e) => setEditVal(e.target.value)}
-                    className="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm disabled:bg-slate-100"
+                    className="flex-1"
                     placeholder="Correct value..."
                     aria-label={`Value for ${activeField}`}
                   />
-                  <button onClick={acceptCurrentAndNext} disabled={!!busy} className="bg-slate-900 text-white text-xs px-3 py-1.5 rounded hover:bg-slate-900 disabled:opacity-60 disabled:cursor-wait">
+                  <Button size="sm" onClick={acceptCurrentAndNext} disabled={!!busy}>
                     {busy.startsWith('Saving') ? 'Saving…' : 'Save & Next (Enter)'}
-                  </button>
+                  </Button>
                 </div>
               )}
-            </div>
+            </Card>
 
             <CapturedData invoice={invoice} onOpenInvoice={setSelectedId} onError={setErr} onMessage={setMsg} />
           </div>

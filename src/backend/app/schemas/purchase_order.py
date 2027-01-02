@@ -1,9 +1,9 @@
 """Purchase order schemas."""
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, List, Optional
+from typing import Annotated, Any, List, Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class PurchaseOrderLineBase(BaseModel):
@@ -19,7 +19,8 @@ class PurchaseOrderLineBase(BaseModel):
 
 
 class PurchaseOrderLineCreate(PurchaseOrderLineBase):
-    pass
+    qty_ordered: Decimal = Field(gt=0)
+    unit_price: Decimal = Field(ge=0)
 
 
 class PurchaseOrderLineRead(PurchaseOrderLineBase):
@@ -46,6 +47,8 @@ class PurchaseOrderBase(BaseModel):
 
 
 class PurchaseOrderCreate(PurchaseOrderBase):
+    po_number: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    total_amount: Decimal = Field(ge=0)
     lines: List[PurchaseOrderLineCreate] = []
 
 

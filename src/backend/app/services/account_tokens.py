@@ -56,16 +56,32 @@ def find_token(db: Session, token: str, purpose: str) -> Optional[AccountToken]:
     if not token:
         return None
     row = db.query(AccountToken).filter(AccountToken.token_hash == _hash(token), AccountToken.purpose == purpose).first()
+    return row if _live(row) else None
+
+
+def live_invite(db: Session, user: User) -> Optional[AccountToken]:
+    """This person's open invitation, or None."""
+    rows = db.query(AccountToken).filter(AccountToken.user_id == user.id, AccountToken.purpose == "invite")
+    return next((r for r in rows if _live(r)), None)
+
+
+def _live(row: Optional[AccountToken]) -> bool:
     if row is None or row.used_at is not None:
-        return None
+        return False
     exp = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
-    if exp <= datetime.now(timezone.utc):
-        return None
-    return row
+    return exp > datetime.now(timezone.utc)
 
 
 def link(path: str, token: str) -> str:
     return f"{settings.public_app_url.rstrip('/')}/{path}?token={token}"
+
+
+def invited_user_ids(db: Session, org_id: UUID) -> set[UUID]:
+    """People added to this company who have not chosen a password yet (their link may have expired)."""
+    rows = db.query(AccountToken.user_id).join(User, User.id == AccountToken.user_id).filter(
+        AccountToken.org_id == org_id, AccountToken.purpose == "invite", AccountToken.used_at.is_(None), User.is_active.is_(False)
+    )
+    return {r.user_id for r in rows}
 
 
 def recent_reset_requests(db: Session, user: User, within_minutes: int = 60) -> int:
@@ -105,3 +121,35 @@ class AddressThrottle:
 
 
 login_throttle = AddressThrottle()
+
+
+class RequestRateLimiter:
+    """Per-address request cap in a 60s sliding window. A coarse safety net against automated abuse;
+    real volumetric DDoS is still the reverse proxy / CDN's job. Real client addresses only — the
+    test client and unknown hosts are skipped so normal bursts and the test suite are unaffected."""
+
+    def __init__(self) -> None:
+        self._hits: dict[str, deque] = {}
+        self._lock = threading.Lock()
+
+    def blocked(self, request) -> bool:
+        host = request.client.host if request.client else "unknown"
+        if host in ("unknown", "testclient"):
+            return False
+        limit = settings.auth_rate_limit_per_minute
+        if limit <= 0:
+            return False
+        now = time.monotonic()
+        with self._lock:
+            q = self._hits.setdefault(host, deque())
+            while q and now - q[0] > 60.0:
+                q.popleft()
+            q.append(now)
+            return len(q) > limit
+
+    def clear(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+auth_rate_limiter = RequestRateLimiter()

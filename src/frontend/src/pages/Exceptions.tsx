@@ -1,7 +1,20 @@
-import { useEffect, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
+import Icon from '../Icon'
+import EscalateDialog from '../components/EscalateDialog'
 import { ExceptionItem, Invoice, User, fmtMoney } from '../types'
+import StatusBadge from '../components/StatusBadge'
 import { PageKey } from '../Layout'
+import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 interface ExceptionsProps {
   user: User
@@ -12,24 +25,25 @@ interface ExceptionsProps {
 export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps) {
   const [exceptions, setExceptions] = useState<ExceptionItem[]>([])
   const [invoices, setInvoices] = useState<Invoice[]>([])
-  const [showAll, setShowAll] = useState(filter !== 'open')
+  const [view, setView] = useState(filter || 'all')
+  const [escalating, setEscalating] = useState<ExceptionItem | null>(null)
   const [searchText, setSearchText] = useState('')
   const [error, setError] = useState('')
-  const [msg, setMsg] = useState('')
+  const [notDuplicate, setNotDuplicate] = useState<ExceptionItem | null>(null)
+  const [comment, setComment] = useState('')
 
   useEffect(() => {
-    setShowAll(filter !== 'open')
+    setView(filter || 'all')
   }, [filter])
 
   useEffect(() => {
     loadData()
-  }, [showAll])
+  }, [])
 
   async function loadData() {
     try {
-      const qs = showAll ? '' : '?status=open'
       const [exList, invList] = await Promise.all([
-        api.get<ExceptionItem[]>(`/exceptions${qs}`),
+        api.get<ExceptionItem[]>('/exceptions'),
         api.get<Invoice[]>('/invoices'),
       ])
       setExceptions(exList)
@@ -40,30 +54,32 @@ export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps
   }
 
   async function handleAction(exc: ExceptionItem, action: string, comment?: string) {
-    setError('')
-    setMsg('')
     try {
       const params = new URLSearchParams()
       params.append('action', action)
       if (comment) params.append('comment', comment)
       await api.post(`/exceptions/${exc.id}/actions?${params.toString()}`, {})
-      setMsg(`Exception action '${action}' recorded.`)
+      const number = invoices.find((i) => i.id === exc.invoice_id)?.invoice_number
+      if (action === 'reject') toast.error(`Invoice ${number} rejected`, { description: 'It will not be paid.' })
+      else toast.success(`Fixed: ${exc.type.replace(/_/g, ' ')} on ${number}`)
       await loadData()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     }
   }
 
-  function handleNotDuplicate(exc: ExceptionItem) {
-    const c = window.prompt('Comment is required to mark this as NOT a duplicate (controller/admin only):')
-    if (c && c.trim()) {
-      handleAction(exc, 'not_duplicate', c.trim())
-    } else if (c !== null) {
-      setError('A non-empty comment is required to mark as not a duplicate.')
-    }
+  function submitNotDuplicate(e: FormEvent) {
+    e.preventDefault()
+    if (!notDuplicate) return
+    handleAction(notDuplicate, 'not_duplicate', comment.trim())
+    setNotDuplicate(null)
+    setComment('')
   }
 
-  const visible = exceptions.filter((e) => {
+  const isOpen = (e: ExceptionItem) => e.status !== 'resolved' && e.status !== 'rejected'
+  const mine = exceptions.filter((e) => isOpen(e) && e.escalated_to_id === user.id)
+  const inView = view === 'mine' ? mine : view === 'open' ? exceptions.filter(isOpen) : exceptions
+  const visible = [...inView].sort((a, b) => Number(b.serious) - Number(a.serious)).filter((e) => {
     if (!searchText.trim()) return true
     const q = searchText.toLowerCase()
     return e.type.toLowerCase().includes(q) || (e.reason || '').toLowerCase().includes(q)
@@ -71,92 +87,113 @@ export default function Exceptions({ user, filter, onNavigate }: ExceptionsProps
 
   return (
     <div className="space-y-4">
-      {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm border border-red-200">{error}</div>}
-      {msg && <div className="p-3 bg-blue-50 text-blue-800 rounded-lg text-sm border border-blue-200">{msg}</div>}
+      {error && <Alert variant="destructive">{error}</Alert>}
 
       <div className="flex flex-wrap gap-2 items-center justify-between">
-        <div className="flex gap-2 items-center">
-          <button onClick={() => setShowAll(false)} className={`text-xs px-3 py-1.5 rounded ${!showAll ? 'bg-slate-900 text-white' : 'bg-white border'}`}>Open</button>
-          <button onClick={() => setShowAll(true)} className={`text-xs px-3 py-1.5 rounded ${showAll ? 'bg-slate-900 text-white' : 'bg-white border'}`}>All</button>
-        </div>
-        <input
+        <Tabs value={view} onValueChange={setView}>
+          <TabsList aria-label="Filter exceptions">
+            <TabsTrigger value="open">Open</TabsTrigger><TabsTrigger value="mine">Escalated to me{mine.length > 0 && ` (${mine.length})`}</TabsTrigger><TabsTrigger value="all">All</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Input
           type="text"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Filter by type or reason (e.g. impersonation, bank)..."
-          className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 w-72"
+          className="text-xs w-72"
         />
       </div>
 
-      <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600 text-xs">
-            <tr>
-              <th className="text-left px-4 py-3 font-medium">Type</th>
-              <th className="text-left px-4 py-3 font-medium">Invoice</th>
-              <th className="text-left px-4 py-3 font-medium">At risk</th>
-              <th className="text-left px-4 py-3 font-medium">Reason &amp; Recommended Action</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th>
-              <th className="text-left px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
+      <Card data-tour="exceptions" className="overflow-x-auto">
+        <Table>
+          <TableHeader className="bg-slate-50 text-slate-600 text-xs">
+            <TableRow>
+              <TableHead className="px-4 py-3">Type</TableHead>
+              <TableHead className="px-4 py-3">Invoice</TableHead>
+              <TableHead className="px-4 py-3">At risk</TableHead>
+              <TableHead className="px-4 py-3">Reason &amp; Recommended Action</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+              <TableHead className="px-4 py-3">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visible.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500">No exceptions match this view.</td></tr>
+              <TableRow><TableCell colSpan={6} className="px-4 py-8 text-center text-slate-500">No exceptions match this view.</TableCell></TableRow>
             ) : (
               visible.map((exc) => {
                 const isSupplierExc = ['unknown_supplier', 'supplier_mismatch', 'bank_detail_change'].includes(exc.type)
                 return (
-                  <tr key={exc.id} className="hover:bg-slate-50 align-top">
-                    <td className="px-4 py-3">
-                      <span className={`inline-block font-semibold text-xs px-2 py-1 rounded ${isSupplierExc ? 'bg-red-50 text-red-700 border border-red-300' : 'bg-slate-100 text-slate-800'}`}>
+                  <TableRow key={exc.id} className={`[&>*]:align-top ${exc.serious ? 'bg-red-50/70 shadow-[inset_4px_0_0_#B5372D] hover:bg-red-50' : ''}`}>
+                    <TableCell className="px-4 py-3">
+                      <Badge variant={isSupplierExc ? 'destructive' : 'neutral'} className="whitespace-nowrap">
                         {exc.type.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                      </Badge>
+                      {exc.serious && <div className="mt-2 flex items-center gap-1 text-xs font-semibold text-red-700"><Icon name="alert" size={14} />Act first</div>}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-slate-600 whitespace-nowrap">
                       {invoices.find((i) => i.id === exc.invoice_id)?.invoice_number || exc.invoice_id.slice(0, 8)}
-                    </td>
-                    <td className="px-4 py-3 text-red-600 font-semibold whitespace-nowrap">{fmtMoney(exc.amount_at_risk)}</td>
-                    <td className="px-4 py-3 max-w-md">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-red-600 font-semibold whitespace-nowrap">{fmtMoney(exc.amount_at_risk)}</TableCell>
+                    <TableCell className="px-4 py-3 min-w-60 max-w-md">
                       <p className="text-sm font-medium text-slate-900 whitespace-pre-wrap">{exc.reason}</p>
                       {exc.recommended_resolution && (
                         <p className="mt-1 text-xs text-slate-500">Recommended: {exc.recommended_resolution}</p>
                       )}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className={`inline-block px-2 py-0.5 rounded-lg text-xs ${exc.status === 'open' || exc.status === 'escalated' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
-                        {exc.status}
-                      </span>
-                      {exc.assigned_role && (
-                        <div className={`mt-1 text-[11px] font-medium ${exc.assigned_role === 'controller' ? 'text-blue-700' : 'text-slate-500'}`}>
-                          Role: {exc.assigned_role}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 whitespace-nowrap">
+                      <StatusBadge status={exc.status} />
+                      {exc.escalated_to_name && isOpen(exc) ? (
+                        <div className="mt-1 max-w-40 whitespace-normal text-xs text-slate-600">
+                          With {exc.escalated_to_id === user.id ? 'you' : exc.escalated_to_name}
+                          {exc.priority && <span className={`block font-semibold capitalize ${{ high: 'text-red-700', medium: 'text-amber-800', low: 'text-sky-800' }[exc.priority]}`}>{exc.priority} priority</span>}
                         </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 space-x-1.5 whitespace-nowrap">
-                      {exc.status !== 'resolved' && exc.status !== 'rejected' && (
+                      ) : exc.assigned_role && <div className="mt-1 text-[11px] font-medium text-slate-500">Role: {exc.assigned_role}</div>}
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <div className="flex min-w-36 flex-wrap gap-1.5">
+                      {isOpen(exc) && (
                         exc.type === 'duplicate_invoice' ? (
-                          <>
-                            <button onClick={() => handleNotDuplicate(exc)} className="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">Not a duplicate</button>
-                            <button onClick={() => handleAction(exc, 'reject')} className="text-xs bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">Reject invoice</button>
-                            <button onClick={() => handleAction(exc, 'escalate')} className="text-xs bg-slate-600 text-white px-2 py-1 rounded hover:bg-slate-700">Escalate</button>
-                          </>
+                          <Button variant="success" size="sm" onClick={() => setNotDuplicate(exc)}><Icon name="tick" />Not a duplicate</Button>
                         ) : (
-                          <>
-                            <button onClick={() => handleAction(exc, 'approve')} className="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">Approve</button>
-                            <button onClick={() => handleAction(exc, 'reject')} className="text-xs bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">Reject</button>
-                            <button onClick={() => handleAction(exc, 'escalate')} className="text-xs bg-slate-600 text-white px-2 py-1 rounded hover:bg-slate-700">Escalate</button>
-                          </>
+                          <Button variant="success" size="sm" onClick={() => handleAction(exc, 'approve')}><Icon name="tick" />Approve</Button>
                         )
                       )}
-                    </td>
-                  </tr>
+                      {isOpen(exc) && (
+                        <>
+                          <Button variant="warning" size="sm" onClick={() => setEscalating(exc)}><Icon name="send" />Escalate</Button>
+                          <Button variant="danger" size="sm" onClick={() => handleAction(exc, 'reject')}><Icon name="x" />Reject</Button>
+                        </>
+                      )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
                 )
               })
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
+
+      {escalating && (
+        <EscalateDialog exc={escalating} invoice={invoices.find((i) => i.id === escalating.invoice_id)} me={user}
+          onClose={() => setEscalating(null)} onDone={loadData} onAddTeam={() => onNavigate('team')} onConnectEmail={() => onNavigate('integrations')} />
+      )}
+
+      <Dialog open={!!notDuplicate} onOpenChange={(open) => { if (!open) setNotDuplicate(null) }}>
+        <DialogContent>
+          <form onSubmit={submitNotDuplicate} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Not a duplicate?</DialogTitle>
+              <DialogDescription>Say why, for the audit trail. Only a controller or admin can do this.</DialogDescription>
+            </DialogHeader>
+            <Textarea aria-label="Reason" value={comment} onChange={(e) => setComment(e.target.value)} required placeholder="e.g. Second delivery on the same PO" />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setNotDuplicate(null)}>Cancel</Button>
+              <Button type="submit" variant="success" disabled={!comment.trim()}>Mark as not a duplicate</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

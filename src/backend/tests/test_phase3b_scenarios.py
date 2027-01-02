@@ -325,7 +325,7 @@ def test_scenario_8_concurrent_matching_requests_simulation(db_session, full_set
 def test_scenario_9_document_hash_detection_duplicate_files(db_session, full_setup):
     """Same file uploaded twice has identical SHA-256 — document hash detection."""
     org = full_setup["org"]
-    content = b"identical invoice file"
+    content = b"%PDF-1.4 identical invoice file"
 
     doc1 = save_uploaded_file(
         db=db_session, org_id=org.id, filename="inv1.pdf",

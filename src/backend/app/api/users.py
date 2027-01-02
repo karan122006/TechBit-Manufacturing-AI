@@ -3,6 +3,7 @@ from typing import Any, List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user, get_current_user_org, member_role
@@ -32,8 +33,11 @@ def list_users(
         .all()
     )
     user_ids = [m.user_id for m in memberships]
+    from app.services.account_tokens import invited_user_ids
+
     users = db.query(User).filter(User.id.in_(user_ids)).all()
-    return users
+    invited = invited_user_ids(db, current_org_id)
+    return [UserRead.model_validate(u).model_copy(update={"invited": u.id in invited}) for u in users]
 
 
 @router.post("/", response_model=UserRead, status_code=status.HTTP_201_CREATED)
@@ -73,6 +77,7 @@ def create_user(
         full_name=user_in.full_name,
         hashed_password=get_password_hash(user_in.password),
         role=user_in.role,
+        position=user_in.position,
         is_active=True,
     )
     db.add(user)
@@ -153,8 +158,8 @@ def update_user(
     # Anyone may fix their own name; only a company admin changes names of others, roles or access.
     if not is_self and my_role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change other users")
-    if ("role" in update_data or "is_active" in update_data) and my_role != "admin":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change roles or access")
+    if my_role != "admin" and {"role", "position", "is_active"} & update_data.keys():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only an admin can change roles, positions or access")
     if "role" in update_data and update_data["role"] not in ALLOWED_ROLES:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid role. Allowed: {ALLOWED_ROLES}")
     removes_admin = membership.role == "admin" and (
@@ -204,17 +209,20 @@ def invite_user(
     from app.models.org import Organization
     from app.services.account_tokens import issue_token, link
     from app.services.auth import get_password_hash
-    from app.services.mailer import send_email
+    from app.services.mailer import mail_account, send_email
 
     email = str(body.get("email") or "").strip().lower()
     full_name = str(body.get("full_name") or "").strip() or email
     role = str(body.get("role") or "clerk")
-    if "@" not in email:
+    position = str(body.get("position") or "").strip()[:100] or None
+    try:
+        email = TypeAdapter(EmailStr).validate_python(email)
+    except ValidationError:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A valid email is required")
     _require_inviter(db, current_user, current_org_id, role)
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That email already has an account")
-    user = User(email=email, full_name=full_name, role=role, is_active=False,
+    user = User(email=email, full_name=full_name, role=role, position=position, is_active=False,
                 hashed_password=get_password_hash(_secrets.token_urlsafe(32)))
     db.add(user)
     db.flush()
@@ -223,13 +231,14 @@ def invite_user(
     db.commit()
     org = db.query(Organization).filter(Organization.id == current_org_id).first()
     url = link("accept-invite", token)
-    sent = send_email(
+    problem = send_email(
         email,
         f"You're invited to {org.name} on Eunomic",
         f"Hello {full_name},\n\n{current_user.full_name} invited you to check supplier invoices for {org.name}.\n"
         f"Choose your password here (the link works once):\n\n{url}\n",
+        account=mail_account(db, current_org_id),
     )
-    return {"user_id": str(user.id), "invite_url": url, "emailed": sent}
+    return {"user_id": str(user.id), "invite_url": url, "emailed": problem is None, "email_problem": problem}
 
 
 @router.post("/{user_id}/reset-link")

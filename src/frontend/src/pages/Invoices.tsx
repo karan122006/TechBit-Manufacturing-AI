@@ -1,7 +1,17 @@
-import { DragEvent, FormEvent, useEffect, useRef, useState } from 'react'
+import { DragEvent, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
+import Icon from '../Icon'
 import { Invoice, PurchaseOrder, fmtMoney } from '../types'
+import StatusBadge from '../components/StatusBadge'
 import { PageKey } from '../Layout'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Alert } from '@/components/ui/alert'
+import { checkFiles } from '@/lib/files'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 interface InvoicesProps {
   filter?: string
@@ -18,6 +28,8 @@ const FILTER_LABELS: Record<string, string> = {
   awaiting_approval: 'Awaiting Approval',
   approved: 'Approved to Pay',
   exception: 'With Exceptions',
+  paid: 'Paid',
+  rejected: 'Rejected',
 }
 
 export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: InvoicesProps) {
@@ -25,9 +37,7 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
   const [pos, setPos] = useState<PurchaseOrder[]>([])
   const [activeFilter, setActiveFilter] = useState(filter || 'all')
   const [files, setFiles] = useState<File[]>([])
-  const [poId, setPoId] = useState('')
   const [error, setError] = useState('')
-  const [msg, setMsg] = useState('')
   const [uploading, setUploading] = useState(false)
   const [job, setJob] = useState<any>(null)
   const [dragOver, setDragOver] = useState(false)
@@ -69,18 +79,16 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
   async function startBatchUpload(toUpload: File[]) {
     if (!toUpload.length) return
     setUploading(true)
-    setError('')
-    setMsg('')
     try {
       const form = new FormData()
       for (const f of toUpload) form.append('files', f)
       const r = await api.postForm<{ job_id: string; queued: number }>('/documents/batch-upload', form)
       setJob(null)
       setFiles([])
-      setMsg(`Started processing ${r.queued} invoices in background...`)
+      toast.info(`Reading ${r.queued} invoice(s)`, { description: 'This runs in the background. Waiting for results.' })
       pollJob(r.job_id)
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
       setUploading(false)
     }
   }
@@ -93,7 +101,8 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
         if (data.status === 'completed') {
           clearInterval(interval)
           setUploading(false)
-          setMsg(`Batch complete: ${data.done_files} processed, ${data.failed_files} failed.`)
+          const tell = data.failed_files ? toast.error : toast.success
+          tell(`Batch complete: ${data.done_files} processed, ${data.failed_files} failed.`)
           await loadData()
         }
       } catch {
@@ -103,69 +112,67 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
     }, 2000)
   }
 
+  function addFiles(list: FileList | null) {
+    const { good, bad } = checkFiles(Array.from(list || []), ['.pdf', '.png', '.jpg', '.jpeg'])
+    if (bad.length) toast.error(`${bad.length} file(s) not added`, { description: bad.join(' ') })
+    setFiles((prev) => [...prev, ...good].slice(0, 50))
+  }
+
   function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault()
     setDragOver(false)
-    const dropped = Array.from(e.dataTransfer.files || [])
-    setFiles((prev) => [...prev, ...dropped].slice(0, 50))
-  }
-
-  async function handleManualExtract(e: FormEvent) {
-    e.preventDefault()
-    if (!files.length) return
-    await startBatchUpload(files)
+    addFiles(e.dataTransfer.files)
   }
 
   async function runProcess(id: string) {
-    setError('')
-    setMsg('')
     try {
       const r = await api.post<any>(`/invoices/${id}/process`, {})
       if (r.status === 'extraction_review') {
-        setMsg('Low-confidence fields need review first — opening review screen.')
+        toast.warning('Some values need your check first')
         onOpenReview(id)
       } else if (r.status === 'exception') {
-        setMsg(`Match found discrepancies — RM ${r.match?.amount_at_risk} held. Exception created.`)
+        toast.warning('Match found discrepancies', { description: `RM ${r.match?.amount_at_risk} held until someone decides.` })
       } else {
-        setMsg('Invoice matched clean — ready for human approval.')
+        toast.success('Invoice matched clean', { description: 'Ready to approve.' })
       }
       await loadData()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     }
   }
 
   async function runApprove(id: string) {
-    setError('')
-    setMsg('')
     try {
       await api.post(`/invoices/${id}/approve`, {})
-      setMsg('Invoice approved by human.')
+      toast.success('Invoice approved')
       await loadData()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     }
   }
 
   async function runPay(inv: Invoice) {
-    const amt = parseFloat(payInputs[inv.id] || String(inv.remaining_amount || inv.total || 0))
-    setError('')
+    const left = Number(inv.remaining_amount ?? inv.total ?? 0)
+    const amt = Number(payInputs[inv.id] || left)
+    if (!(amt > 0) || amt > left) {
+      toast.error('Check the amount', { description: `Enter more than 0 and no more than ${fmtMoney(left)}, what is left on ${inv.invoice_number}.` })
+      return
+    }
     try {
       await api.post(`/payments?invoice_id=${inv.id}&amount=${amt}`, {})
-      setMsg(`Recorded payment of RM ${amt} (tracking only — no bank transfer).`)
+      toast.success(`Recorded payment of RM ${amt}`, { description: 'Tracking only, no bank transfer.' })
       await loadData()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     }
   }
 
   return (
     <div className="space-y-5">
-      {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
-      {msg && <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-lg text-sm">{msg}</div>}
+      {error && <Alert variant="destructive">{error}</Alert>}
 
       {/* Drag & Drop Batch Upload */}
-      <div className="card p-5">
+      <Card data-tour="invoices" className="p-5">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-[15px] font-semibold text-slate-900">Upload invoices</h2>
         </div>
@@ -184,20 +191,19 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
             multiple
             accept=".pdf,.png,.jpg,.jpeg"
             className="hidden"
-            onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 50))}
+            onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
           />
         </div>
 
         {files.length > 0 && (
           <div className="mt-3 flex items-center justify-between">
             <span className="text-xs text-slate-600">{files.length} file(s) selected</span>
-            <button
+            <Button size="sm"
               onClick={() => startBatchUpload(files)}
               disabled={uploading}
-              className="bg-slate-900 text-white px-4 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
             >
               {uploading ? 'Uploading...' : `Upload & Process ${files.length} Invoice(s)`}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -225,99 +231,86 @@ export default function Invoices({ filter = 'all', onNavigate, onOpenReview }: I
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Filter tabs */}
-      <div className="flex flex-wrap gap-2">
-        {Object.entries(FILTER_LABELS).map(([k, label]) => (
-          <button
-            key={k}
-            onClick={() => setActiveFilter(k)}
-            className={`text-xs px-3 py-1.5 rounded-full border ${activeFilter === k ? 'bg-slate-900 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={activeFilter} onValueChange={setActiveFilter}>
+        <TabsList aria-label="Filter invoices" className="h-auto flex-wrap justify-start">
+          {Object.entries(FILTER_LABELS).map(([k, label]) => <TabsTrigger key={k} value={k}>{label}</TabsTrigger>)}
+        </TabsList>
+      </Tabs>
 
       {/* Invoice Register */}
-      <div className="card overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600 text-xs">
-            <tr>
-              <th className="text-left px-4 py-3 font-medium">Invoice</th>
-              <th className="text-left px-4 py-3 font-medium">Total</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th>
-              <th className="text-left px-4 py-3 font-medium">Confidence</th>
-              <th className="text-left px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader className="bg-slate-50 text-slate-600 text-xs">
+            <TableRow>
+              <TableHead className="px-4 py-3">Invoice</TableHead>
+              <TableHead className="px-4 py-3">Total</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+              <TableHead className="px-4 py-3">Confidence</TableHead>
+              <TableHead className="px-4 py-3">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {invoices.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+              <TableRow>
+                <TableCell colSpan={5} className="px-4 py-8 text-center text-slate-500">
                   No invoices match this filter.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               invoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-800">{inv.invoice_number}</td>
-                  <td className="px-4 py-3 text-slate-700">{fmtMoney(inv.total)}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block px-2 py-0.5 rounded-lg text-xs font-medium ${
-                      inv.status === 'approved' || inv.status === 'paid' ? 'bg-emerald-50 text-emerald-800' :
-                      inv.status === 'exception' || inv.status === 'rejected' ? 'bg-red-50 text-red-700' :
-                      inv.status === 'extraction_review' ? 'bg-amber-50 text-amber-800' :
-                      'bg-slate-100 text-slate-700'
-                    }`}>
-                      {inv.status.replace(/_/g, ' ')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-600 text-xs">
+                <TableRow key={inv.id}>
+                  <TableCell className="px-4 py-3 font-medium text-slate-800">{inv.invoice_number}</TableCell>
+                  <TableCell className="px-4 py-3 text-slate-700">{fmtMoney(inv.total)}</TableCell>
+                  <TableCell className="px-4 py-3">
+                    <StatusBadge status={inv.status} />
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-slate-600 text-xs">
                     {inv.doc_confidence != null ? `${(Number(inv.doc_confidence) * 100).toFixed(0)}%` : '-'}
-                  </td>
-                  <td className="px-4 py-3 space-x-1.5 whitespace-nowrap">
-                    <button onClick={() => onOpenReview(inv.id)} className="text-xs bg-white border border-slate-300 text-slate-700 px-2.5 py-1 rounded hover:bg-slate-100">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 space-x-1.5 whitespace-nowrap">
+                    <Button variant="outline" size="sm" onClick={() => onOpenReview(inv.id)}><Icon name="eye" />
                       Review
-                    </button>
+                    </Button>
                     {(inv.status === 'received' || inv.status === 'extraction_review' || inv.status === 'exception') && (
-                      <button onClick={() => runProcess(inv.id)} className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-slate-800">
+                      <Button variant="info" size="sm" onClick={() => runProcess(inv.id)}><Icon name="scale" />
                         Match
-                      </button>
+                      </Button>
                     )}
                     {inv.status === 'exception' && (
-                      <button onClick={() => onNavigate('exceptions', 'open')} className="text-xs bg-slate-900 text-white px-2.5 py-1 rounded hover:bg-amber-700">
+                      <Button variant="warning" size="sm" onClick={() => onNavigate('exceptions', 'open')}><Icon name="alert" />
                         Exceptions
-                      </button>
+                      </Button>
                     )}
                     {(inv.status === 'awaiting_approval' || inv.status === 'exception') && (
-                      <button onClick={() => runApprove(inv.id)} className="text-xs bg-green-600 text-white px-2.5 py-1 rounded hover:bg-green-700">
+                      <Button variant="success" size="sm" onClick={() => runApprove(inv.id)}><Icon name="tick" />
                         Approve
-                      </button>
+                      </Button>
                     )}
                     {(inv.status === 'approved' || inv.status === 'partially_paid') && (
                       <span className="inline-flex items-center gap-1 ml-1">
-                        <input
+                        <Input
                           type="number"
                           step="0.01"
                           placeholder={String(inv.remaining_amount || inv.total || '')}
                           value={payInputs[inv.id] || ''}
                           onChange={(e) => setPayInputs((p) => ({ ...p, [inv.id]: e.target.value }))}
-                          className="w-24 border border-slate-300 rounded-lg px-1.5 py-1 text-xs"
+                          className="w-28 text-xs"
                         />
-                        <button onClick={() => runPay(inv)} className="text-xs bg-slate-900 text-white px-2 py-1 rounded hover:bg-slate-900">
+                        <Button size="sm" onClick={() => runPay(inv)}><Icon name="wallet" />
                           Pay
-                        </button>
+                        </Button>
                       </span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   )
 }

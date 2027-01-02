@@ -37,6 +37,14 @@ ACTION_NOT_DUPLICATE = "not_duplicate"
 
 TERMINAL_EXCEPTION_STATUSES = ("resolved", "rejected")
 
+# Possible fraud or paying twice: serious whatever priority a person gave it
+SERIOUS_TYPES = ("bank_detail_change", "unknown_supplier", "supplier_mismatch", "duplicate_invoice")
+
+
+def is_serious(e: ExceptionRecord) -> bool:
+    """Still open and needing action first."""
+    return e.status not in TERMINAL_EXCEPTION_STATUSES and (e.priority == "high" or e.type in SERIOUS_TYPES)
+
 # Invoice statuses live in invoice_status (single owner); re-exported here for existing imports.
 from app.services.invoice_status import (  # noqa: E402,F401
     INV_APPROVED, INV_AWAITING_APPROVAL, INV_EXCEPTION, INV_EXTRACTION_REVIEW, INV_MATCHING,
@@ -315,6 +323,7 @@ def perform_exception_action(
     elif action == ACTION_REASSIGN:
         exception.status = "open"
         exception.assigned_to = None
+        exception.escalated_to_id = exception.escalated_to_name = exception.escalated_to_email = exception.priority = None
 
     exception.updated_at = now
 
@@ -413,3 +422,78 @@ def get_exception_history(db: Session, exc_id: UUID, org_id: UUID) -> list[Excep
         .order_by(ExceptionAction.decided_at)
         .all()
     )
+
+
+def escalate_exception(
+    db: Session,
+    exception: ExceptionRecord,
+    actor: Any,
+    actor_role: str,
+    *,
+    kind: str,
+    issue: str,
+    fix: str,
+    subject: Optional[str] = None,
+    priority: Optional[str] = None,
+    user_id: Optional[UUID] = None,
+    name: Optional[str] = None,
+    email: Optional[str] = None,
+) -> dict[str, Any]:
+    """Hand a problem to a teammate (kind "team") or someone outside ("supplier" / "other") and email them.
+
+    Returns the email that was written and whether it was sent, so the caller can offer it to the
+    person to send themselves when email is not set up.
+    """
+    from app.config import settings
+    from app.models.org import Organization
+    from app.models.user import User, UserMembership
+    from app.services.account_tokens import invited_user_ids
+    from app.services.mailer import mail_account, send_email
+
+    if kind == "team":
+        member = (
+            db.query(User)
+            .join(UserMembership, UserMembership.user_id == User.id)
+            .filter(User.id == user_id, UserMembership.org_id == exception.org_id)
+            .first()
+        )
+        # Someone invited but not signed in yet can still be asked by email; someone turned off cannot
+        invited = member is not None and member.id in invited_user_ids(db, exception.org_id)
+        if member is None or not (member.is_active or invited):
+            raise ValueError("Choose a member of your team who has access")
+        if priority is None:
+            raise ValueError("Choose a priority: high, medium or low")
+        user_id, name, email = member.id, member.full_name, member.email
+    else:
+        # Mail to any address goes out in the company's name, so it takes more than a clerk
+        if actor_role not in ("manager", "controller", "admin"):
+            raise ValueError("Only a manager, controller or admin can escalate to someone outside the company")
+        user_id, name = None, (name or "").strip()
+        if not name or not email:
+            raise ValueError("Enter the name and email of the person outside")
+
+    perform_exception_action(
+        db, exception, actor.id, actor_role, ACTION_ESCALATE,
+        comment=f"Escalated to {name} <{email}>{f', {priority} priority' if priority else ''}. Issue: {issue} To fix: {fix}",
+    )
+    exception.escalated_to_id, exception.escalated_to_name, exception.escalated_to_email = user_id, name, email
+    exception.priority = priority
+    db.commit()
+
+    inv = db.query(Invoice).filter(Invoice.id == exception.invoice_id).first()
+    org = db.query(Organization).filter(Organization.id == exception.org_id).first()
+    number = inv.invoice_number if inv else ""
+    subject = " ".join((subject or f"Invoice {number}: action needed").split())
+    lines = [f"Hello {name},", f"{actor.full_name} at {org.name} needs your help with invoice {number}."]
+    if priority:
+        lines.append(f"Priority: {priority.capitalize()}")
+    lines += [f"What the issue is:\n{issue}", f"What to fix:\n{fix}"]
+    lines.append(f"Open it in Eunomic: {settings.public_app_url}" if kind == "team" else f"Please reply to {actor.email}.")
+    if kind == "team" and invited:
+        lines.append("Not signed in before? Choose your password with the link in your invitation first.")
+    body = "\n\n".join(lines) + "\n"
+    problem = send_email(email, subject, body, reply_to=actor.email, account=mail_account(db, exception.org_id))
+    return {
+        "status": exception.status, "to": email, "name": name, "subject": subject, "body": body,
+        "emailed": problem is None, "email_problem": problem,
+    }

@@ -87,3 +87,36 @@ def test_dashboard_overview_shows_queue_and_protection(env):  # noqa: F811
     o = client.get("/api/v1/dashboard/overview", headers=headers).json()
     assert Decimal(o["protected"]["held_back"]) == Decimal("4000.00")
     assert o["approved_to_pay"]["count"] == 1 and Decimal(o["approved_to_pay"]["amount"]) == Decimal("6000.00")
+
+
+def test_dashboard_charts_add_up_and_badges_follow_the_work(env):  # noqa: F811
+    client, S, _ = env
+    headers, _, _ = _admin_setup(client, S)
+
+    def badges():
+        return {k: v["count"] for k, v in client.get("/api/v1/dashboard/notifications", headers=headers).json().items()}
+
+    assert "invoices" not in badges() and "exceptions" not in badges()
+
+    inv_id = _partial_delivery(client, S, headers)
+    b = badges()
+    assert b["invoices"] == 1 and b["exceptions"] >= 1 and b["goods-receipts"] == 1 and b["suppliers"] == 1
+    assert "payments" not in b
+
+    _confirm_all_fields(client, headers, inv_id)
+    client.post(f"/api/v1/invoices/{inv_id}/decision", json={"action": "approve_partial"}, headers=headers)
+    b = badges()
+    assert b["payments"] == 1 and "invoices" not in b
+
+    o = client.get("/api/v1/dashboard/overview", headers=headers).json()
+    ch = o["charts"]
+    assert len(ch["monthly"]) == 6 and [m["month"] for m in ch["monthly"]] == sorted(m["month"] for m in ch["monthly"])
+    assert sum(s["count"] for s in ch["by_stage"]) == o["invoices_total"] == 1
+    # Held money is not shown as due
+    assert sum(Decimal(d["amount"]) for d in ch["due"]) == Decimal("6000.00")
+    assert ch["top_suppliers"] == [{"label": "Berjaya Parts Sdn Bhd", "amount": "10000.00"}]
+    assert o["records"]["open_purchase_orders"] == 1 and o["records"]["goods_receipts"] == 1
+
+    # Another company sees only its own to-dos (its missing tax number, no email account)
+    other, _, _ = _admin_setup(client, S)
+    assert set(client.get("/api/v1/dashboard/notifications", headers=other).json()) == {"team", "integrations"}

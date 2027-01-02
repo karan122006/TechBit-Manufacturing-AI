@@ -1,6 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react'
 import Icon, { Wordmark } from '../Icon'
 import { api } from '../api'
+import { password as checkPassword } from '@/lib/form'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 // Pages opened from an emailed (or copied) one-time link: accept an invitation, or reset a password.
 export type LinkKind = 'accept-invite' | 'reset-password'
@@ -30,6 +33,8 @@ export default function AccountLink({ kind, token, onDone }: { kind: LinkKind; t
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    const problem = checkPassword(password)
+    if (problem) { setError(problem); return }
     if (password !== confirm) { setError('The two passwords are not the same'); return }
     setLoading(true)
     try {
@@ -67,26 +72,26 @@ export default function AccountLink({ kind, token, onDone }: { kind: LinkKind; t
           {done ? (
             <div className="mt-8 space-y-5">
               <p role="status" className="text-sm text-emerald-800 flex items-start gap-2"><Icon name="check" size={16} className="mt-0.5" />{done}</p>
-              <button onClick={finish} className="btn-primary w-full !min-h-[46px] text-[15px]">Go to sign in<Icon name="arrowRight" size={16} /></button>
+              <Button onClick={finish} className="w-full !min-h-[46px] text-[15px]">Go to sign in<Icon name="arrowRight" size={16} /></Button>
             </div>
           ) : (
             <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
               <div className="space-y-1.5">
                 <label htmlFor="new-password" className="block text-sm font-medium text-slate-800">New password</label>
-                <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 text-[15px] !min-h-[44px]" aria-describedby="pw-hint" />
+                <Input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
+                  className="text-[15px] !min-h-[44px]" aria-describedby="pw-hint" />
                 <p id="pw-hint" className="text-xs text-slate-500">At least 10 characters, not only numbers.</p>
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="confirm-password" className="block text-sm font-medium text-slate-800">Type it again</label>
-                <input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                  className="w-full px-3.5 text-[15px] !min-h-[44px]" />
+                <Input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+                  className="text-[15px] !min-h-[44px]" />
               </div>
               {error && <p role="alert" className="text-sm text-red-700 flex items-start gap-2"><Icon name="alert" size={16} className="mt-0.5" />{error}</p>}
-              <button type="submit" disabled={loading || (kind === 'accept-invite' && !invite)} className="btn-primary w-full !min-h-[46px] text-[15px]">
+              <Button type="submit" disabled={loading || (kind === 'accept-invite' && !invite)} className="w-full !min-h-[46px] text-[15px]">
                 {loading ? 'Saving…' : kind === 'accept-invite' ? 'Join' : 'Save new password'}
-              </button>
-              <button type="button" onClick={finish} className="btn-ghost w-full">Back to sign in</button>
+              </Button>
+              <Button variant="ghost" type="button" onClick={finish} className="w-full">Back to sign in</Button>
             </form>
           )}
         </div>

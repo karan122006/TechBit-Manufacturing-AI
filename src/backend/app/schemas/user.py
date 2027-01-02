@@ -1,14 +1,15 @@
 """User and auth schemas."""
 from datetime import datetime
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 
 class UserBase(BaseModel):
     email: EmailStr
     full_name: str
     role: str = "clerk"
+    position: Optional[str] = None
     is_active: bool = True
 
 
@@ -17,13 +18,15 @@ class UserCreate(UserBase):
 
 
 class UserUpdate(BaseModel):
-    full_name: Optional[str] = None
+    full_name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]] = None
     role: Optional[str] = None
+    position: Optional[str] = Field(default=None, max_length=100)
     is_active: Optional[bool] = None
 
 
 class UserRead(UserBase):
     id: UUID
+    invited: bool = False  # added, but has not chosen a password yet
     created_at: datetime
     updated_at: datetime
 

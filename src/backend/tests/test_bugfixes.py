@@ -257,7 +257,7 @@ def test_smaller1_duplicate_upload_returns_same_document():
     db.add(org)
     db.flush()
 
-    content = b"identical file bytes"
+    content = b"%PDF-1.4 identical file bytes"
     d1 = save_uploaded_file(db, org.id, "inv.pdf", "application/pdf", content)
     d2 = save_uploaded_file(db, org.id, "inv_copy.pdf", "application/pdf", content)
 

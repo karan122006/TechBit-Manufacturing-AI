@@ -56,32 +56,32 @@ def org_and_supplier(db_session):
 
 def test_file_validation_valid_pdf():
     """Valid PDF file should pass validation."""
-    validate_file("invoice.pdf", "application/pdf", 50000)
+    validate_file("invoice.pdf", "application/pdf", b"%PDF-1.4" + b"0" * 50000)
 
 
 def test_file_validation_rejects_invalid_extension():
     """Non-allowed file extension should be rejected."""
     with pytest.raises(ValueError, match="not allowed"):
-        validate_file("invoice.exe", "application/pdf", 50000)
+        validate_file("invoice.exe", "application/pdf", b"%PDF-1.4")
 
 
 def test_file_validation_rejects_wrong_mime():
     """Wrong MIME type should be rejected."""
     with pytest.raises(ValueError, match="MIME type"):
-        validate_file("invoice.pdf", "application/x-msdownload", 50000)
+        validate_file("invoice.pdf", "application/x-msdownload", b"%PDF-1.4")
 
 
 def test_file_validation_rejects_large_file():
     """File exceeding max size should be rejected."""
-    big_size = MAX_FILE_SIZE_BYTES + 1
+    big = b"%PDF-1.4" + b"0" * MAX_FILE_SIZE_BYTES
     with pytest.raises(ValueError, match="exceeds max"):
-        validate_file("invoice.pdf", "application/pdf", big_size)
+        validate_file("invoice.pdf", "application/pdf", big)
 
 
 def test_file_validation_rejects_empty_file():
     """Empty file should be rejected."""
     with pytest.raises(ValueError, match="empty"):
-        validate_file("invoice.pdf", "application/pdf", 0)
+        validate_file("invoice.pdf", "application/pdf", b"")
 
 
 def test_sha256_computation():
@@ -122,7 +122,7 @@ def test_document_upload_saves_inside_workspace(db_session, org_and_supplier):
 def test_duplicate_file_hash_detected(db_session, org_and_supplier):
     """Same file uploaded twice produces same SHA-256 hash."""
     org, supplier = org_and_supplier
-    content = b"same invoice content"
+    content = b"%PDF-1.4 same invoice content"
 
     doc1 = save_uploaded_file(
         db=db_session,
@@ -370,8 +370,8 @@ def test_works_without_ai_connectivity(db_session, org_and_supplier):
 def test_uploaded_files_count_against_limit():
     """Multiple files can be uploaded up to max size each."""
     small_content = b"x" * (1024 * 1024)  # 1MB
-    validate_file("a.pdf", "application/pdf", len(small_content))
-    validate_file("b.pdf", "application/pdf", len(small_content))
+    validate_file("a.pdf", "application/pdf", b"%PDF-1.4" + small_content)
+    validate_file("b.pdf", "application/pdf", b"%PDF-1.4" + small_content)
 
 
 def test_cross_org_document_isolation(db_session, org_and_supplier):

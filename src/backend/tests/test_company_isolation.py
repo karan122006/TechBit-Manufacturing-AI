@@ -88,7 +88,7 @@ def test_company_b_cannot_reach_company_a_records(env):  # noqa: F811
     leaks, unfilled = [], []
     for method, path in _routes():
         params = re.findall(r"\{(\w+)", path)
-        if not params:
+        if not params or params == ["provider"]:  # sign-in with Google/Microsoft: public, names no company's record
             continue
         if any(p not in ids for p in params):
             unfilled.append(f"{method} {path}")

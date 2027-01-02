@@ -106,8 +106,17 @@ def persist_invoice_entities(db: Session, org_id: UUID, invoice_id: UUID, docume
     return rows
 
 
-def validate_file(filename: str, content_type: str, size_bytes: int) -> None:
-    """Validate file type and size. Raises ValueError on invalid."""
+# The first bytes every accepted file must start with, so a disguised file (e.g. a script named .png)
+# is refused rather than stored and served later.
+FILE_SIGNATURES = {
+    "application/pdf": [b"%PDF"],
+    "image/png": [b"\x89PNG\r\n\x1a\n"],
+    "image/jpeg": [b"\xff\xd8\xff"],
+}
+
+
+def validate_file(filename: str, content_type: str, file_bytes: bytes) -> None:
+    """Validate file type, size and that the bytes match the claimed type. Raises ValueError on invalid."""
     ext = os.path.splitext(filename.lower())[1]
     allowed_exts = [e for exts in ALLOWED_MIME_TYPES.values() for e in exts]
 
@@ -117,11 +126,14 @@ def validate_file(filename: str, content_type: str, size_bytes: int) -> None:
     if content_type not in ALLOWED_MIME_TYPES:
         raise ValueError(f"MIME type '{content_type}' not allowed.")
 
-    if size_bytes > MAX_FILE_SIZE_BYTES:
-        raise ValueError(f"File size {size_bytes} exceeds max {MAX_FILE_SIZE_BYTES} bytes")
+    if len(file_bytes) > MAX_FILE_SIZE_BYTES:
+        raise ValueError(f"File size {len(file_bytes)} exceeds max {MAX_FILE_SIZE_BYTES} bytes")
 
-    if size_bytes == 0:
+    if not file_bytes:
         raise ValueError("File is empty")
+
+    if not any(file_bytes.startswith(sig) for sig in FILE_SIGNATURES[content_type]):
+        raise ValueError("File contents do not match a PDF, PNG or JPEG. It may be renamed or corrupt.")
 
 
 def save_uploaded_file(
@@ -134,7 +146,7 @@ def save_uploaded_file(
 ) -> Document:
     """Save uploaded file inside workspace and create Document record."""
     # Validate
-    validate_file(filename, content_type, len(file_bytes))
+    validate_file(filename, content_type, file_bytes)
 
     sha256 = compute_sha256(file_bytes)
 

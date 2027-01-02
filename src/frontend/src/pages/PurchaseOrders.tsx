@@ -1,17 +1,27 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
-import { PurchaseOrder, Supplier } from '../types'
+import { PurchaseOrder, Supplier, fmtMoney } from '../types'
+import StatusBadge from '../components/StatusBadge'
+import { Alert } from '@/components/ui/alert'
+import Icon from '../Icon'
+import SelectField from '../components/SelectField'
+import { above0, Field, need, TextField, useForm } from '@/lib/form'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 export default function PurchaseOrders() {
   const [pos, setPos] = useState<PurchaseOrder[]>([])
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
-  const [poNumber, setPoNumber] = useState('')
-  const [supplierId, setSupplierId] = useState('')
-  const [qty, setQty] = useState('1000')
-  const [price, setPrice] = useState('10')
-  const [description, setDescription] = useState('Automotive component')
-  const [uom, setUom] = useState('pieces')
   const [error, setError] = useState('')
+  const form = useForm({ poNumber: '', supplierId: '', description: '', qty: '', uom: 'pieces', price: '' }, (v) => ({
+    poNumber: need(v.poNumber, 'a PO number') || (pos.some((p) => p.po_number.toLowerCase() === v.poNumber.trim().toLowerCase()) && 'This PO number is already used'),
+    supplierId: !v.supplierId && 'Choose a supplier',
+    description: need(v.description, 'what you are ordering'),
+    qty: above0(v.qty, 'a quantity'),
+    price: above0(v.price, 'a unit price'),
+  }))
 
   useEffect(() => {
     loadData()
@@ -25,184 +35,120 @@ export default function PurchaseOrders() {
       ])
       setPos(poList)
       setSuppliers(supList)
-      if (supList.length && !supplierId) setSupplierId(supList[0].id)
     } catch (e: any) {
       setError(e.message)
     }
   }
 
-  async function handleCreate(e: FormEvent) {
-    e.preventDefault()
-    setError('')
-    const q = parseFloat(qty)
-    const p = parseFloat(price)
+  async function create() {
+    const { poNumber, supplierId, description, uom } = form.values
+    const q = Number(form.values.qty)
+    const p = Number(form.values.price)
+    const amount = Math.round(q * p * 100) / 100
     try {
       await api.post('/purchase-orders/', {
         supplier_id: supplierId,
-        po_number: poNumber,
+        po_number: poNumber.trim(),
         ordered_at: new Date().toISOString().split('T')[0],
         currency: 'MYR',
-        total_amount: q * p,
+        total_amount: amount,
         status: 'draft',
-        lines: [
-          {
-            line_no: 1,
-            description,
-            qty_ordered: q,
-            uom,
-            unit_price: p,
-            amount: q * p,
-          },
-        ],
+        lines: [{ line_no: 1, description: description.trim(), qty_ordered: q, uom, unit_price: p, amount }],
       })
-      setPoNumber('')
+      toast.warning(`Purchase order ${poNumber.trim()} saved as a draft`, { description: 'Issue it when you are ready to send it.' })
+      form.reset()
       await loadData()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     }
   }
 
   async function issuePO(id: string) {
     try {
       await api.post(`/purchase-orders/${id}/issue`, {})
+      toast.success('Purchase order issued')
       await loadData()
     } catch (e: any) {
-      setError(e.message)
+      toast.error('That did not work', { description: e.message })
     }
   }
 
   return (
     <div className="space-y-6">
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
+        <Alert variant="destructive">{error}</Alert>
       )}
 
-      <div className="card p-5">
+      <Card data-tour="purchase-orders" className="p-5">
         <h2 className="text-[15px] font-semibold text-slate-900 mb-4">
           New purchase order
         </h2>
-        <form onSubmit={handleCreate} className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input
-              placeholder="PO Number (e.g. PO-2026-0001) *"
-              value={poNumber}
-              onChange={(e) => setPoNumber(e.target.value)}
-              required
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-            />
-            <select
-              value={supplierId}
-              onChange={(e) => setSupplierId(e.target.value)}
-              required
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="">Select Supplier *</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.display_name}
-                </option>
-              ))}
-            </select>
-            <input
-              placeholder="Description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input
-              type="number"
-              placeholder="Quantity"
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-              required
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-            />
-            <select
-              value={uom}
-              onChange={(e) => setUom(e.target.value)}
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="pieces">pieces</option>
-              <option value="kg">kg</option>
-              <option value="tonnes">tonnes</option>
-              <option value="metres">metres</option>
-              <option value="litres">litres</option>
-              <option value="boxes">boxes</option>
-            </select>
-            <input
-              type="number"
-              step="0.01"
-              placeholder="Unit Price (RM)"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              required
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-            />
-            <button
-              type="submit"
-              className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800"
-            >
-              Create PO (Draft)
-            </button>
-          </div>
+        <form noValidate onSubmit={form.submit(create)} className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          <TextField form={form} name="poNumber" label="PO number" placeholder="PO-2026-0001" maxLength={100} className="lg:col-span-2" />
+          <Field form={form} name="supplierId" label="Supplier" className="lg:col-span-2">
+            <SelectField value={form.values.supplierId} onValueChange={(supplierId) => form.set({ supplierId })} placeholder="Choose a supplier"
+              options={suppliers.map((s) => ({ value: s.id, label: s.display_name }))} />
+          </Field>
+          <TextField form={form} name="description" label="Item" placeholder="Brake pad set" maxLength={500} className="lg:col-span-2" />
+          <TextField form={form} name="qty" label="Quantity" type="number" min="0" step="any" />
+          <Field form={form} name="uom" label="Unit">
+            <SelectField value={form.values.uom} onValueChange={(uom) => form.set({ uom })} options={['pieces', 'kg', 'tonnes', 'metres', 'litres', 'boxes'].map((u) => ({ value: u, label: u }))} />
+          </Field>
+          <TextField form={form} name="price" label="Unit price (RM)" type="number" min="0" step="0.01" />
+          <div className="self-end pb-1 text-sm text-muted-foreground lg:col-span-2">Total <b className="text-foreground tabular-nums">{fmtMoney((Number(form.values.qty) || 0) * (Number(form.values.price) || 0))}</b></div>
+          <Button type="submit" className="self-end"><Icon name="plus" />Save draft</Button>
         </form>
-      </div>
+      </Card>
 
-      <div className="card overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>
-              <th className="text-left px-4 py-3 font-medium">PO number</th>
-              <th className="text-left px-4 py-3 font-medium">Supplier</th>
-              <th className="text-left px-4 py-3 font-medium">Amount</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th>
-              <th className="text-left px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader className="bg-slate-50 text-slate-600">
+            <TableRow>
+              <TableHead className="px-4 py-3">PO number</TableHead>
+              <TableHead className="px-4 py-3">Supplier</TableHead>
+              <TableHead className="px-4 py-3">Amount</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+              <TableHead className="px-4 py-3">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {pos.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+              <TableRow>
+                <TableCell colSpan={5} className="px-4 py-6 text-center text-slate-500">
                   No purchase orders yet.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               pos.map((po) => (
-                <tr key={po.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-800">
+                <TableRow key={po.id}>
+                  <TableCell className="px-4 py-3 font-medium text-slate-800">
                     {po.po_number}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-slate-600">
                     {suppliers.find((s) => s.id === po.supplier_id)?.display_name ||
                       po.supplier_id.slice(0, 8)}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    RM {po.total_amount.toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-block px-2 py-0.5 rounded-lg text-xs bg-slate-100 text-slate-700">
-                      {po.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-slate-600">
+                    {fmtMoney(po.total_amount)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    <StatusBadge status={po.status} />
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
                     {po.status === 'draft' && (
-                      <button
+                      <Button size="sm"
                         onClick={() => issuePO(po.id)}
-                        className="text-xs bg-slate-900 text-white px-3 py-1 rounded hover:bg-slate-800"
                       >
                         Issue PO
-                      </button>
+                      </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   )
 }

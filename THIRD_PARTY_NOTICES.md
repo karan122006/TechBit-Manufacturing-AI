@@ -78,6 +78,9 @@ Policy: TechBit uses only libraries and models with permissive licences — **MI
 | Chromium / Chrome Headless Shell (Playwright test browser binary, v1260, stored inside workspace `.playwright-browsers/`) | BSD-3-Clause (+ Chromium bundled third-party notices) | Test-only browser binary; never linked into or distributed with TechBit application code. |
 | FFmpeg binary (bundled by Playwright for optional test video recording — NOT used by TechBit tests, video recording disabled) | LGPL-2.1-or-later (Playwright's ffmpeg build; unmodified third-party binary, dynamically separate, never invoked by TechBit) | Disclosure for completeness: LGPL (not GPL/AGPL) and strictly test-tooling, not part of the TechBit product or Python environment. |
 | React, Vite, Tailwind CSS, TypeScript | MIT | npm frontend dependencies |
+| shadcn/ui components (copied into `src/frontend/src/components/ui`), Radix UI, Recharts, clsx, tailwind-merge, tailwindcss-animate | MIT | https://github.com/shadcn-ui/ui and npm |
+| class-variance-authority | Apache-2.0 | npm |
+| @phosphor-icons/react, sonner | MIT | npm |
 | `tqdm` (transitive via `rapidocr`) | Dual-licensed MPL-2.0 AND MIT | **Used under MIT terms** (tqdm license explicitly allows choosing MIT). Note recorded here for attribution clarity. |
 
 Other small transitive packages in `.venv` verified via `importlib.metadata` classifiers: `colorama` (BSD), `setuptools` (MIT), `pillow` (MIT-CMU), `email-validator` (Unlicense — permissive public-domain dedication), `dnspython` (ISC — permissive BSD-like), `typing_extensions` (PSF-2.0 — permissive), `omegaconf` (BSD-3-Clause), `urllib3` (MIT), `requests` (Apache-2.0), `colorlog` (MIT), `opencv-python-headless` (Apache-2.0). **No GPL/AGPL packages are present in `.venv`.**
@@ -98,3 +101,7 @@ No source code was copied verbatim from either repository.
 ## Figtree (font)
 
 Figtree by Erik Kennedy, loaded from Google Fonts. SIL Open Font License 1.1. Used for headings and the Eunomic wordmark.
+
+## Google and Microsoft logos
+
+Files from `@iconify-json/logos` (Gil Barbara, CC0 1.0). The marks belong to Google LLC and Microsoft Corporation and appear only on their own sign-in buttons.
